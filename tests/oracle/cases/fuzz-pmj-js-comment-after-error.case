@@ -1,0 +1,11 @@
+# The new comment follows the indentation before the syntax error.
+--- file a.js
+function f() {
+    // return b;
+    a})
+<point>
+
+const o = {};
+--- mode js-ts-mode
+--- keys
+M-;

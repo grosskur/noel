@@ -1,0 +1,6 @@
+# An initializer on a line of its own aligns at the name.
+--- file a.js
+const total =<point> 42;
+--- mode js-ts-mode
+--- keys
+RET

@@ -1,0 +1,9 @@
+# The program anchor survives reindenting the whole buffer.
+--- file a.js
+<point>  const a = 0;
+function f() {
+return a;
+}
+--- mode js-ts-mode
+--- keys
+C-x h C-M-\

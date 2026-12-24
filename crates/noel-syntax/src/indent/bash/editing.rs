@@ -412,6 +412,27 @@ pub(super) fn continuation(cx: &Cx) -> Option<Indentation> {
     if damaged && cx.smallest_at(at).kind() == "string_content" {
         return None;
     }
+    // With a missing fi the parser can read a closing brace as a
+    // command. Its continuation anchor still applies across comments
+    // and blank lines, even if a comment was flush left.
+    if damaged
+        && line.is_empty()
+        && !next.starts_with('}')
+        && !keyword(&next, "fi")
+        && let Some(last) = previous_command(cx, prev)
+    {
+        let pos = cx.first_nonblank(last);
+        let token = cx.smallest_at(pos);
+        if token.kind() == "word"
+            && cx.has_at(pos, "}")
+            && code(cx, pos, &t.slice_string(pos..t.line_end(last))) == "}"
+            && crate::up::ancestors(cx.root, token)
+                .any(|n| n.kind() == "if_statement" && n.has_error())
+            && let Some(ind) = after_brace(cx, last)
+        {
+            return Some(ind);
+        }
+    }
     if next.starts_with('#') && raw.starts_with('#') && !raw.starts_with("#!") {
         return column(base);
     }
@@ -678,16 +699,20 @@ fn damaged_continuation(cx: &Cx, prev: usize, line: &str, next: &str) -> Option<
     None
 }
 
+fn previous_command(cx: &Cx, prev: usize) -> Option<usize> {
+    (0..=prev)
+        .rev()
+        .take(ROOT_LOOKBACK)
+        .find(|&l| !cx.is_blank_line(l) && cx.text.byte_at(cx.first_nonblank(l)) != Some(b'#'))
+}
+
 /// Leading comments and blank lines can hide the last command.
 /// Stop at the previous code line, allowing for a split signature.
 fn after_comments(cx: &Cx, prev: usize) -> Option<Indentation> {
     let t = cx.text;
     let level = cx.opts.offset;
     let column = |col| Some(Indentation::Column(col));
-    let last = (0..=prev)
-        .rev()
-        .take(ROOT_LOOKBACK)
-        .find(|&l| !cx.is_blank_line(l) && t.byte_at(cx.first_nonblank(l)) != Some(b'#'))?;
+    let last = previous_command(cx, prev)?;
     let raw = t.slice_string(cx.first_nonblank(last)..t.line_end(last));
     let text = code(cx, cx.first_nonblank(last), &raw);
     let opener = if text.ends_with('(') {

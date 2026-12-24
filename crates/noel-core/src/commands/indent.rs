@@ -114,7 +114,53 @@ fn lang_indent_line_to(ed: &mut Editor, column: usize) -> CmdResult {
 /// The language's indentation for the current line (design §15.5), or
 /// `None` in text mode and in a language buffer without a syntax tree.
 pub(super) fn lang_indentation(ed: &mut Editor) -> Option<Indentation> {
+    if ed.cur().mode.lang() == Some(Lang::Markdown) {
+        let line = ed.cur().text.line_of(ed.point());
+        if let Some(mut plan) = markdown_plan(ed, line..line + 1) {
+            return plan.pop();
+        }
+    }
     lang_indentation_in_region(ed, &[])
+}
+
+/// Before a fenced parser is installed Markdown indents like text.
+/// Once installed, only lines in an embedded language have rules.
+fn markdown_plan(ed: &mut Editor, lines: std::ops::Range<usize>) -> Option<Vec<Indentation>> {
+    ed.update_syntax();
+    let b = ed.cur();
+    let t = &b.text;
+    let tree = b.syntax.as_ref()?.tree()?;
+    let range = t.line_start(lines.start)..t.line_limit(t.line_start(lines.end - 1));
+    let blocks = noel_syntax::markdown::indent_blocks(tree, t, range)?;
+    let mut plan = vec![Indentation::Keep; lines.len()];
+    for block in blocks {
+        let mut opts = indent_options(ed, block.lang);
+        opts.offset = ed.language_setting::<s::IndentOffset>(block.lang).max(1) as usize;
+        let first = lines.start.max(t.line_of(block.range.start));
+        let last = lines.end.min(t.line_of(block.range.end) + 1);
+        let mut done = Vec::new();
+        for line in first..last {
+            if !block.range.contains(&t.line_start(line)) {
+                continue;
+            }
+            let ind = noel_syntax::indent_line_in_region(
+                block.lang,
+                &block.tree,
+                None,
+                t,
+                line,
+                &opts,
+                noel_syntax::Batch::Planned(&done),
+            );
+            if let Indentation::Column(c) = ind
+                && current_indentation(t, t.line_start(line), opts.tab_width) != c
+            {
+                done.push((line, c));
+            }
+            plan[line - lines.start] = ind;
+        }
+    }
+    Some(plan)
 }
 
 /// [`lang_indentation`] for a line `indent-region` has come to, after
@@ -608,6 +654,14 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
         state.widen_page();
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
+    let markdown = if ed.cur().mode.lang() == Some(Lang::Markdown) {
+        markdown_plan(
+            ed,
+            ed.cur().text.line_of(r.start)..ed.cur().text.line_of(r.end) + 1,
+        )
+    } else {
+        None
+    };
     let p = ed.point();
     let pt = ed
         .cur_mut()
@@ -649,7 +703,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     | Lang::Sql
             )
         );
-    let treesit_region = treesit_indent_region(ed.cur().mode);
+    let treesit_region = markdown.is_some() || treesit_indent_region(ed.cur().mode);
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
     let mut moved: Vec<(usize, usize)> = Vec::new();
@@ -738,6 +792,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             let before = current_indentation(&ed.cur().text, bol, tw);
             let ind = match plan.get_mut(in_batch).and_then(Option::take) {
                 Some(ind) => Some(ind),
+                None if let Some(ind) = markdown.as_ref().and_then(|p| p.get(line - first)) => {
+                    Some(ind.clone())
+                }
                 None => lang_indentation_in_region(ed, &moved),
             };
             let r = match ind {
@@ -767,7 +824,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // An error ends the command where it is, the mark still active.
     if result.is_ok() {
         ed.deactivate_mark = true;
-        indent_region_message(ed);
+        if markdown.is_none() {
+            indent_region_message(ed);
+        }
     }
     result
 }

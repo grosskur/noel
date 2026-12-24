@@ -1,0 +1,7 @@
+# A shared strong emphasis marker is an adaptive filling prefix.
+--- file a.md
+<point>**Hello** world.
+**Follow** this sentence.
+--- mode markdown-ts-mode
+--- keys
+C-x h M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "syntax = \"proto3\";\n\n Greeter {\n  // Welcome\n  rpc Hello (Request) returns (Reply);\n}\n",
+  "point": 20,
+  "mark": 32,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "syntax = \"proto3\";\n\n Greeter {\n  // Welcome\n  rpc Hello (Request) returns (Reply);\n}\n"
+  },
+  "minibuffer": null
+}

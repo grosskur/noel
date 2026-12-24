@@ -1,0 +1,7 @@
+# The first comment anchors later top-level declarations.
+--- file a.js
+  // Values
+<point>let answer = 42;
+--- mode js-ts-mode
+--- keys
+TAB

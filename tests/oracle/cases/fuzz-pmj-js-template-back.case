@@ -1,0 +1,9 @@
+# Backward list motion stops at the unpaired template delimiter.
+--- file a.js
+const greet = name => `He
+
+<point>
+console.log(greet("café"));
+--- mode js-ts-mode
+--- keys
+C-M-p

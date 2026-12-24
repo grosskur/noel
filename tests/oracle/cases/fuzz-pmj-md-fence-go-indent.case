@@ -1,0 +1,11 @@
+# A Go fence has its own indentation depth.
+--- file a.md
+```go
+package p
+func f() {
+<point>println("hi")
+}
+```
+--- mode markdown-ts-mode
+--- keys
+C-x h C-M-\

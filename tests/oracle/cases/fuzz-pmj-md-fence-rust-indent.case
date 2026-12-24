@@ -1,0 +1,12 @@
+# The Rust parser indents a selected body inside a fence.
+--- file a.md
+Title
+
+```rust
+fn main() {
+<point>println!("hi");
+}
+```
+--- mode markdown-ts-mode
+--- keys
+C-x h C-M-\

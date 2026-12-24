@@ -1,0 +1,6 @@
+# Undo returns point to the start of the comment text.
+--- file a.js
+  <point>/* note */
+--- mode js-ts-mode
+--- keys
+C-x C-; C-/

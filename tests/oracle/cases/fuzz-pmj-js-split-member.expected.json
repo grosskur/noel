@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "function f(){\n    var a = 1\n     ;[a]\n      .sort();\n}\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "function f(){\n    var a = 1\n     ;[a].sort();\n}\n"
+  },
+  "minibuffer": null
+}

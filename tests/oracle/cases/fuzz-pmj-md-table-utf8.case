@@ -1,0 +1,8 @@
+# Realignment leaves a marker beside its original multibyte text.
+--- file a.md
+| Name | Count |
+| ---- | ----- |
+| Thé<point>  | 2     |
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-g C-c C-c

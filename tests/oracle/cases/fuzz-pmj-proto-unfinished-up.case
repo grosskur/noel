@@ -1,0 +1,7 @@
+# Forward up-list stops at the opening quote if a value is unfinished.
+--- file a.proto
+option name = "a<point>lice
+message Name {
+--- mode protobuf-ts-mode
+--- keys
+M-- C-M-u

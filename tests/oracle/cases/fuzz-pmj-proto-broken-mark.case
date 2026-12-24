@@ -1,0 +1,11 @@
+# A bare rpc keyword beyond an invalid service header cannot extend mark-defun.
+--- file a.proto
+syntax = "proto3";
+
+<point> Greeter {
+  // Welcome
+  rpc Hello (Request) returns (Reply);
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-h

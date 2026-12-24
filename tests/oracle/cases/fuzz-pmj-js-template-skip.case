@@ -1,0 +1,8 @@
+# An unmatched template delimiter in a comment does not enclose point.
+--- file a.js
+// let x = `hell<point>o
+)`;
+f("hi");
+--- mode js-ts-mode
+--- keys
+C-M-u

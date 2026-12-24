@@ -329,33 +329,36 @@ fn js_editing(cx: &Cx, site: &Site) -> Option<Indentation> {
     let kind = site.node.map(|n| n.kind());
     let base = cx.bol_column(site.parent.start_byte());
     let column = match (kind, parent) {
-        // Align a malformed statement, or a blank line after one,
-        // with the first token. Complete statements go at column 0.
-        (Some("ERROR") | None, "program") if site.parent.has_error() => base,
-        (_, "program") => 0,
+        // The first token anchors all top-level lines, including
+        // its own. An unmatched rule leaves the indentation intact.
+        (_, "program") => base,
+        (Some(";"), _) if STATEMENTS.contains(&parent) => return Some(Indentation::Keep),
+        _ if after_decorator(site, cx) => return Some(Indentation::Keep),
         (Some("=>" | ">"), _) => base,
-        (Some("="), "variable_declarator") => cx.column(site.parent.start_byte()),
-        // With a broken declaration the mode aligns the remaining
-        // value at the name or property. A complete one still gets
-        // the formatter's continuation level (design §15.5).
-        (_, "variable_declarator") if site.parent.has_error() => {
-            cx.column(site.parent.start_byte())
-        }
-        (_, "arrow_function") if site.parent.has_error() => {
+        // A split initializer aligns at the declared name or property,
+        // including an arrow body on its own line (design §15.5).
+        (_, "variable_declarator") => cx.column(site.parent.start_byte()),
+        (_, "arrow_function") => {
             let owner = site.grandparent()?;
             if !matches!(owner.kind(), "variable_declarator" | "pair") {
                 return None;
             }
             cx.column(owner.start_byte())
         }
-        (Some("}"), "statement_block") => StandaloneParent.column(site, cx)?,
+        (Some("}"), "statement_block" | "class_body") => StandaloneParent.column(site, cx)?,
         (_, "statement_block") => StandaloneParent.column(site, cx)? + cx.opts.offset,
+        (Some("class_body"), "class")
+        | (_, "decorator")
+        | (Some("," | "variable_declarator"), "lexical_declaration" | "variable_declaration") => {
+            return Some(Indentation::Keep);
+        }
         (_, "sequence_expression") => base,
         (Some("}"), "template_substitution") => base,
         (_, "template_substitution") => base + cx.opts.offset,
-        (Some("property_identifier" | "private_property_identifier"), "member_expression") => {
-            member_column(cx, site)
-        }
+        (
+            Some("." | "property_identifier" | "private_property_identifier"),
+            "member_expression",
+        ) => member_column(cx, site),
         // A binary expression continues one level in, including
         // in an inline condition or after a split compound operator.
         (_, "binary_expression") => base + cx.opts.offset,

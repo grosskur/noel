@@ -1,0 +1,7 @@
+# A closing quote on the second line leaves the trailing slashes outside string text.
+--- file a.proto
+syntax = "p
+roto3"; // <point>
+--- mode protobuf-ts-mode
+--- keys
+M-q

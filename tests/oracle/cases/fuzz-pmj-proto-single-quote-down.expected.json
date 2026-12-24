@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "option foo = 'a b';\nmessage A {}\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "option foo = 'a b';\nmessage A {}\n"
+  },
+  "minibuffer": null
+}

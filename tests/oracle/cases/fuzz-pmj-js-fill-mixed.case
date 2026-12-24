@@ -1,0 +1,9 @@
+# Switching from a block to a line comment keeps the indentation.
+--- file a.js
+<point> /* hi */
+    // one two three
+    foo() { return this.value + a + b + c + d + e + f + g + h; }
+}
+--- mode js-ts-mode
+--- keys
+C-x h M-q

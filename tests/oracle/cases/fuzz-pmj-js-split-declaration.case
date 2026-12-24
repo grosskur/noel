@@ -1,0 +1,6 @@
+# Leave a second name after a comma at the break column.
+--- file a.js
+const v = 1,<point> w = 2;
+--- mode js-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Notes\n\nA [name](ref).\n\n- list\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Notes\n\nA [name](ref).\n\n- list\n"
+  },
+  "minibuffer": null
+}

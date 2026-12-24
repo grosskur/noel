@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "  const a = 0;\n  function f() {\n      return a;\n  }\n",
+  "point": 1,
+  "mark": 53,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "  const a = 0;\nfunction f() {\nreturn a;\n}\n"
+  },
+  "minibuffer": null
+}

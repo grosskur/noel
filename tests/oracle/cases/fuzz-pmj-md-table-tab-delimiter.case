@@ -1,0 +1,8 @@
+# After TAB at the separator, killing the next two lines starts in a realigned row.
+--- file a.md
+| Name | Count |
+| ---- | <point>----- |
+| Tea  | 2     |
+--- mode markdown-ts-mode
+--- keys
+C-f C-b TAB M-j C-k C-k SPC M-j C-M-n M-q C-j C-d C-M-f C-M-u C-M-b

@@ -1,0 +1,9 @@
+# Escape a template that the parser split across lines.
+--- file a.js
+const greet = name => `He
+
+<point>
+console.log(greet("café"));
+--- mode js-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,7 @@
+# At a closing quote kill-sexp scans for a new matching quote.
+--- file a.proto
+proto3 = "syntax<point>";
+message Greet.ing {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-k

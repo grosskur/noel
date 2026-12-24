@@ -1,0 +1,12 @@
+# An installed fence parser changes comment placement in prose.
+--- file a.md
+  <!-- hi -->
+<point>
+abc
+
+```rust
+fn f() {}
+```
+--- mode markdown-ts-mode
+--- keys
+M-;

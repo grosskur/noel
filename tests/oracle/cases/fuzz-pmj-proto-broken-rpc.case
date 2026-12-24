@@ -1,0 +1,10 @@
+# From earlier code end-of-defun skips an rpc keyword without a service declaration.
+--- file a.proto
+syntax = "proto3";
+
+<point>Greeter {
+  rpc Hello (Request) returns (Reply);
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-e

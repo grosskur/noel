@@ -1,0 +1,7 @@
+# Redo leaves point between the spaces at a sentence boundary.
+--- file a.md
+First.
+<point>Second.
+--- mode markdown-ts-mode
+--- keys
+M-q C-/ C-?

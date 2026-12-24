@@ -1,0 +1,8 @@
+# A parenthesis between paired quotes cannot start a list, even across a line break.
+--- file a.proto
+<point> = "prot
+(o3";
+message Greeting {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-n

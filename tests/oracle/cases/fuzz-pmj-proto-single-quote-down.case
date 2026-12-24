@@ -1,0 +1,7 @@
+# List motion treats apostrophes as punctuation inside single-quoted values.
+--- file a.proto
+option foo = '<point>a b';
+message A {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-d

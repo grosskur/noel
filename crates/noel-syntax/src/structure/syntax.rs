@@ -656,7 +656,7 @@ impl<'a> Structure<'a> {
         // error nodes, including brackets which must be skipped.
         if matches!(
             self.lang,
-            Some(Lang::Diff | Lang::Toml | Lang::Yaml | Lang::GoWork)
+            Some(Lang::Diff | Lang::Toml | Lang::Yaml | Lang::GoWork | Lang::Proto)
         ) || self.line_comment_delimiter().is_some()
             // In a complete JSON document the tree can skip balanced
             // subtrees. Inside a literal or after an incomplete edit,
@@ -1679,14 +1679,16 @@ impl Units<'_, '_> {
             && !(self.st.lang == Some(Lang::Heex)
                 && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
-            // In incomplete Go and Rust a string quote survives as a token,
-            // a rune opener as part of an error leaf. Either can pair
-            // with a quote inside another node. Use character syntax
-            // for the remainder of this scan.
-            if matches!(self.st.lang, Some(Lang::Go | Lang::Rust))
+            // An unpaired string or template quote can survive as a
+            // token, a rune opener as part of an error leaf. Either
+            // can pair with a quote in another node. Use character
+            // syntax for the remainder of this scan.
+            if matches!(self.st.lang, Some(Lang::Go | Lang::Rust | Lang::JavaScript))
                 && self.stack.last().is_some_and(|l| l.node.is_error())
                 && let Some(n) = self.current()
-                && ((n.kind() == "\"" && !n.is_missing())
+                && !n.is_missing()
+                && (n.kind() == "\""
+                    || (self.st.lang == Some(Lang::JavaScript) && matches!(n.kind(), "`" | "'"))
                     || (self.st.lang == Some(Lang::Go)
                         && n.is_error()
                         && n.child_count() == 0
@@ -1901,7 +1903,7 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
-        if self.st.lang == Some(Lang::Starlark) && matches!(c, '$' | '%') {
+        if matches!(self.st.lang, Some(Lang::Starlark | Lang::Proto)) && matches!(c, '$' | '%') {
             return Class::Word;
         }
         // Inside an HTML string the scan sees the angle brackets
@@ -2061,6 +2063,15 @@ impl<'s, 't> Items<'s, 't> {
             }
             return None;
         }
+        if self.st.lang == Some(Lang::JavaScript) {
+            // Coming from the next line, skip the whole // comment,
+            // even if its text contains an unmatched quote.
+            let start = self
+                .st
+                .comment_at(self.st.text.prev_char_pos(self.at))?
+                .start_byte();
+            return self.st.text.starts_with_at(start, "//").then_some(start);
+        }
         if matches!(
             self.st.lang,
             Some(Lang::Elixir | Lang::Sql | Lang::Hcl | Lang::Terraform)
@@ -2165,14 +2176,16 @@ impl<'s, 't> Items<'s, 't> {
                 true
             }
             Some(Lang::JavaScript | Lang::TypeScript) => true,
-            Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir | Lang::Rust)
-                if delim == '"' =>
-            {
-                true
-            }
+            Some(
+                Lang::Dockerfile
+                | Lang::GoMod
+                | Lang::GoWork
+                | Lang::Proto
+                | Lang::Elixir
+                | Lang::Rust,
+            ) if delim == '"' => true,
             Some(Lang::Toml | Lang::Yaml) if delim != '`' => true,
             Some(Lang::Python) if self.st.treesit && delim != '`' => true,
-            Some(Lang::Proto) if delim == '"' => false,
             _ => return None,
         };
         let t = self.st.text;
@@ -2202,7 +2215,7 @@ impl<'s, 't> Items<'s, 't> {
         // A backslash before point cannot quote the first character.
         let lo = if matches!(
             self.st.lang,
-            Some(Lang::Cmake | Lang::Json | Lang::Starlark)
+            Some(Lang::Cmake | Lang::Json | Lang::Starlark | Lang::Proto)
         ) {
             start
         } else {
@@ -2233,6 +2246,7 @@ impl<'s, 't> Items<'s, 't> {
                         | Lang::Dockerfile
                         | Lang::GoMod
                         | Lang::GoWork
+                        | Lang::Proto
                         | Lang::Hcl
                         | Lang::Terraform
                         | Lang::Make

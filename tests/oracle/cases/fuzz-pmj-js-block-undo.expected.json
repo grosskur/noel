@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "  /* note */\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "  /* note */\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "```rust\nfn main() {}\n```\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "This command doesn’t work in strings or comments",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "```rust\nfn main() {}\n```\n"
+  },
+  "minibuffer": null
+}

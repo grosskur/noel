@@ -1,0 +1,6 @@
+# The backticks of nested templates pair in scan order.
+--- file a.js
+const x = `a ${`nested ${item}`} lit<point>eral`;
+--- mode js-ts-mode
+--- keys
+C-M-u

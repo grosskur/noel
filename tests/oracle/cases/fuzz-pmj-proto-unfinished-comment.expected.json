@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "message Greeting {\n  string name = 1;\n\n  // ",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "message Greeting {\n  string name = 1;\n\n"
+  },
+  "minibuffer": null
+}

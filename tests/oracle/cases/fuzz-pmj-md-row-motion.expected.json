@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "| Name | Count |\n| ---- | ----- |\n| Tea  | 2\n|\n",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Incorrectly formatted Markdown table (parser error)",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "| Name | Count |\n| ---- | ----- |\n| Tea  | 2\n|\n"
+  },
+  "minibuffer": null
+}

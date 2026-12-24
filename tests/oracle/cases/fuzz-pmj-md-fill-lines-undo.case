@@ -1,0 +1,7 @@
+# Undo restores the break between unindented lines.
+--- file a.md
+first
+<point>second
+--- mode markdown-ts-mode
+--- keys
+M-q C-/

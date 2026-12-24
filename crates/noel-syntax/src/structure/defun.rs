@@ -81,9 +81,23 @@ impl Structure<'_> {
     fn defuns(&self, pos: usize, before: usize, after: usize) -> Vec<Defun> {
         let Some((tree, kinds)) = self.syntax().filter(|_| !self.default_defuns()) else {
             // open-paren-in-column-0-is-defun-start.
-            let defun = |line: usize| {
+            // Collect delimiters only if we encounter a candidate.
+            // A long fenced block can have one on every line.
+            let mut ticks: Option<Vec<usize>> = None;
+            let mut defun = |line: usize| {
                 let start = self.text.line_start(line);
-                matches!(self.text.char_at(start), Some('(' | '[' | '{')).then_some(Defun {
+                if !matches!(self.text.char_at(start), Some('(' | '[' | '{')) {
+                    return None;
+                }
+                if self.lang == Some(Lang::Markdown) {
+                    let ticks = ticks.get_or_insert_with(|| {
+                        self.markdown_backticks(self.text.point_max()).collect()
+                    });
+                    if ticks.partition_point(|&p| p < start) % 2 == 1 {
+                        return None;
+                    }
+                }
+                Some(Defun {
                     start,
                     line: start,
                     end: None,
@@ -93,7 +107,7 @@ impl Structure<'_> {
             let here = self.text.line_of(pos);
             let mut out: Vec<Defun> = (0..=here)
                 .rev()
-                .filter_map(defun)
+                .filter_map(&mut defun)
                 .take(before + 1)
                 .collect();
             out.reverse();

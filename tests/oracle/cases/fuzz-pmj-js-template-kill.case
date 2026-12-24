@@ -1,0 +1,8 @@
+# Kill across an unmatched quote to the next complete argument list.
+--- file a.js
+// let x = `hello
+)<point>`;
+f("hi");
+--- mode js-ts-mode
+--- keys
+C-M-k

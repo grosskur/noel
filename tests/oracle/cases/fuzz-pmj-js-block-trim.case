@@ -1,0 +1,6 @@
+# Remove the extra stars and trailing padding with the delimiters.
+--- file a.js
+  <point>/** test    **/
+--- mode js-ts-mode
+--- keys
+C-x C-;

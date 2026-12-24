@@ -309,13 +309,13 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         // An escape starts a sexp, including inside a comment.
         '\\' if matches!(
             lang,
-            Some(Lang::Go | Lang::C | Lang::Cmake | Lang::Json | Lang::Starlark)
+            Some(Lang::Go | Lang::C | Lang::Cmake | Lang::Json | Lang::Starlark | Lang::Proto)
         ) =>
         {
             true
         }
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
-        '\'' | '`' if matches!(lang, Some(Lang::Cmake | Lang::Starlark)) => false,
+        '\'' | '`' if matches!(lang, Some(Lang::Cmake | Lang::Starlark | Lang::Proto)) => false,
         '\'' | '`'
             if matches!(
                 lang,

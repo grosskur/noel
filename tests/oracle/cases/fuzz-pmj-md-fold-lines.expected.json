@@ -1,0 +1,21 @@
+{
+  "buffer": "a.md",
+  "text": "\ntes\nA [name](ref).\n\n- list\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "# No"
+  ],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Notes\n\nA [name](ref).\n\n- list\n"
+  },
+  "minibuffer": null
+}

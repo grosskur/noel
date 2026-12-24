@@ -1320,6 +1320,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                             | Lang::CSharp
                             | Lang::Css
                             | Lang::Java
+                            | Lang::JavaScript
                             | Lang::Php
                             | Lang::TypeScript
                     )
@@ -1713,7 +1714,9 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Go
                 | noel_syntax::Lang::Java
+                | noel_syntax::Lang::JavaScript
                 | noel_syntax::Lang::Json
+                | noel_syntax::Lang::Proto
                 | noel_syntax::Lang::Lua
                 | noel_syntax::Lang::Elixir
                 | noel_syntax::Lang::TypeScript
@@ -1973,8 +1976,8 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 return None;
             };
             r.start
-        } else if eff == Some(noel_syntax::Lang::GoWork) {
-            // In go.work the slashes are symbols and the newline is
+        } else if matches!(eff, Some(Lang::GoWork | Lang::Proto)) {
+            // In go.work and Protobuf slashes are symbols and a newline is
             // whitespace. An otherwise empty // can own the blanks
             // and line breaks up to the next line of text.
             comment_search_forward(ed.cur(), syn, bol, pt)
@@ -2008,7 +2011,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 return None;
             }
         }
-        let after = if eff == Some(noel_syntax::Lang::GoWork) && start < bol {
+        let after = if matches!(eff, Some(Lang::GoWork | Lang::Proto)) && start < bol {
             super::motion::skip_whitespace(t, bol, end)
         } else if eff == Some(Lang::Cmake) {
             // Only one hash and the blanks immediately after it
@@ -2081,8 +2084,8 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             alone.then(continuation_column)
         };
         let trailing_indent = match eff {
-            Some(Lang::GoWork | Lang::Lua) if !alone => Some(continuation_column()),
-            Some(Lang::Proto | Lang::Toml | Lang::Dockerfile | Lang::Cmake) if !alone => {
+            Some(Lang::GoWork | Lang::Proto | Lang::Lua) if !alone => Some(continuation_column()),
+            Some(Lang::Toml | Lang::Dockerfile | Lang::Cmake | Lang::Markdown) if !alone => {
                 Some(column(ed, start))
             }
             _ => None,
@@ -2160,7 +2163,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // Indent the new comment starter before joining it to the
             // text that follows. The parser still sees a workspace
             // directive's quoted path or a Lua expression on that line.
-            let separate = matches!(mode_lang, Some(Lang::GoWork | Lang::Lua))
+            let separate = matches!(mode_lang, Some(Lang::GoWork | Lang::Proto | Lang::Lua))
                 && trailing_indent.is_some()
                 && after < ed.cur().text.line_limit(after);
             if separate {
@@ -2180,7 +2183,9 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // continuation under the original comment starter.
             let r = match (alone_indent, trailing_indent) {
                 (Some(indent), _) => indent_line_to(ed, indent),
-                (_, Some(base)) if matches!(mode_lang, Some(Lang::GoWork | Lang::Lua)) => {
+                (_, Some(base))
+                    if matches!(mode_lang, Some(Lang::GoWork | Lang::Proto | Lang::Lua)) =>
+                {
                     // Lua keeps this provisional column for a comment
                     // at top level. Inside a block its rules override it.
                     // In go.work an indentation error leaves the column
@@ -2189,6 +2194,11 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 }
                 (_, Some(base)) => match super::indent::lang_indentation(ed) {
                     Some(noel_syntax::Indentation::Column(col)) => indent_line_to(ed, col),
+                    Some(noel_syntax::Indentation::Relative) | None
+                        if mode_lang == Some(Lang::Markdown) =>
+                    {
+                        indent_according_to_mode(ed)
+                    }
                     _ => indent_line_to(ed, base),
                 },
                 _ if mode_lang.is_some_and(Lang::is_markup) => indent_line_to(ed, 0),

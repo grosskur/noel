@@ -1,0 +1,9 @@
+# Indent a newly inserted comment inside an unfinished object.
+--- file a.js
+const opts = { a: 1,
+
+<point>
+: 2 };
+--- mode js-ts-mode
+--- keys
+M-;

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "Text `call(arg)` here.\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "Text `call(arg)` here.\n"
+  },
+  "minibuffer": null
+}

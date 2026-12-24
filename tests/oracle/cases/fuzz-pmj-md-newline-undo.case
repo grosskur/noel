@@ -1,0 +1,6 @@
+# A run of ordinary RET commands undoes together.
+--- file a.md
+Text<point>
+--- mode markdown-ts-mode
+--- keys
+RET RET C-/

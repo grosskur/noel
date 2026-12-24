@@ -1,0 +1,7 @@
+# A break after the decorator marker keeps the typed indentation.
+--- file a.js
+@<point>dec
+   class A {}
+--- mode js-ts-mode
+--- keys
+RET

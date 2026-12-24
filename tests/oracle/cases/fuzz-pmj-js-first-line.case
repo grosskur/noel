@@ -1,0 +1,6 @@
+# TAB keeps the first token at its own column.
+--- file a.js
+<point>  let answer = 42;
+--- mode js-ts-mode
+--- keys
+TAB

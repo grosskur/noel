@@ -2208,7 +2208,7 @@ markdown-ts-mode's other keys that noel has:
 | `C-c C-v n`, `C-c C-v p` | to the next or previous fenced code block, not the one point is in; with a prefix argument, to that one's closing or opening fence |
 | `C-c C-x C-v` | `markdown-ts-toggle-inline-images`, which says so; a terminal shows no images either way |
 | `C-c C-x C-m` | `markdown-ts-toggle-hide-markup`: hides the markup, as markdown-ts-mode does — emphasis, code and heading markers, quote markers, fences, link brackets and destinations, escapes' backslashes — and shows `●`, `○`, `◼`, `•` for list markers by depth, `☐`/`☑` for task boxes, `¶` for a hard break, an entity's character, and a thematic break as an underline across its row; code blocks get a background. Point inside hidden text moves out the way it moved, a character further if that would leave it where it showed (§13.4) |
-| At a pipe table: `TAB`, `S-TAB`; `RET`, `S-RET` | markdown-ts-in-table-mode's: to the next or previous cell, realigning the table (each column as wide as its widest cell, cells justified as the delimiter row says); to the next or previous row at the same column, adding a row past the last (`C-u`: a copy). The table's keys are off on a line without a pipe, though the table takes it for a row, as GFM has it of text right after a table: there markdown-ts-mode's `RET` adds a row after the text, and noel's is a newline (`tests/oracle/known-divergences.txt`) |
+| `TAB`, `S-TAB`, `RET`, `S-RET` at a pipe table | `TAB` and `S-TAB` move to the next or previous cell and realign each column to its widest cell, using the delimiter row for justification. `RET` and `S-RET` move between rows at the same column. Going past the last row adds one (`C-u` copies it). Text immediately following a table counts as a row even without a pipe, so `RET` there adds a row after the text. |
 | At a pipe table: `M-RET`, `M-S-<up>`, `M-S-<down>`, `M-<up>`, `M-<down>` | insert a row below or above (a `.` in its first cell, as the grammar needs), delete one, move one past its neighbor |
 | At a pipe table: `M-S-<right>`, `M-S-<left>`, `M-<left>`, `M-<right>` | insert a column to the left, delete one, move one past its neighbor |
 | At a pipe table: `C-c C-c`, `C-c C-t a`, `C-c C-t t`; `C-c C-, t` anywhere | align the table, set a column's alignment, transpose the table; insert a 3×3 table |
@@ -2248,8 +2248,18 @@ node, then the inline tree can supply a link or emphasis, and finally
 the block tree can supply a heading, paragraph or list. Code in a
 recognized fence uses its language's parser before the block parser.
 Each search uses the existing time limit for embedded text (§15.3).
-Ordinary expression motion uses text syntax with paired backquotes.
-After a command error the next command can start inside folded text.
+Ordinary expression motion pairs individual backquotes across lines.
+The third backquote of an opening fence starts a string. Inside it
+`C-M-d` reports a string context and an opening parenthesis in column
+zero does not start a definition. After a command error the next
+command can start inside folded text.
+
+A recognized fenced language gives Markdown tree-sitter indentation.
+`C-M-\` uses the language's rules inside the fence and keeps the
+indentation of surrounding prose. Without such a fence, Markdown uses
+text indentation. Table alignment updates padding in separate edits
+so the mark can follow the same cell. The mode also checks the row
+after motions, which can report an error in a malformed table.
 
 ### 15.5 Indentation
 
@@ -2393,24 +2403,23 @@ Indentation strategies, per language:
    - Standalone formatting puts a leading `;` before an expression
      at the statement's column (`;[1, 2].forEach(f)`). Interactive
      TypeScript indents the semicolon one extra level when it ends a
-     declaration, including a semicolon on its own line. JavaScript
-     keeps the formatter's column before an expression, where
-     js-ts-mode leaves the indentation alone
-     (`tests/oracle/known-divergences.txt`).
+     declaration, including a semicolon on its own line. Interactive
+     JavaScript leaves the leading semicolon where it was typed.
    - Standalone formatting indents a declaration's later names, a
      value after its `=`, a member chain's `.`, an arrow function's
      body and a union's types after a `:` or an `=` one level from
-     the statement. js-ts-mode lines some of
-     these up with the text before them, and typescript-ts-mode leaves
-     a value after `=` and a union's types where they are. The
-     standalone formatter lines up a class, its `export` or a method
-     with the decorators before it. Interactive TypeScript leaves a
-     class after a decorator where it is and aligns a method with its
-     decorators. JavaScript keeps the formatter's alignment.
-   - A top-level line is at column 0, as the formatters and
-     typescript-ts-mode have it. js-ts-mode puts it at the indentation
-     of the line the file's first token is on, so that line stays
-     wherever it is and the others line up with it.
+     the statement. In interactive JavaScript a split initializer or
+     arrow body aligns with the declared name or property. A second
+     name after a comma stays where it is. Interactive TypeScript
+     leaves a value after `=` and a union's types where they are.
+   - Standalone formatting lines up a class, its `export` or a method
+     with the decorators before it. Both modes leave a class after
+     a decorator where it is. TypeScript aligns a method with its
+     decorators. JavaScript leaves the indentation after a decorator
+     alone.
+   - Standalone formatting and typescript-ts-mode put a top-level
+     line at column zero. In js-ts-mode the first token anchors the
+     other top-level lines, even when the file starts with a comment.
 
    Interactive Rust indentation follows rust-ts-mode on the current
    tree. Closing delimiters align with their enclosing line, top-level
@@ -2639,6 +2648,12 @@ formatter-clean code, reindenting every line must change nothing.
   in the comment that nothing there matches. In go.work and Protobuf
   the syntax table treats the slashes of `//` as symbol characters.
   Quoted text after the slashes can still contain literal brackets.
+  In Protobuf the scan recognizes double quotes, even when a damaged
+  declaration splits the string into several tokens. Single quotes
+  do not hide brackets from the scan. Declaration motion still uses
+  the syntax tree. In JavaScript a backward scan arriving from the
+  next line skips a whole line comment, even with an unmatched quote.
+  Backquotes can pair across substitutions and line breaks.
   In TOML only arrays and inline tables count as lists. Between
   lists, scanning follows character syntax, including inside comments.
   An unmatched quote can stop a scan even while the parse is incomplete.
@@ -2909,6 +2924,9 @@ formatter-clean code, reindenting every line must change nothing.
   prefix that would start a paragraph. In Protobuf the syntax table
   treats `//` as symbol characters, so `M-q` in a line comment still
   looks for the surrounding definition.
+  - In a JavaScript region a block comment opener on the second
+    line stays in the text. The continuation lines get spaces up
+    to the start of that comment's body.
   - Ruby counts interpolations as part of the surrounding string.
     Even with point on the code before a string, `#{` on that line
     can select paragraph filling. Explicit `M-q` can then join several
@@ -2960,14 +2978,12 @@ formatter-clean code, reindenting every line must change nothing.
     its text, but a block quote without its `>`s and a comment without
     its blanks, as text.
 
-    In one thing noel's differs. A mark is a fill prefix only before a
-    blank, or alone on its line, and a `>` wherever it is: a mark that
-    text follows directly is that text's (`*emphasis*`, `**strong**`,
-    `#tag`, `![image]`). markdown-ts-mode, which leaves a paragraph
-    outside a list to text mode's adaptive fill, takes it for a prefix:
-    it indents the lines after the first by the mark's width, and takes
-    the mark off a line joined to one that starts with it too
-    (`tests/oracle/known-divergences.txt`).
+    Ordinary paragraphs use text mode's adaptive fill. A leading
+    `*` can supply the prefix even when it touches the first word.
+    Filling can therefore change Markdown emphasis. If both lines
+    start with `*emphasis*`, joining them can remove the second
+    opening `*` and use it to start a wrapped line. Undo restores
+    the original text.
   - A line comment's paragraph is the lines that hold only a comment
     with the same marker (`//`, `///`, `#`, `--`), in whatever column,
     up to a line with only the marker, and the line of code above
@@ -3700,7 +3716,9 @@ C-k C-k C-y C-y
   Emacs's real command loop runs the keys (undo boundaries, `last-command`,
   amalgamation). Once the queue is empty, a `post-command-hook` dumps the
   buffer text, point, mark, whether the mark is active, the top of the kill
-  ring and the last message. This works (verified).
+  ring and the last message. The hook sees point before the command
+  loop moves it out of invisible text. Noel records that position too.
+  The next key starts at the adjusted cursor in both editors.
 - The results are committed as `*.expected.json`, so `cargo test` checks
   noel against them without needing Emacs installed.
 - Both runners use a fixed directory basename in a private parent
@@ -3828,6 +3846,8 @@ The comparison needs the oracle Emacs, so `cargo test`
 doesn't run it. For these cases and the batch recordings, line motion
 uses the display layout without wrapping, as batch Emacs has no screen
 edge. Tabs, wide characters and outline folds still affect motion.
+The batch harness disables visual line movement. Across folds the
+goal is a physical column and the motion skips the hidden lines.
 
 The Emacs regex translator is also fuzzed (`crates/noel-text/tests/regex_corpus.rs`):
 `cargo test` runs a panic fuzzer over random patterns, and `just regex-fuzz`

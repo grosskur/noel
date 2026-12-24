@@ -1,0 +1,8 @@
+# Aligning an unterminated table inserts its final newline.
+--- file a.md
+| Name | Count |
+| ---- | ----- |
+| Tea  | <point>2     |<eof>
+--- mode markdown-ts-mode
+--- keys
+C-f C-b C-c C-c

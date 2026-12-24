@@ -1,0 +1,10 @@
+# Continuing a trailing empty comment uses the new message body indentation.
+--- file a.proto
+syntax = "proto3"; //
+
+message Greeting {<point>(
+  string name = 1;
+}
+--- mode protobuf-ts-mode
+--- keys
+M-j

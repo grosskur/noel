@@ -1,0 +1,7 @@
+# Joining a prefix-only line adds the interword space.
+--- file a.md
+#
+<point># Roadmap
+--- mode markdown-ts-mode
+--- keys
+M-q

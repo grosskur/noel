@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Head\ntext\nabcdefghijlkmn\n# this is a very long heading\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Head\ntext\nabcdefghijlkmn\n# this is a very long heading\n"
+  },
+  "minibuffer": null
+}

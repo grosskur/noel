@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "Title\n\n```rust\nfn main() {\n    println!(\"hi\");\n}\n```\n",
+  "point": 1,
+  "mark": 54,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "Title\n\n```rust\nfn main() {\nprintln!(\"hi\");\n}\n```\n"
+  },
+  "minibuffer": null
+}

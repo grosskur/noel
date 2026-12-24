@@ -1,0 +1,7 @@
+# Whitespace in an empty comment prefix includes the following line break.
+--- file a.proto
+//
+"proto3"<point>;
+--- mode protobuf-ts-mode
+--- keys
+M-j

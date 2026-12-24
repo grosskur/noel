@@ -1,0 +1,13 @@
+# A parenthesis in column zero inside a fence is no defun.
+--- file a.md
+# A
+
+```rust
+fn main
+<point>() {
+  x();
+}
+```
+--- mode markdown-ts-mode
+--- keys
+C-M-h

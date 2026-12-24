@@ -300,11 +300,8 @@ fn at_table<'t>(
     Some((pos, up_to(row, "pipe_table")?))
 }
 
-/// Whether point is at a table, where markdown-ts-in-table-mode's keys
-/// are on. They are off on a line without a pipe, though the table
-/// takes it for a row, as GFM has it of text right after a table:
-/// markdown-ts-mode's `RET` there adds a row after the text, and noel's
-/// is the `RET` of the text it looks like.
+/// A line of text immediately following a table can be one of its
+/// rows even without a pipe. Use the parsed row for the table keys.
 pub fn in_table(ed: &mut Editor) -> bool {
     if ed.cur().mode == Mode::MarkdownView {
         return false;
@@ -312,10 +309,7 @@ pub fn in_table(ed: &mut Editor) -> bool {
     let Some(tree) = tree(ed) else {
         return false;
     };
-    let pt = ed.point();
-    let t = &ed.cur().text;
-    let piped = t.slice_string(t.bol(pt)..t.eol(pt)).contains('|');
-    piped && at_table(ed, &tree, pt, true).is_some()
+    at_table(ed, &tree, ed.point(), true).is_some()
 }
 
 fn same(a: Node, b: Node) -> bool {
@@ -426,49 +420,31 @@ fn align_cell(text: &str, width: usize, align: Align) -> String {
     }
 }
 
-/// Replaces `range` with `new`, keeping point on the same text, as a
-/// character comparison of the two finds it.
+/// Realignment changes cell padding independently. Apply the character
+/// edits from right to left, preserving the markers in unchanged cells.
+/// Like an interactive insertion, text inserted exactly at point goes
+/// before it, while the mark stays at the beginning of the insertion.
 fn replace_keeping_point(ed: &mut Editor, range: Range<usize>, new: &str) -> CmdResult {
-    let pt = ed.point();
     let old = ed.cur().text.slice_string(range.clone());
-    let to = (range.start <= pt && pt <= range.end).then(|| {
-        let rel = old[..pt - range.start].chars().count();
-        let diff = similar::TextDiff::from_chars(old.as_str(), new);
-        let mut mapped = new.chars().count();
-        for op in diff.ops() {
-            let (o, ol, n) = match *op {
-                similar::DiffOp::Equal {
-                    old_index,
-                    new_index,
-                    len,
-                } => (old_index, len, new_index),
-                similar::DiffOp::Delete {
-                    old_index,
-                    old_len,
-                    new_index,
-                } => (old_index, old_len, new_index),
-                similar::DiffOp::Replace {
-                    old_index,
-                    old_len,
-                    new_index,
-                    ..
-                } => (old_index, old_len, new_index),
-                similar::DiffOp::Insert { .. } => continue,
-            };
-            if (o..o + ol).contains(&rel) {
-                mapped = match op {
-                    similar::DiffOp::Equal { .. } => n + rel - o,
-                    _ => n,
-                };
-                break;
+    let diff = similar::TextDiff::from_chars(old.as_str(), new);
+    // The diff compacts runs of spaces next to a separator. Consume
+    // the spans in order, as compaction can shift their source indices.
+    let mut before = diff.old_slices();
+    let mut after = diff.new_slices();
+    let mut end = range.end;
+    for op in diff.ops().iter().rev() {
+        let (left, removed) = before.split_at(before.len() - op.old_range().len());
+        let (right, inserted) = after.split_at(after.len() - op.new_range().len());
+        let start = end - removed.iter().map(|c| c.len()).sum::<usize>();
+        if removed != inserted {
+            let advance = removed.is_empty() && start == ed.point();
+            let replacement = inserted.concat();
+            ed.replace(start..end, &replacement)?;
+            if advance {
+                ed.set_point(start + replacement.len());
             }
         }
-        let bytes: usize = new.chars().take(mapped).map(char::len_utf8).sum();
-        range.start + bytes
-    });
-    ed.replace(range, new)?;
-    if let Some(p) = to {
-        ed.set_point(p);
+        (before, after, end) = (left, right, start);
     }
     Ok(())
 }
@@ -523,9 +499,6 @@ fn aligned(ed: &Editor, table: Node) -> Option<String> {
             }
         }
         out.push_str("|\n");
-    }
-    if !text_of(ed, table).ends_with('\n') {
-        out.pop();
     }
     Some(out)
 }
@@ -1364,14 +1337,8 @@ fn insert_table(
 
 #[cfg(test)]
 mod tests {
-    /// A line of text right after a table is a row of it to the grammar,
-    /// as GFM has it, and to markdown-ts-in-table-mode, whose `RET` there
-    /// adds a row after the text: the oracle's recording of it
-    /// (`misc-markdown-table-ret-text-after`) is a known divergence. The
-    /// table's keys are off on a line without a pipe, so noel's `RET`
-    /// there is a newline, which is checked here.
     #[test]
-    fn table_keys_are_off_on_a_line_without_a_pipe() {
+    fn table_keys_apply_to_trailing_text_rows() {
         let table = "| Requirement |\n|-------------|\n| Security    |\n";
         let keys = |keys: &str, src: &str| {
             let mut h = crate::testing::Harness::new().file("a.md", src);
@@ -1381,14 +1348,16 @@ mod tests {
         let src = format!("{table}Foo: blah\n");
         assert_eq!(
             keys("M-> C-p C-a RET x", &src),
-            format!("{table}\nxFoo: blah\n")
+            format!("{table}Foo: blah\nx|.            |\n")
         );
         assert_eq!(
             keys("M-> C-p C-e RET x", &src),
-            format!("{table}Foo: blah\nx\n")
+            format!("{table}Foo: blah\n|.       x     |\n")
         );
-        // Nor does `C-c C-c` there align the table around the text.
-        assert_eq!(keys("M-> C-p C-c C-c", &src), src);
+        assert_eq!(
+            keys("M-> C-p C-c C-c", &src),
+            "|Requirement|\n|-----------|\n|Security   |\n|Foo: blah  |\n"
+        );
         // With a pipe, the line is a row to look at, and has the keys.
         let src = format!("{table}Foo | blah\n");
         assert_eq!(

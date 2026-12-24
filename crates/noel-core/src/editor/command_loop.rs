@@ -442,6 +442,7 @@ impl Editor {
         self.this_command = None;
         self.shift_translated = false;
         let (keys, cmd) = self.read_key_sequence()?;
+        self.point_before_adjustment = None;
         self.used_transient_map = self.transient_map;
         if let Some(t) = self.transient_map.take() {
             // `indent-rigidly`'s transient map deactivates the mark on exit.
@@ -677,6 +678,14 @@ impl Editor {
             }
         }
         self.last_command = self.this_command;
+        // Markdown checks its table keymap after each command.
+        // A malformed row can report a parser error even after a
+        // motion that does not itself operate on a table.
+        if self.buffers.contains_key(self.current)
+            && self.cur().mode.lang() == Some(noel_syntax::Lang::Markdown)
+        {
+            crate::commands::mdtable::in_table(self);
+        }
         // A failed command can leave point inside a fold. The next
         // command starts there, even when the text is still hidden.
         if completed && self.buffers.contains_key(self.current) {
@@ -684,7 +693,11 @@ impl Editor {
                 .point_before_command
                 .filter(|(b, _)| *b == self.current)
                 .map(|(_, p)| p);
+            let pt = self.point();
             crate::commands::outline::adjust_point(self, before);
+            if self.point() != pt {
+                self.point_before_adjustment = Some((self.current, pt));
+            }
         }
         if changed.contains(&self.minibuffer) {
             self.deselect_completion_if_typed();

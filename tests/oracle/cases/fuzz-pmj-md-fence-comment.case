@@ -1,0 +1,10 @@
+# An installed fence parser leaves the continued comment at its own column.
+--- file a.md
+   foo				<!-- <point> -->
+
+```rust
+fn f() {}
+```
+--- mode markdown-ts-mode
+--- keys
+M-j

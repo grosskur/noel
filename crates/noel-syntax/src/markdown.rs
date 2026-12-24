@@ -898,6 +898,39 @@ fn fenced_code<'t>(node: Node<'t>, text: &Text) -> Option<(crate::Lang, Node<'t>
     Some((lang, code))
 }
 
+/// An embedded parser used by indentation commands. Its range includes
+/// leading whitespace, which the first node of the parsed tree may not.
+pub struct IndentBlock {
+    pub lang: crate::Lang,
+    pub range: Range<usize>,
+    pub tree: Tree,
+}
+
+/// A recognized fence installs tree-sitter indentation for the document,
+/// leaving lines outside those parsers alone. Parse only the blocks the
+/// command visits, once even when it visits every line.
+pub fn indent_blocks(tree: &Tree, text: &Text, range: Range<usize>) -> Option<Vec<IndentBlock>> {
+    let blocks = code_blocks(tree, text, &(0..text.len()));
+    if blocks.is_empty() {
+        return None;
+    }
+    Some(
+        blocks
+            .into_iter()
+            .filter_map(|(lang, node)| {
+                if node.start_byte() >= range.end || node.end_byte() <= range.start {
+                    return None;
+                }
+                Some(IndentBlock {
+                    lang,
+                    range: node.byte_range(),
+                    tree: parse_local(text, node, lang.grammar())?,
+                })
+            })
+            .collect(),
+    )
+}
+
 /// The fenced blocks that `range` overlaps with a language noel
 /// highlights, and the node of their code. A block in a block quote is
 /// left to the quote's face, as Emacs leaves it.

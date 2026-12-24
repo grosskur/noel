@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "# Head\ntext\nabc\n# Second\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "# Head\ntext\nabc\n# Second\n"
+  },
+  "minibuffer": null
+}

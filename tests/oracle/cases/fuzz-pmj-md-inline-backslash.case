@@ -1,0 +1,6 @@
+# A Markdown backslash leaves a backquote as a string delimiter.
+--- file a.md
+a `b\`<point>(c)
+--- mode markdown-ts-mode
+--- keys
+C-M-d

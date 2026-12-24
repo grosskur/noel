@@ -1,0 +1,13 @@
+# Untagged code uses the usual Markdown indentation.
+--- file a.md
+   intro
+  <point>details
+
+```
+fn f() {
+    xyz
+}
+```
+--- mode markdown-ts-mode
+--- keys
+C-x h C-M-\

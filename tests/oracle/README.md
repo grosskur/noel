@@ -62,7 +62,7 @@ determines its starting text, point and keys. Replay it with the same
 | `text`, `modes`, `minibuffer`, `windows` | One part of the original generator. Its 18 language fixtures stay in their original order for reproducibility. |
 | `languages` | All 34 language modes available to the pinned oracle with the author's modes installed. Set `NOEL_FUZZ_MODE=tsx-ts-mode`, for example, to exercise one. |
 | `config` | Three starting documents each for `go-mod-ts-mode`, `yaml-ts-mode` and `dockerfile-ts-mode`. Set `NOEL_FUZZ_MODE` to pick a mode. This profile leaves prior seed streams unchanged. |
-| `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick one mode. Three additional documents each for `tsx-ts-mode`, `php-ts-mode`, `ruby-ts-mode`, `heex-ts-mode`, `bash-ts-mode`, `sql-mode`, `diff-mode`, `go-ts-mode`, `c++-ts-mode`, `csharp-ts-mode`, `js-ts-mode`, `c-ts-mode`, `lua-ts-mode`, `css-ts-mode`, `html-ts-mode`, `python-ts-mode`, `rust-ts-mode`, `mhtml-ts-mode`, `hcl-mode`, `cmake-ts-mode`, `java-ts-mode`, `typescript-ts-mode`, `json-ts-mode` and `bazel-mode` are available only with that filter, preserving the original seed stream. |
+| `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick one mode. Three additional documents each for `tsx-ts-mode`, `php-ts-mode`, `ruby-ts-mode`, `heex-ts-mode`, `bash-ts-mode`, `sql-mode`, `diff-mode`, `go-ts-mode`, `c++-ts-mode`, `csharp-ts-mode`, `js-ts-mode`, `c-ts-mode`, `lua-ts-mode`, `css-ts-mode`, `html-ts-mode`, `python-ts-mode`, `rust-ts-mode`, `mhtml-ts-mode`, `hcl-mode`, `cmake-ts-mode`, `java-ts-mode`, `typescript-ts-mode`, `json-ts-mode`, `bazel-mode`, `protobuf-ts-mode` and `markdown-ts-mode` are available only with that filter, preserving the original seed stream. |
 | `workflows` | Visit two files, transfer a region, sentence or rectangle, edit with commands such as macros, register operations, search, query replace, narrowing and undo, then save both files and switch buffers. |
 | `expanded` | 35% languages, 25% workflows, 20% text, 10% minibuffer and 10% windows. |
 
@@ -94,9 +94,10 @@ the [C#, JavaScript and C replay](campaign.md#c-javascript-and-c),
 the [Lua, CSS and HTML replay](campaign.md#lua-css-and-html),
 the [Python, Rust and MHTML replay](campaign.md#python-rust-and-mhtml),
 the [Bash, HCL and CMake replay](campaign.md#bash-hcl-and-cmake),
-the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby)
+the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby),
 the [JSON, text and Elixir replay](campaign.md#json-text-and-elixir),
-and the [MHTML, Go and Bazel replay](campaign.md#mhtml-go-and-bazel).
+the [MHTML, Go and Bazel replay](campaign.md#mhtml-go-and-bazel),
+and the [Protobuf, Markdown and JavaScript replay](campaign.md#protobuf-markdown-and-javascript).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.

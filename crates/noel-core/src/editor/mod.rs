@@ -206,6 +206,10 @@ pub struct Editor {
     /// The current buffer and its point when the command started, which
     /// says which way a command moved point out of hidden text.
     pub point_before_command: Option<(BufferId, usize)>,
+    /// Point at post-command-hook when the command loop subsequently
+    /// moves it out of hidden text. The batch oracle observes this
+    /// position, while the next command sees the visible cursor.
+    pub point_before_adjustment: Option<(BufferId, usize)>,
     pub this_command: Option<&'static str>,
     /// The argument for the command now running (`current-prefix-arg`).
     pub current_prefix_arg: PrefixArg,
@@ -438,6 +442,7 @@ impl Editor {
             },
             last_command: None,
             point_before_command: None,
+            point_before_adjustment: None,
             rmc: None,
             this_command: None,
             current_prefix_arg: PrefixArg::None,

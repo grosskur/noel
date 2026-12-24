@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "say() {\n  if [ -n \"$1\" ]; then\n    echo hi\n  }\n# note\n# fi\n     echo done\n",
+  "point": 65,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "say() {\n  if [ -n \"$1\" ]; then\n    echo hi\n  }\n# note\n# fi\necho done\n"
+  },
+  "minibuffer": null
+}

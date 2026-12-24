@@ -1,0 +1,11 @@
+# Redo restores the split at a token boundary inside a fence.
+--- file a.md
+```rust
+fn f() {
+    x<point>yz
+    z()
+}
+```
+--- mode markdown-ts-mode
+--- keys
+M-j C-/ C-?

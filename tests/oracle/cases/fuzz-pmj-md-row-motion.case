@@ -1,0 +1,9 @@
+# Motion to a malformed row reports the table parser error.
+--- file a.md
+| Name | Count |
+| ---- | ----- |
+| Tea  | 2
+<point>|
+--- mode markdown-ts-mode
+--- keys
+C-M-b

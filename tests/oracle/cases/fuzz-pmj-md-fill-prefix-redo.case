@@ -1,0 +1,7 @@
+# Undo and redo retain the separator following a bare prefix.
+--- file a.md
+**
+<point>** Roadmap
+--- mode markdown-ts-mode
+--- keys
+M-q C-/ C-?

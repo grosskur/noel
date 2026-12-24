@@ -1,0 +1,8 @@
+# An unfinished string has no complete sexp to transpose across.
+--- file a.proto
+syntax = "<point> hello {
+  string name = 1;
+}
+--- mode protobuf-ts-mode
+--- keys
+C-M-t

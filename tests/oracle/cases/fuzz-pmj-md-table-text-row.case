@@ -1,0 +1,9 @@
+# The parser considers a text-only continuation part of the table.
+--- file a.md
+| Name | Count |
+| ---- | ----- |
+| Tea  | 2     |
+<point>Coffee
+--- mode markdown-ts-mode
+--- keys
+C-e RET x

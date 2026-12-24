@@ -1,0 +1,7 @@
+# From the next line a backward scan skips the comment despite its quote.
+--- file a.js
+// x = `unmatched
+// <point>next (
+--- mode js-ts-mode
+--- keys
+C-M-b

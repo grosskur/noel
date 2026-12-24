@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "| Name | Count |\n| ---- | ----- |\n| Tea  | 2     |\nCoffee\n|.   |x     |\n",
+  "point": 66,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "| Name | Count |\n| ---- | ----- |\n| Tea  | 2     |\nCoffee\n"
+  },
+  "minibuffer": null
+}

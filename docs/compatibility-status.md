@@ -1,5 +1,24 @@
 # Terminal Emacs compatibility after the review
 
+## Protobuf, Markdown and JavaScript
+
+The [fifteenth replay](../tests/oracle/campaign.md#protobuf-markdown-and-javascript)
+gained **17 exact matches** over `eeba3ce` and retained every previous
+match. Of 104,500 saved sessions, 104,410 matched, 33 differed and
+57 lacked a recording. The editor gained 80 batch cases and a
+terminal case. Five JavaScript and three Markdown exceptions were removed.
+
+**Filling can change Markdown emphasis.** When two lines start
+with `*`, Emacs can treat the second one as a continuation prefix
+and remove it when joining the lines. Noel now does the same.
+Undo restores the text.
+
+Of the 33 differences, 32 match with the current test setup. In the
+last one, MHTML redo, the terminal test matches Emacs with redisplay
+between keys. Batch Emacs leaves point elsewhere. The 57 timeouts
+are in HCL and Terraform. The separate supplementary set still has
+37 reproducible Bash differences and one in HTML.
+
 ## MHTML, Go and Bazel
 
 The [fourteenth replay](../tests/oracle/campaign.md#mhtml-go-and-bazel)

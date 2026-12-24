@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "// x = `unmatched\n// next (\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "// x = `unmatched\n// next (\n"
+  },
+  "minibuffer": null
+}

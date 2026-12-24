@@ -1,0 +1,10 @@
+# The recording hook sees point before the fold moves it.
+--- file a.md
+<point># Notes
+
+A [name](ref).
+
+- list
+--- mode markdown-ts-mode
+--- keys
+TAB C-M-e

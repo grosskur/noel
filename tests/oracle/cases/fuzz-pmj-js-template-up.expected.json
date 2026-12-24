@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const greet = name => `He\n\n\nconsole.log(greet(\"café\"));\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const greet = name => `He\n\n\nconsole.log(greet(\"café\"));\n"
+  },
+  "minibuffer": null
+}

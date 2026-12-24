@@ -1,0 +1,6 @@
+# The arrow body aligns at the declared name.
+--- file a.js
+const greet = name =><point> `Hello, ${name}!`;
+--- mode js-ts-mode
+--- keys
+RET

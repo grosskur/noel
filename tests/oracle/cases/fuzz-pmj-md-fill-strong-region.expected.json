@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "**Hello** world.  Follow** this sentence.\n",
+  "point": 1,
+  "mark": 43,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "**Hello** world.\n**Follow** this sentence.\n"
+  },
+  "minibuffer": null
+}

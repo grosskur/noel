@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "option name = \"alice\nmessage Name {\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 15, 37",
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "option name = \"alice\nmessage Name {\n"
+  },
+  "minibuffer": null
+}

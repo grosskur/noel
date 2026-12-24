@@ -1,0 +1,6 @@
+# Single-quoted values do not select paragraph filling.
+--- file a.proto
+option foo = '<point>a b';
+--- mode protobuf-ts-mode
+--- keys
+M-q

@@ -1,0 +1,9 @@
+# The closing parentheses in the comment complete the preceding call.
+--- file a.js
+function f() {
+    return g((a, b
+    // ) => a + b, 0)<point>;
+}
+--- mode js-ts-mode
+--- keys
+C-M-b

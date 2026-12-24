@@ -1,0 +1,11 @@
+# A second-line block opener supplies spaces for wrapped words.
+--- file a.js
+<point>class Counter { // note
+    /* Advance the count. */
+    step(n) {
+        this.count += n;
+    }
+}
+--- mode js-ts-mode
+--- keys
+C-x h M-q

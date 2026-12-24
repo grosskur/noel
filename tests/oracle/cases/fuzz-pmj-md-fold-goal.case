@@ -1,0 +1,9 @@
+# After a folded line, batch vertical motion uses the hidden line column.
+--- file a.md
+<point># Head
+text
+abc
+# Second
+--- mode markdown-ts-mode
+--- keys
+TAB C-e C-n

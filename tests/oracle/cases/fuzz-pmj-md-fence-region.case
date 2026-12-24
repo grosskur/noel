@@ -1,0 +1,13 @@
+# A known fence leaves prose alone during region indentation.
+--- file a.md
+   intro
+  <point>details
+
+```rust
+fn f() {
+    xyz
+}
+```
+--- mode markdown-ts-mode
+--- keys
+C-x h C-M-\

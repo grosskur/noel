@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<>
+  /* <style> */
+  /*   /\* c *\/ */
+    .a { color: red; }
+  </style>html
+>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+
+
+
+
+
+
+-UU-:**- F1  app.html       All L4     (HTML+CSS) ------------------------------
+Redo
+--- cursor 0 3
+--- attrs
+0 2-8 fg=14
+2 6-10 fg=117
+2 14-14 fg=218 bold
+3 2-18 fg=208
+4 4-5 fg=117
+4 9-13 fg=14
+4 16-18 fg=15 bg=9
+5 4-8 fg=117
+7 5-5 fg=117
+7 21-21 fg=117
+8 5-10 fg=117
+9 6-10 fg=208
+10 6-13 fg=14
+10 15-17 fg=117
+10 19-19 fg=222
+10 22-22 fg=222
+11 10-15 fg=14
+13 6-11 fg=117
+22 0-12 fg=7 bg=236
+22 13-24 fg=7 bg=236 bold
+22 25-79 fg=7 bg=236

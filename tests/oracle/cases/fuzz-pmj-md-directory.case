@@ -1,0 +1,11 @@
+# A backward abbreviation search sees the stable oracle buffer name.
+--- file a.md
+# N<point>otes
+
+A **small** example.  Read [more](docs).
+
+- apples
+- pears
+--- mode markdown-ts-mode
+--- keys
+M-- M-/ C-d M-b a C-M-u C-x C-;

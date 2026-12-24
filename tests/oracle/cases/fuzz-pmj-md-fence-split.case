@@ -1,0 +1,11 @@
+# A split identifier can leave the continuation without a matching rule.
+--- file a.md
+```rust
+fn f() {
+    x<point>yz
+    z()
+}
+```
+--- mode markdown-ts-mode
+--- keys
+M-j

@@ -1,0 +1,6 @@
+# Inside inline code, up-list stops at a nearer open parenthesis.
+--- file a.md
+Text `call(<point>arg)` here.
+--- mode markdown-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,9 @@
+# A member after an inline semicolon aligns at the chain.
+--- file a.js
+function f(){
+    var a = 1
+     ;[a]<point>.sort();
+}
+--- mode js-ts-mode
+--- keys
+RET

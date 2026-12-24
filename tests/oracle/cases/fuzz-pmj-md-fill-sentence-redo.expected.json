@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "First.  Second.\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "First.\nSecond.\n"
+  },
+  "minibuffer": null
+}

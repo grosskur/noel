@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "class Counter { // note /* Advance the count. */ step(n) { this.count\n       += n; } }\n",
+  "point": 1,
+  "mark": 88,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "class Counter { // note\n    /* Advance the count. */\n    step(n) {\n        this.count += n;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.proto",
+  "text": "option foo = 'a b';\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.proto",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.proto": "option foo = 'a b';\n"
+  },
+  "minibuffer": null
+}

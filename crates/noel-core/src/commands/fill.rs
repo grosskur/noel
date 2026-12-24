@@ -297,7 +297,7 @@ fn fill_words(
 
 /// The fill prefix a line starts with, as `adaptive-fill-regexp` matches
 /// it: blanks, and list and quotation marks.
-fn adaptive_prefix(line: &str) -> &str {
+pub(super) fn adaptive_prefix(line: &str) -> &str {
     let end = line
         .find(|c: char| !"-–!|#%;>*·•‣⁃◦ \t".contains(c))
         .unwrap_or(line.len());
@@ -360,21 +360,6 @@ fn cpp_closing_spaces(words: &mut [Word], prefix: &str, line: &str) {
                 before.is_some_and(|c| super::motion::sentence_punctuation(c, false));
         }
     }
-}
-
-/// A Markdown line's fill prefix: as `adaptive_prefix`, without the marks
-/// that the line's text follows directly, which are that text's
-/// (`*emphasis*`, `**strong**`, `#tag`, `![image]`, `-1`) and no list
-/// item's marker; a `>` quotes whatever follows it. markdown-ts-mode
-/// takes them for a prefix, as text mode does, which indents the lines
-/// after the first by their width, and takes them off a line joined to
-/// one that starts with them too.
-pub(super) fn markdown_prefix(line: &str) -> &str {
-    let p = adaptive_prefix(line);
-    if p.len() == line.len() {
-        return p;
-    }
-    p.trim_end_matches(|c| !matches!(c, ' ' | '\t' | '>'))
 }
 
 /// The prefix for a paragraph's lines after the first, from the prefixes
@@ -466,11 +451,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         (fills_padding && suffix.starts_with("*/")).then(|| p.range.end - suffix.len());
     let padded = block_close.is_some() && suffix.len() < p.suffix.len();
     let text_mode = ed.cur().mode == crate::buffer::Mode::Text;
-    // JSON also fills non-comment paragraphs as prose. Keep its
+    // JSON and Markdown fill ordinary paragraphs as prose. Keep
     // successive fills in one undo group, but remove continuation
     // indentation before joining breaks, as in text-mode.
-    let prose =
-        text_mode || (ed.cur().mode.lang() == Some(Lang::Json) && p.rest_prefix.trim().is_empty());
+    let prose = text_mode
+        || (matches!(ed.cur().mode.lang(), Some(Lang::Json | Lang::Markdown))
+            && p.rest_prefix.trim().is_empty());
     let fill = (ed.get::<s::FillColumn>().max(1) as usize)
         .saturating_sub(reserve)
         .max(1);
@@ -552,6 +538,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         Some(
             Lang::Dockerfile
             | Lang::Diff
+            | Lang::Proto
             | Lang::Mhtml
             | Lang::Ruby
             | Lang::Java
@@ -923,6 +910,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 ed.cur().mode.lang(),
                 Some(
                     Lang::Dockerfile
+                        | Lang::Markdown
                         | Lang::Make
                         | Lang::Heex
                         | Lang::Mhtml
@@ -1455,7 +1443,6 @@ fn fill_text_range(
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
         Some(Lang::C | Lang::Cpp) => cpp_prefix,
         Some(Lang::Java | Lang::TypeScript | Lang::JavaScript) => slash_prefix,
-        Some(Lang::Markdown) => markdown_prefix,
         Some(l) if l.is_markup() => leading_blanks,
         _ => adaptive_prefix,
     };
@@ -1469,24 +1456,37 @@ fn fill_text_range(
     if starters.iter().any(|s| first[blanks..].starts_with(s)) {
         first.truncate(blanks);
     }
-    let rest =
-        if ed.cur().mode.lang() == Some(Lang::Css) && lines[0].1.trim_start().starts_with("/*") {
-            // In a region, the second line's opener supplies the
-            // indentation of continuation stars. A one-line comment
-            // wraps under the first word instead.
-            match lines.get(1) {
-                Some((_, second)) if second.trim_start().starts_with("/*") => {
-                    format!("{} * ", leading_blanks(second))
-                }
-                Some((_, second)) if second.trim_start().starts_with('*') => {
-                    format!("{}* ", leading_blanks(second))
-                }
-                None => " ".repeat(width(&lines[0].1[..blanks], 0, tw) + 3),
-                second => context_prefix(&first, second.map(|l| prefix(&l.1)), tw),
+    let second = lines.get(1).map(|l| prefix(&l.1));
+    let rest = if ed.cur().mode.lang() == Some(Lang::JavaScript)
+        && let Some(p) = second
+        && p.trim_start().starts_with("/*")
+    {
+        // A block opener on line two stays in the text. Wrapped
+        // lines get a space for each character before its body.
+        " ".repeat(p.len())
+    } else if ed.cur().mode.lang() == Some(Lang::JavaScript)
+        && first.trim_start().starts_with("/*")
+        && let Some(p) = second
+        && p.trim_start().starts_with("//")
+    {
+        leading_blanks(p).to_string()
+    } else if ed.cur().mode.lang() == Some(Lang::Css) && lines[0].1.trim_start().starts_with("/*") {
+        // In a region, the second line's opener supplies the
+        // indentation of continuation stars. A one-line comment
+        // wraps under the first word instead.
+        match lines.get(1) {
+            Some((_, second)) if second.trim_start().starts_with("/*") => {
+                format!("{} * ", leading_blanks(second))
             }
-        } else {
-            context_prefix(&first, lines.get(1).map(|l| prefix(&l.1)), tw)
-        };
+            Some((_, second)) if second.trim_start().starts_with('*') => {
+                format!("{}* ", leading_blanks(second))
+            }
+            None => " ".repeat(width(&lines[0].1[..blanks], 0, tw) + 3),
+            second => context_prefix(&first, second.map(|l| prefix(&l.1)), tw),
+        }
+    } else {
+        context_prefix(&first, second, tw)
+    };
     let texts = lines
         .iter()
         .enumerate()
@@ -1767,6 +1767,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     let st = ed.structure();
     let t = st.text;
+    if st.lang == Some(Lang::Proto) {
+        // Only a double quote enters string syntax, even on a line
+        // the parser calls a // comment or inside single quotes.
+        return st.open_damaged_string(t.point_min()..pos).is_some();
+    }
     if st.ruby_heredoc_code(pos) {
         return st.open_quote_on_line(pos, "\"'`").is_some()
             || st
@@ -1812,7 +1817,6 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     if literal_at(pos).is_some()
         || st.fill_quoted(pos)
         || st.python_fill_statement(pos).is_some()
-        || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
         || (matches!(st.lang, Some(Lang::Go | Lang::C | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
         // The shell tree puts a parameter expansion back in code.
         // The syntax table still sees the surrounding quotes there.
@@ -2886,67 +2890,20 @@ mod tests {
         assert_eq!(h.text(), "\"first line second line\n");
     }
 
-    /// In Markdown a mark that text follows directly is that text's, as
-    /// the `*` of `*emphasis*` is, and no fill prefix. The oracle's
-    /// markdown-ts-mode takes it for one, as text mode does, so its
-    /// recordings of these two (`misc-markdown-fill-emphasis` and
-    /// `misc-markdown-fill-emphasis-lines`) are known divergences, and
-    /// what noel does instead is checked here.
+    /// Outside lists, Markdown uses the same adaptive fill prefix
+    /// as text mode, including punctuation attached to the first word.
     #[test]
-    fn markdown_emphasis_is_no_fill_prefix() {
-        let fill = |name: &str, src: &str| {
-            let mut h = crate::testing::Harness::new().file(name, src);
-            h.type_keys("M-q");
-            h.text()
-        };
-        let one = "*Note*: the quick brown fox jumps over the lazy dog and runs off again.\n";
-        assert_eq!(
-            fill("a.md", one),
-            "*Note*: the quick brown fox jumps over the lazy dog and runs off\nagain.\n"
-        );
-        // Text mode's is Emacs's (`misc-fill-text-emphasis`).
-        assert_eq!(
-            fill("a.txt", one),
-            "*Note*: the quick brown fox jumps over the lazy dog and runs off\n again.\n"
-        );
-        // Neither line loses its `*`, and the line added gets none.
-        assert_eq!(
-            fill(
-                "a.md",
-                "*One* is the first of them all.\n*Two* comes after it, and then the quick brown fox jumps over the dog.\n"
-            ),
-            "*One* is the first of them all.  *Two* comes after it, and then the\nquick brown fox jumps over the dog.\n"
-        );
-    }
-
-    #[test]
-    fn markdown_prefixes() {
-        for (line, prefix) in [
-            ("*foo* bar", ""),
-            ("**foo** bar", ""),
-            ("  *foo* bar", "  "),
-            ("#tag bar", ""),
-            ("![alt](x.png) bar", ""),
-            ("-1 bar", ""),
-            // A list item's marker, and what its text starts with.
-            ("* foo", "* "),
-            ("- foo", "- "),
-            ("  - *foo* bar", "  - "),
-            ("- **foo** bar", "- "),
-            // A quotation's needs no blank.
-            ("> foo", "> "),
-            (">foo", ">"),
-            ("> *foo* bar", "> "),
-            (">*foo* bar", ">"),
-            ("> - *foo* bar", "> - "),
-            // Marks alone: a thematic break, an empty item.
-            ("***", "***"),
-            ("- ", "- "),
-            ("-", "-"),
-            ("# foo", "# "),
-            ("foo", ""),
+    fn markdown_emphasis_uses_text_prefixes() {
+        for src in [
+            "*Note*: the quick brown fox jumps over the lazy dog and runs off again.\n",
+            "*One* is the first of them all.\n*Two* comes after it, and then the quick brown fox jumps over the dog.\n",
         ] {
-            assert_eq!(markdown_prefix(line), prefix, "{line:?}");
+            let fill = |name: &str| {
+                let mut h = crate::testing::Harness::new().file(name, src);
+                h.type_keys("M-q");
+                h.text()
+            };
+            assert_eq!(fill("a.md"), fill("a.txt"));
         }
     }
 

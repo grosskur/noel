@@ -1,0 +1,10 @@
+# M-j inherits the body column inside a Rust block.
+--- file a.md
+```rust
+fn f() {<point>
+    xyz
+}
+```
+--- mode markdown-ts-mode
+--- keys
+M-j

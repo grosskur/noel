@@ -1,0 +1,8 @@
+# The mark remains on its row when TAB realigns the table.
+--- file a.md
+| Name | Count |
+| ---- | ----- |
+<point>| Tea  | 2     |<eof>
+--- mode markdown-ts-mode
+--- keys
+C-SPC C-g TAB

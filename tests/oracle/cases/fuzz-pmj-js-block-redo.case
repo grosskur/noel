@@ -1,0 +1,6 @@
+# Redo restores the bare text and point.
+--- file a.js
+  /*    alpha<point>   */
+--- mode js-ts-mode
+--- keys
+C-x C-; C-/ C-?

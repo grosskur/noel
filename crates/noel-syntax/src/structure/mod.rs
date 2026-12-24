@@ -350,6 +350,21 @@ impl<'a> Structure<'a> {
         self.open_quote_in(self.text.bol(pos)..pos, quotes)
     }
 
+    // Markdown's syntax table pairs backquotes individually, even
+    // across lines. The third tick of an opening fence quotes its body.
+    fn markdown_backticks(&self, end: usize) -> impl Iterator<Item = usize> + '_ {
+        let start = self.floor.max(self.text.point_min());
+        self.text
+            .chars_from(start)
+            .take_while(move |&(p, _)| p < end)
+            .filter_map(|(p, c)| (c == '`').then_some(p))
+    }
+
+    fn markdown_quote(&self, pos: usize) -> Option<usize> {
+        self.markdown_backticks(pos)
+            .fold(None, |open, p| open.is_none().then_some(p))
+    }
+
     fn open_quote_in(&self, range: Range<usize>, quotes: &str) -> Option<usize> {
         let mut open = None;
         let mut escaped = false;
@@ -502,9 +517,9 @@ impl<'a> Structure<'a> {
     /// the tree cannot pair the quotes, a character scan still treats
     /// everything through the next unescaped quote as string text.
     pub fn open_damaged_string(&self, range: Range<usize>) -> Option<usize> {
-        // In go.work even a valid tree can hide the opening quote
+        // Even a valid go.work or Protobuf tree can hide a quote
         // inside a // token. The syntax table treats / as a symbol.
-        if self.lang == Some(Lang::GoWork) {
+        if matches!(self.lang, Some(Lang::GoWork | Lang::Proto)) {
             return self.unclosed_quote(range);
         }
         if !matches!(
@@ -513,7 +528,6 @@ impl<'a> Structure<'a> {
                 Lang::Json
                     | Lang::Python
                     | Lang::Elixir
-                    | Lang::Proto
                     | Lang::Php
                     | Lang::Hcl
                     | Lang::Terraform
@@ -537,6 +551,7 @@ impl<'a> Structure<'a> {
                     | Lang::Toml
                     | Lang::Yaml
                     | Lang::Ruby
+                    | Lang::JavaScript
                     | Lang::TypeScript
                     | Lang::Elixir
                     | Lang::Php
@@ -546,7 +561,7 @@ impl<'a> Structure<'a> {
         let quote = |c| match c {
             '"' => true,
             '\'' => single_quotes,
-            '`' => self.lang == Some(Lang::TypeScript),
+            '`' => matches!(self.lang, Some(Lang::JavaScript | Lang::TypeScript)),
             _ => false,
         };
         let mut open = None;
@@ -560,7 +575,9 @@ impl<'a> Structure<'a> {
                 continue;
             }
             match c {
-                '\\' if open.is_some() || matches!(self.lang, Some(Lang::Bash | Lang::GoWork)) => {
+                '\\' if open.is_some()
+                    || matches!(self.lang, Some(Lang::Bash | Lang::GoWork | Lang::Proto)) =>
+                {
                     skip = self.text.next_char_pos(p + 1)
                 }
                 // Elixir's syntax quotes pair inside a heredoc
@@ -587,7 +604,9 @@ impl<'a> Structure<'a> {
                     None => open = Some((c, p)),
                     _ => {}
                 },
-                '/' | '#' if open.is_none() && self.lang != Some(Lang::GoWork) => {
+                '/' | '#'
+                    if open.is_none() && !matches!(self.lang, Some(Lang::GoWork | Lang::Proto)) =>
+                {
                     if let Some(comment) = self.comment_at(p) {
                         skip = comment.end_byte();
                     }
@@ -607,7 +626,7 @@ impl<'a> Structure<'a> {
         if matches!(self.lang, Some(Lang::Css | Lang::Html | Lang::Mhtml)) && !root.has_error() {
             return None;
         }
-        let start = if root.has_error() || self.lang == Some(Lang::GoWork) {
+        let start = if root.has_error() || matches!(self.lang, Some(Lang::GoWork | Lang::Proto)) {
             self.text.point_min()
         } else {
             let node = root.descendant_for_byte_range(pos, pos)?;
@@ -945,12 +964,12 @@ impl<'a> Structure<'a> {
                     kind: RegionKind::Plain(syntax::Table::code(self.lang)),
                 };
             }
-            // In unfinished SQL and C#, backward sexp motion can pair a
-            // closing delimiter in a comment with an opener in code.
-            // Up-list still needs the comment node to leave it.
-            if sexp
-                && step < 0
-                && matches!(self.lang, Some(Lang::Sql | Lang::CSharp))
+            // In unfinished code a scan from a comment can pair a
+            // delimiter with one on a different line. In JavaScript
+            // this applies to both sexp and list motion, either way.
+            // Up-list still needs the original comment to leave it.
+            if (self.lang == Some(Lang::JavaScript)
+                || (sexp && step < 0 && matches!(self.lang, Some(Lang::Sql | Lang::CSharp))))
                 && matches!(region.kind, RegionKind::Inside { comment: true, .. })
                 && self.tree.is_some_and(|t| t.root_node().has_error())
             {
@@ -1106,40 +1125,6 @@ impl<'a> Structure<'a> {
             }
             match Scanner::new(self, region).scan(p, step, 0, sexp) {
                 Ok(Some(q)) => {
-                    // A malformed Protobuf declaration can split a
-                    // quoted value across several parser tokens. The
-                    // syntax table still consumes the whole expression.
-                    if step > 0
-                        && sexp
-                        && self.lang == Some(Lang::Proto)
-                        && matches!(region.kind, RegionKind::Code { .. })
-                        && let Some(open) = self.open_damaged_string(p..q)
-                        && let Some((close, _)) = self
-                            .text
-                            .chars_from(open + 1)
-                            .take_while(|&(at, _)| at < region.hi)
-                            .find(|&(at, c)| {
-                                c == '"'
-                                    && self
-                                        .text
-                                        .chars_before(at)
-                                        .take_while(|&(_, c)| c == '\\')
-                                        .count()
-                                        % 2
-                                        == 0
-                            })
-                    {
-                        p = close + 1;
-                        continue;
-                    }
-                    // A list scan cannot end inside a damaged string.
-                    if step > 0
-                        && !sexp
-                        && self.lang == Some(Lang::Proto)
-                        && let Some(start) = self.open_damaged_string(p..q)
-                    {
-                        return Err(self.scan_error("Unbalanced parentheses", start, region.hi));
-                    }
                     p = if sexp && step < 0 {
                         self.backward_prefix(&region, q)
                     } else {
@@ -1258,13 +1243,6 @@ impl<'a> Structure<'a> {
         let inc = n.signum();
         let mut left = n;
         let mut p = pos;
-        if inc < 0
-            && self.lang == Some(Lang::Proto)
-            && let Some(quote) = self.open_damaged_string(self.floor..p)
-        {
-            p = quote;
-            left -= inc;
-        }
         while left != 0 {
             let mut region = self.region_at(p);
             // In these modes up-list first looks for a surrounding pair
@@ -1274,7 +1252,8 @@ impl<'a> Structure<'a> {
                 Some(Lang::Go) => self
                     .go_raw_literal(p)
                     .and_then(|r| self.unclosed_quote(r.start.max(self.floor)..p)),
-                Some(Lang::Json) => self.syntax_quote(p),
+                Some(Lang::Json | Lang::Proto) => self.syntax_quote(p),
+                Some(Lang::Markdown) => self.markdown_quote(p),
                 Some(Lang::Starlark) => self
                     .line_literal(p, "#")
                     .and_then(|(kind, r)| (kind == Context::String).then_some(r.start)),
@@ -1392,7 +1371,7 @@ impl<'a> Structure<'a> {
                 continue;
             }
             let escape = match self.lang {
-                Some(Lang::Go | Lang::Json) => quote,
+                Some(Lang::Go | Lang::Json | Lang::Proto | Lang::Markdown) => quote,
                 Some(
                     Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Mhtml | Lang::Css,
                 ) => self.syntax_quote(p),
@@ -1402,8 +1381,15 @@ impl<'a> Structure<'a> {
                 p = if inc < 0 {
                     start
                 } else {
-                    self.forward_sexp_default(start, 1)
-                        .map_err(|_| ScanError::user("At top level", p))?
+                    self.forward_sexp_default(start, 1).map_err(|e| {
+                        if self.lang == Some(Lang::Proto) {
+                            // Escaping an unfinished value leaves point
+                            // at its opening quote and reports the scan.
+                            ScanError::user(&e.message, start)
+                        } else {
+                            ScanError::user("At top level", p)
+                        }
+                    })?
                 };
                 left -= inc;
                 continue;
@@ -1567,10 +1553,12 @@ impl<'a> Structure<'a> {
         if let Some(r) = self.ts_down_list(pos, n) {
             return r;
         }
-        if self.context_at(pos) != Context::Code
-            || (self.lang == Some(Lang::GoWork) && self.syntax_quote(pos).is_some())
-            || (self.lang == Some(Lang::Proto)
-                && self.open_damaged_string(self.floor..pos).is_some())
+        // Protobuf's parser accepts single-quoted string literals.
+        // List motion recognizes only the syntax table's double quotes.
+        if (self.lang != Some(Lang::Proto) && self.context_at(pos) != Context::Code)
+            || (self.lang == Some(Lang::Markdown) && self.markdown_quote(pos).is_some())
+            || (matches!(self.lang, Some(Lang::GoWork | Lang::Proto))
+                && self.syntax_quote(pos).is_some())
         {
             return Err(ScanError::user(
                 "This command doesn\u{2019}t work in strings or comments",
@@ -1599,7 +1587,7 @@ impl<'a> Structure<'a> {
         if inc > 0
             && matches!(
                 self.lang,
-                Some(Lang::Rust | Lang::Java | Lang::TypeScript | Lang::Go)
+                Some(Lang::Rust | Lang::Java | Lang::JavaScript | Lang::TypeScript | Lang::Go)
             )
         {
             region = self.scan_opener(pos, region);

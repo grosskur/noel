@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "intro\ndetails\n\n```\nfn f() {\nxyz\n}\n```\n",
+  "point": 1,
+  "mark": 39,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "   intro\n  details\n\n```\nfn f() {\n    xyz\n}\n```\n"
+  },
+  "minibuffer": null
+}

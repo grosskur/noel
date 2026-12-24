@@ -1,0 +1,7 @@
+# An unterminated string hides later declarations from down-list.
+--- file a.proto
+<point>syntax = "proto3;
+message Greeting {}
+--- mode protobuf-ts-mode
+--- keys
+C-M-d

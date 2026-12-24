@@ -1,0 +1,7 @@
+# Undo of a fill in a quoted option restores point at the first joined line.
+--- file a.proto
+syntax = "pro<point>to3";
+package demo;
+--- mode protobuf-ts-mode
+--- keys
+M-q C-/

@@ -1,0 +1,9 @@
+# An inserted line comment becomes a member of the unfinished message.
+--- file a.proto
+message Greeting {
+  string name = 1;
+
+<point><eof>
+--- mode protobuf-ts-mode
+--- keys
+M-;

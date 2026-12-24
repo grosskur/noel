@@ -1,0 +1,22 @@
+# After redisplay, redo of a CSS block comment restores point to column zero.
+--- file app.html
+<!DOCTYPE html>
+<html<point>>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-M-t C-j M-q M-d C-M-a C-SPC C-n M-x comment-line RET C-/ M-x undo-redo RET
+--- size 80x24

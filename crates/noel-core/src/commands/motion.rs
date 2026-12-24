@@ -325,14 +325,17 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
         .rectangle_column
         .or_else(|| usize::try_from(ed.get::<s::GoalColumn>()).ok());
     let logical = fixed.is_some() || (p.truncate && p.hscroll > 0);
+    // In a batch frame the goal is a physical column, even when
+    // C-e on a folded heading left point on the last hidden line.
+    let batch_folds = ed.options.batch_display && !p.folds.is_empty();
     let continuing = matches!(ed.last_command, Some("next-line" | "previous-line"));
     let goal = match fixed.or(ed.goal_column.filter(|_| continuing)) {
         Some(g) => g,
         _ => {
-            let (row, _, _) = layout::row_of(text, pt, &p);
-            let g = if logical {
+            let g = if logical || batch_folds {
                 layout::current_column(text, pt, p.tab_width)
             } else {
+                let (row, _, _) = layout::row_of(text, pt, &p);
                 layout::col_in_row(&row, pt)
             };
             if ed.get::<s::TrackEol>() && text.line_limit(pt) == pt {
@@ -346,6 +349,14 @@ pub fn line_move(ed: &mut Editor, n: i64) -> CmdResult {
     let text = &ed.cur().text;
     let (new, moved) = if logical {
         logical_line_move(text, pt, n, goal, p.tab_width)
+    } else if batch_folds {
+        // Skip hidden lines, then stop at the heading's end even
+        // when the goal would be beyond its ellipsis.
+        let (bol, moved) = layout::vertical_motion(text, pt, n, 0, &p);
+        (
+            layout::move_to_column(text, bol, goal, p.tab_width).0,
+            moved,
+        )
     } else {
         layout::vertical_motion(text, pt, n, goal, &p)
     };

@@ -1,0 +1,12 @@
+# TAB beyond two comments recovers the test column of the unfinished if.
+--- file a.sh
+say() {
+  if [ -n "$1" ]; then
+    echo hi
+  }
+# note
+# fi
+<point>echo done
+--- mode bash-ts-mode
+--- keys
+TAB

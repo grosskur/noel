@@ -1,0 +1,19 @@
+{
+  "buffer": "a.md",
+  "text": "```go\npackage p\nfunc f() {\n\tprintln(\"hi\")\n}\n```\n",
+  "point": 1,
+  "mark": 49,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.md",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.md": "```go\npackage p\nfunc f() {\nprintln(\"hi\")\n}\n```\n"
+  },
+  "minibuffer": null
+}

@@ -20,7 +20,7 @@ use noel_syntax::{Node, Tree};
 use noel_text::Text;
 
 use crate::command::CmdResult;
-use crate::commands::fill::{Paragraph, context_prefix, loose_prefix_len, markdown_prefix, refill};
+use crate::commands::fill::{Paragraph, adaptive_prefix, context_prefix, loose_prefix_len, refill};
 use crate::commands::markdown::{
     column, indentation_pos, item_containing, item_text_column, list_item_at, node_at,
     quote_prefix, tree,
@@ -228,6 +228,11 @@ fn paragraph(t: &Text, b: Bounds, prefix: &str) -> Fill {
         }
         bol = eol + 1;
     }
+    // A line consisting only of a prefix still needs the space
+    // contributed by the joined line break.
+    if texts.len() > 1 && texts[0].is_empty() && !first_prefix.trim().is_empty() {
+        first_prefix.push(' ');
+    }
     Fill {
         paragraph: Paragraph {
             range: line..to,
@@ -383,7 +388,7 @@ fn adaptive(ed: &Editor, tree: &Tree, bol: usize) -> String {
     let t = &ed.cur().text;
     match item_containing(tree, indentation_pos(ed, bol)) {
         Some(item) => " ".repeat(item_text_column(ed, item)),
-        None => markdown_prefix(&t.slice_string(bol..t.eol(bol))).to_string(),
+        None => adaptive_prefix(&t.slice_string(bol..t.eol(bol))).to_string(),
     }
 }
 

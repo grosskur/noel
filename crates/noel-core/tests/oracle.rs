@@ -59,8 +59,12 @@ fn snapshot(ed: &Editor, dir: &Path) -> Expected {
     };
     let b = ed.win(win).buffer;
     let buf = ed.buf(b);
+    // Emacs runs the recording hook before adjusting point out of
+    // invisible text. A following key sees the adjusted point.
     let pt = if win == ed.selected {
-        buf.point()
+        ed.point_before_adjustment
+            .filter(|&(id, _)| id == b)
+            .map_or_else(|| buf.point(), |(_, p)| p)
     } else {
         ed.window_point(win)
     };
@@ -1339,6 +1343,48 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "contact.proto",
+            "protobuf-ts-mode",
+            "syntax = \"proto3\";\npackage address;\n\n// A café guest.\nmessage Guest {\n  string name = 1;\n  repeated string tags = 2;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "service.proto",
+            "protobuf-ts-mode",
+            "syntax = \"proto3\";\n\nservice Greeter {\n  // Look up a greeting.\n  rpc Hello (Request) returns (Reply);\n}\n",
+            false,
+            false,
+        ),
+        (
+            "state.proto",
+            "protobuf-ts-mode",
+            "syntax = \"proto3\";\n\nmessage Task {\n  enum State {\n    UNKNOWN = 0;\n    DONE = 1;\n  }\n  State state = 1;\n}\n",
+            false,
+            false,
+        ),
+        (
+            "notes.md",
+            "markdown-ts-mode",
+            "## Roadmap\n\n- [ ] Draft the **first** section.\n  - Review [notes](notes.md).\n- [x] Ship it.\n",
+            false,
+            false,
+        ),
+        (
+            "sample.md",
+            "markdown-ts-mode",
+            "# Example\n\nA small `code` sample.\n\n```rust\nfn main() {\n    println!(\"hi\");\n}\n```\n",
+            false,
+            false,
+        ),
+        (
+            "guide.md",
+            "markdown-ts-mode",
+            "# Café\n\n> Here is a *quote*.  Read on.\n\n| Name | Count |\n| ---- | ----- |\n| Tea  | 2     |\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a
@@ -2004,22 +2050,26 @@ mod fuzz {
         {
             return;
         }
-        let path = cases_dir().join("indent-js-method-after-decorator.case");
-        let mut case = Case::load(&path).unwrap();
-        let mut want: Expected =
-            serde_json::from_slice(&std::fs::read(path.with_extension("expected.json")).unwrap())
-                .unwrap();
-        let mut got = run_case(&case);
-        case.name = "generated".into();
-        assert!(reviewed(&case, &want, &got));
-        got.point += 1;
-        assert!(!reviewed(&case, &want, &got));
-        got.point -= 1;
-        want.modified = !want.modified;
-        assert!(!reviewed(&case, &want, &got));
-        want.modified = !want.modified;
-        case.point = Some(0);
-        assert!(!reviewed(&case, &want, &got));
+        let root = cases_dir();
+        for (name, _) in divergences::load(&root) {
+            let path = root.join(format!("{name}.case"));
+            let mut case = Case::load(&path).unwrap();
+            let mut want: Expected = serde_json::from_slice(
+                &std::fs::read(path.with_extension("expected.json")).unwrap(),
+            )
+            .unwrap();
+            let mut got = run_case(&case);
+            case.name = "generated".into();
+            assert!(reviewed(&case, &want, &got), "{name}");
+            got.point += 1;
+            assert!(!reviewed(&case, &want, &got));
+            got.point -= 1;
+            want.modified = !want.modified;
+            assert!(!reviewed(&case, &want, &got));
+            want.modified = !want.modified;
+            case.point = if case.point == Some(0) { None } else { Some(0) };
+            assert!(!reviewed(&case, &want, &got));
+        }
     }
 
     /// Input and both snapshots stay attached to the original seed, even

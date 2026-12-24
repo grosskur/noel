@@ -1,0 +1,9 @@
+# Returning to a shorter folded heading stops before the ellipsis.
+--- file a.md
+<point># Head
+text
+abcdefghijlkmn
+# this is a very long heading
+--- mode markdown-ts-mode
+--- keys
+TAB C-e C-n C-p

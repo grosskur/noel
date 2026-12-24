@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const x = `a ${`nested ${item}`} literal`;\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const x = `a ${`nested ${item}`} literal`;\n"
+  },
+  "minibuffer": null
+}

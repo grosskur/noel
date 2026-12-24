@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "const C = class {\n    f() {}\n}\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "const C = class {\n    f() {}\n    }\n"
+  },
+  "minibuffer": null
+}

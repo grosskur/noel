@@ -1,0 +1,8 @@
+# A class closer follows its enclosing standalone statement.
+--- file a.js
+const C = class {
+    f() {}
+    <point>}
+--- mode js-ts-mode
+--- keys
+TAB

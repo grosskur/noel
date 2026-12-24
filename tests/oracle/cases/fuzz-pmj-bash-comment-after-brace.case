@@ -1,0 +1,10 @@
+# With fi commented out, RET after the comment keeps the preceding quoted command as the indentation anchor.
+--- file a.sh
+say() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  }
+# fi<point>
+--- mode bash-ts-mode
+--- keys
+RET

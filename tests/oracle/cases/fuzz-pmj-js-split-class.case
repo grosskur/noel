@@ -1,0 +1,8 @@
+# An anonymous class body has no declaration anchor.
+--- file a.js
+class<point>  {
+    f() {}
+}
+--- mode js-ts-mode
+--- keys
+RET

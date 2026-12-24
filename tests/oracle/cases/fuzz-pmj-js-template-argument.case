@@ -1,0 +1,7 @@
+# An apparent string after an unfinished template is still template text.
+--- file a.js
+const x = `Hello
+console.log("a<point>bc");
+--- mode js-ts-mode
+--- keys
+C-M-u

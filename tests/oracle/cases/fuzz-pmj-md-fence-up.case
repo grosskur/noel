@@ -1,0 +1,10 @@
+# The last backquote of an opening fence starts a string.
+--- file a.md
+```rust
+fn main() {
+    work();
+}<point>
+```
+--- mode markdown-ts-mode
+--- keys
+C-M-u

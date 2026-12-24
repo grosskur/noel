@@ -1,0 +1,8 @@
+# List descent rejects point immediately inside the opening fence.
+--- file a.md
+```<point>rust
+fn main() {}
+```
+--- mode markdown-ts-mode
+--- keys
+C-M-d

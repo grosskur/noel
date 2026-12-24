@@ -1,0 +1,7 @@
+# A brace in a comment can pair with a closing brace on the next line.
+--- file a.js
+// function f() <point>{return g(x);
+}
+--- mode js-ts-mode
+--- keys
+C-M-SPC

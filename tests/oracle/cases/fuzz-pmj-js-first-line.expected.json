@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "  let answer = 42;\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "  let answer = 42;\n"
+  },
+  "minibuffer": null
+}

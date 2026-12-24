@@ -426,7 +426,8 @@ pub fn markdown_ts_newline(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !line.is_empty() && line.chars().all(|c| c == ' ' || c == '\t') {
         ed.replace(bol..eol, "")?;
     }
-    ed.insert("\n")
+    // In prose the command uses ordinary newline's undo grouping.
+    crate::commands::edit::newline(ed, 1, false)
 }
 
 /// The marker a new item after `item` gets: its own, or the next number,

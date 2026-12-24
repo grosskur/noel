@@ -2339,6 +2339,26 @@ impl<'a> Structure<'a> {
     ) -> Option<Node<'a>> {
         let parent = self.container(root, pos, pred);
         let next = adjacent_thing(parent, pos, true, pred)?;
+        // In a broken Protobuf declaration a bare keyword can be
+        // the very next token. From farther away the sibling search
+        // visits only named declarations. The rest of a token we're
+        // already inside (e.g. a comment) doesn't intervene.
+        if self.lang == Some(Lang::Proto) && !next.is_named() && pos < next.start_byte() {
+            let at = cursor_at(root, pos);
+            let from = if at.start_byte() < pos {
+                at.end_byte()
+            } else {
+                pos
+            };
+            if self
+                .text
+                .chars_from(from)
+                .take_while(|&(p, _)| p < next.start_byte())
+                .any(|(_, c)| !c.is_whitespace())
+            {
+                return adjacent_thing(parent, pos, true, |n| n.is_named() && pred(n));
+            }
+        }
         // The Elixir sibling search can start on an anonymous
         // operator, even across whitespace. From a comment opener
         // or within another token in an error it visits only named
@@ -2846,9 +2866,7 @@ impl<'a> Structure<'a> {
             if inc < 0
                 && matches!(
                     self.lang,
-                    Some(
-                        Lang::Ruby | Lang::TypeScript | Lang::JavaScript | Lang::Tsx | Lang::CSharp
-                    )
+                    Some(Lang::Ruby | Lang::TypeScript | Lang::Tsx | Lang::CSharp)
                 )
                 && self.tree?.root_node().has_error()
                 && let Some(quote) = self.open_quote_on_line(
@@ -2893,6 +2911,29 @@ impl<'a> Structure<'a> {
                 p = regex.start_byte();
                 continue;
             }
+            // JavaScript's character scan pairs backticks across
+            // substitutions and line breaks. A quoted argument parsed
+            // inside that span is still template text to the scan.
+            // Keep a nearer enclosing list, including the substitution.
+            let default = if inc < 0
+                && self.lang == Some(Lang::JavaScript)
+                && let Some(start) = if root.has_error() {
+                    Some(self.text.point_min())
+                } else {
+                    crate::up::chain(root, node_at(root, p))
+                        .filter(|n| {
+                            n.kind() == "template_string" && n.start_byte() < p && p < n.end_byte()
+                        })
+                        .last()
+                        .map(|n| n.start_byte())
+                } {
+                let quote = self.unclosed_quote(self.floor.max(start)..p);
+                default
+                    .filter(|&d| !matches!(self.text.char_at(d), Some('"' | '\'' | '`')))
+                    .max(quote)
+            } else {
+                default
+            };
             // A string may still be open after a line break.
             // A closer enclosing bracket wins, and a new HTML range
             // ends the PHP context altogether.

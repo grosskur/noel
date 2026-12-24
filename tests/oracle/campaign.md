@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Fourteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Fifteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -21,7 +21,9 @@ The [tenth](#python-rust-and-mhtml) covered Python, Rust and MHTML.
 The [eleventh](#bash-hcl-and-cmake) covered Bash, HCL and CMake.
 The [twelfth](#java-typescript-and-ruby) covered Java, TypeScript and Ruby.
 The [thirteenth](#json-text-and-elixir) covered JSON, text and Elixir.
-The [fourteenth](#mhtml-go-and-bazel) covers MHTML, Go and Bazel.
+The [fourteenth](#mhtml-go-and-bazel) covered MHTML, Go and Bazel.
+The [fifteenth](#protobuf-markdown-and-javascript) covers Protobuf,
+Markdown and JavaScript.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -1452,6 +1454,98 @@ headless fuzzer ran 2,000 ordinary and 500 narrowed sessions of 150
 steps without a panic or hang. It used `C-g` to end 223 ordinary
 sessions and 18 narrowed ones.
 
+## Protobuf, Markdown and JavaScript
+
+The fifteenth replay gained **17 exact matches** over `eeba3ce`.
+All previous matches held. The three modes accounted for 18
+differences in the saved inputs. One Markdown result contains part
+of a random directory name and still differs from the saved text.
+
+| Saved inputs | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,911 | 50 | 33 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Expanded total | 100,410 | 50 | 33 | 57 |
+| Including original review | 104,410 | 50 | 33 | 57 |
+
+### Mode results
+
+| Mode | Saved matches / inputs | First 500 fresh, differences before → now | Next 500 fresh, differences before → now |
+|---|---:|---:|---:|
+| Protobuf | 1,036 / 1,036 | 6 → 0 | 5 → 0 |
+| Markdown | 1,023 / 1,024 | 1 → 0 | 30 → 1 |
+| JavaScript | 1,056 / 1,056 | 6 → 0 | 12 → 0 |
+
+The last two columns compare against the first recordings of the
+`languages` and `varied` runs. All 3,000 matched in a second live
+run. In Markdown seed 2028610895 the first key was `TAB` in a table.
+A fresh Emacs process can handle that key before the table keymap
+is active. A worker that has already visited a table can align it
+immediately. The [regression case](cases/fuzz-pmj-md-table-tab-delimiter.case)
+moves forward and back before pressing `TAB` so the mode has run its
+post-command hook. The first recording remains in the count. Filtering
+`varied` to Protobuf or Markdown adds three documents for each. The
+unfiltered generator keeps its old sequence.
+
+- Protobuf scans double-quoted strings across parser errors and
+  recognizes an incomplete declaration when its keyword is the next
+  token. Comment continuation, filling and undo now agree on more
+  partially edited definitions.
+- Markdown handles folded headings, paired backquotes, indentation
+  within fences and realigning table cells around point and mark.
+  The batch snapshot sees point before the editor moves it out of
+  hidden text. A subsequent key still uses the adjusted point.
+  Adaptive filling can remove an emphasis marker when joining lines.
+- In JavaScript the first token anchors top-level indentation.
+  Split initializers and arrow bodies align with their declared
+  names. The standalone formatter is unchanged. Other changes cover
+  comments, template literals, filling a region and undo.
+- A general run exposed Bash indentation after crossing a closing
+  brace and a commented-out `fi`. Fixing it also resolved an older
+  Bash session. All 500 general inputs matched.
+
+All 943 command prefixes from 84 affected sessions matched. All 80
+new batch cases passed, including 74 that failed on the previous
+build. Five JavaScript and three Markdown exceptions were removed.
+Position checks also covered 24,872 Protobuf probes, 2,400 Markdown
+motion probes, 406 folded-heading checks, 1,588 JavaScript indentation
+and editing checks and 66 JavaScript fill checks. Further probes
+still found differences in malformed tables, undo after repeated
+block quotes, indentation under a mismatched fence language and
+incomplete shell syntax.
+
+The headless fuzzer ran 2,000 ordinary and 500 narrowed sessions
+of 150 steps without a panic or hang. It used `C-g` to end 98
+ordinary sessions and no narrowed sessions.
+
+### Remaining comparisons
+
+The 57 missing recordings remain the HCL and Terraform timeouts.
+Of the 33 differences, 30 SQL inputs and one text input match under
+the current harness, as does Markdown seed 2027040773. In that case
+`M-/` inserted a directory name that subsequent edits partially
+replaced. The [current case](cases/fuzz-pmj-md-directory.case) uses
+the stable directory name shared by both runners.
+
+MHTML seed 2027045220 still differs in point after redoing a comment
+edit. The [terminal test](../oracle-tty/cases/fuzz-pmj-mhtml-redo-80x24.case)
+uses `M-x comment-line` and `M-x undo-redo` for the two bindings an
+ordinary terminal cannot encode. With redisplay between commands,
+both editors leave point at 36. Sending all commands together or
+disabling font locking can give 52 in Emacs, as in the batch
+recording. Noel keeps the result observed with redisplay.
+
+Of 44,000 earlier supplementary inputs, 43,903 matched, 81 differed
+and 16 lacked recordings. The gains were five JavaScript, one
+Markdown and one Bash session. Recording the remaining 81 again
+with the current harness resolved the 43 SQL differences. The
+remaining differences are in Bash (37) and HTML (1).
+
+Across 434 prefixes of those 38 sessions, the first differing key in
+Bash was `M-j` in 12, `RET` in seven, `TAB` in six, `C-M-\` in four,
+`M-;` in three, `C-M-u` and `C-M-b` in two each and `M-q` in one.
+The HTML case (2028123018) first differs on `C-M-t` in a damaged tag.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1613,6 +1707,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028523000
 just fuzz 2000 2028520000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028522000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028600000; else first=2028610000; fi
+    for mode in protobuf-ts-mode markdown-ts-mode js-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028623000
+just fuzz 2000 2028620000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028622000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": " /* hi */ // one two three foo() { return this.value + a + b + c + d +\n    e + f + g + h; } }\n",
+  "point": 1,
+  "mark": 95,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": " /* hi */\n    // one two three\n    foo() { return this.value + a + b + c + d + e + f + g + h; }\n}\n"
+  },
+  "minibuffer": null
+}
