@@ -1,0 +1,6 @@
+# Go back over the entire tag, including its opening angle.
+--- file a.html
+</p><point><eof>
+--- mode html-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function add(a, b)\n    iféa > 0 then\n    return a + b\nend\n    return b\nend\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function add(a, b)\n    iféa > 0 then\n        return a + b\n    end\n    return b\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": ".item { color: red; }\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": ".item { color: red; }\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A bare unfinished opener at end of buffer keeps its padding.
+--- file a.css
+a {
+    color: red;
+    /* <point><eof>
+--- mode css-ts-mode
+--- keys
+M-q

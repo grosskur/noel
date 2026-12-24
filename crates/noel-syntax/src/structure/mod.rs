@@ -46,6 +46,8 @@ pub struct Structure<'a> {
     /// The position a character scan doesn't go back past, as if the text
     /// started there: `blink-matching-paren` looks only so far.
     floor: usize,
+    /// An HTML tag end given punctuation syntax by a narrowed scan.
+    sgml_punctuation: Option<usize>,
 }
 
 /// What a position is in.
@@ -97,7 +99,23 @@ impl<'a> Structure<'a> {
             mhtml: None,
             treesit: true,
             floor: 0,
+            sgml_punctuation: None,
         }
+    }
+
+    /// Use the buffer's current syntax properties and trees.
+    pub fn for_buffer(
+        text: &'a Text,
+        state: Option<&'a crate::SyntaxState>,
+        lang: Option<Lang>,
+    ) -> Self {
+        let tree = state.and_then(|s| s.tree_for(text));
+        let mut st = Self::new(text, tree, lang);
+        if let Some(s) = state.filter(|_| tree.is_some()) {
+            st.mhtml = s.mhtml_trees_for(text);
+            st.sgml_punctuation = s.sgml_punctuation;
+        }
+        st
     }
 
     /// Attach a page's embedded trees for structure queries inside code
@@ -267,7 +285,7 @@ impl<'a> Structure<'a> {
         let n = if before {
             let prev = self.text.prev_char_pos(pos);
             let n = self.comment_at(prev)?;
-            if prev < pos && self.sgml_comment(n) && self.heex_comment_close(prev) {
+            if prev < pos && self.sgml_comment(n) && self.sgml_comment_close(prev) {
                 return Some(n.start_byte()..pos);
             }
             (prev < pos && n.end_byte() == pos).then_some(n)?
@@ -383,7 +401,15 @@ impl<'a> Structure<'a> {
     fn unclosed_quote(&self, range: Range<usize>) -> Option<usize> {
         let single_quotes = matches!(
             self.lang,
-            Some(Lang::Starlark | Lang::Toml | Lang::Yaml | Lang::Elixir | Lang::Php | Lang::Bash)
+            Some(
+                Lang::Css
+                    | Lang::Starlark
+                    | Lang::Toml
+                    | Lang::Yaml
+                    | Lang::Elixir
+                    | Lang::Php
+                    | Lang::Bash
+            )
         );
         let mut open = None;
         let mut skip = range.start;
@@ -421,6 +447,9 @@ impl<'a> Structure<'a> {
     fn syntax_quote(&self, pos: usize) -> Option<usize> {
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
+        if matches!(self.lang, Some(Lang::Css | Lang::Html)) && !root.has_error() {
+            return None;
+        }
         let start = if root.has_error() || self.lang == Some(Lang::GoWork) {
             self.text.point_min()
         } else {
@@ -433,7 +462,15 @@ impl<'a> Structure<'a> {
                 })?
                 .start_byte()
         };
-        self.unclosed_quote(start.max(self.floor)..pos)
+        let quote = self.unclosed_quote(start.max(self.floor)..pos)?;
+        // An apostrophe or quote in HTML text need not start a
+        // string. Only recover quotes in malformed markup here.
+        if self.lang == Some(Lang::Html)
+            && !crate::up::chain(root, treesit::node_at(root, quote)).any(|n| n.is_error())
+        {
+            return None;
+        }
+        Some(quote)
     }
 
     /// In broken JSON a quote that closes a multiline string can
@@ -637,7 +674,14 @@ impl<'a> Structure<'a> {
     /// Going back, the same from after the opening quote, to before the
     /// quote before it. `None` when the string's delimiter isn't one
     /// quote character, or the buffer has no other such quote that way.
-    fn past_quote(&self, p: usize, step: i64, region: &Region, node: Node) -> Option<usize> {
+    fn past_quote(
+        &self,
+        p: usize,
+        step: i64,
+        inner: Range<usize>,
+        outer: Range<usize>,
+        rune: bool,
+    ) -> Option<usize> {
         let t = self.text;
         let quote = |c: &char| "\"'`".contains(*c);
         if step > 0 {
@@ -645,22 +689,22 @@ impl<'a> Structure<'a> {
             // rune does not see the backslash before point. The
             // two apostrophes form a complete quoted expression.
             if self.lang == Some(Lang::Go)
-                && node.kind() == "rune_literal"
+                && rune
                 && t.starts_with_at(p, "''")
-                && p + 2 == node.end_byte()
+                && p + 2 == outer.end
             {
-                return Some(node.end_byte());
+                return Some(outer.end);
             }
             let blank = t
                 .chars_from(p)
-                .take_while(|&(i, _)| i < region.hi)
+                .take_while(|&(i, _)| i < inner.end)
                 .all(|(_, c)| c.is_whitespace());
-            let q = t.char_at(region.hi).filter(quote)?;
-            if !blank || region.hi + q.len_utf8() != node.end_byte() {
+            let q = t.char_at(inner.end).filter(quote)?;
+            if !blank || inner.end + q.len_utf8() != outer.end {
                 return None;
             }
             let mut escaped = false;
-            for (i, c) in t.chars_from(node.end_byte()) {
+            for (i, c) in t.chars_from(outer.end) {
                 if escaped {
                     escaped = false;
                 } else if c == '\\' {
@@ -673,13 +717,13 @@ impl<'a> Structure<'a> {
         }
         let blank = t
             .chars_before(p)
-            .take_while(|&(i, _)| i >= region.lo)
+            .take_while(|&(i, _)| i >= inner.start)
             .all(|(_, c)| c.is_whitespace());
-        let q = t.char_before(region.lo).filter(quote)?;
-        if !blank || region.lo - q.len_utf8() != node.start_byte() {
+        let q = t.char_before(inner.start).filter(quote)?;
+        if !blank || inner.start - q.len_utf8() != outer.start {
             return None;
         }
-        t.chars_before(node.start_byte())
+        t.chars_before(outer.start)
             .find(|&(i, c)| {
                 c == q && t.chars_before(i).take_while(|&(_, c)| c == '\\').count() % 2 == 0
             })
@@ -864,15 +908,27 @@ impl<'a> Structure<'a> {
                 p = self.text.next_char_pos(node.end_byte());
                 region = self.region_at(p);
             }
-            if sexp
-                && let RegionKind::Inside {
-                    node,
-                    comment: false,
-                } = region.kind
-                && let Some(q) = self.past_quote(p, step, &region, node)
-            {
-                p = q;
-                continue;
+            if sexp {
+                let string = match region.kind {
+                    RegionKind::Inside {
+                        node,
+                        comment: false,
+                    } => Some((
+                        region.lo..region.hi,
+                        node.byte_range(),
+                        node.kind() == "rune_literal",
+                    )),
+                    RegionKind::Code { .. } if self.lang == Some(Lang::Html) => self
+                        .broken_attribute(p)
+                        .map(|r| (r.start + 1..r.end - 1, r, false)),
+                    _ => None,
+                };
+                if let Some((inner, outer, rune)) = string
+                    && let Some(q) = self.past_quote(p, step, inner, outer, rune)
+                {
+                    p = q;
+                    continue;
+                }
             }
             match Scanner::new(self, region).scan(p, step, 0, sexp) {
                 Ok(Some(q)) => {
@@ -1055,8 +1111,10 @@ impl<'a> Structure<'a> {
                 }
                 continue;
             }
-            if matches!(self.lang, Some(Lang::Yaml | Lang::Toml | Lang::GoWork))
-                && let Some(start) = self.syntax_quote(p)
+            if matches!(
+                self.lang,
+                Some(Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Css)
+            ) && let Some(start) = self.syntax_quote(p)
             {
                 p = if inc < 0 {
                     start

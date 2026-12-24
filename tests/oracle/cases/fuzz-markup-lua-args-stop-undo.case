@@ -1,0 +1,7 @@
+# One undo restores the argument after an interrupted electric indentation.
+--- file a.lua
+f(a,
+    <point>b)
+--- mode lua-ts-mode
+--- keys
+RET C-/

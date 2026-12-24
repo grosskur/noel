@@ -1,0 +1,6 @@
+# Undo restores removed whitespace between empty comment delimiters.
+--- file a.css
+<point>/*  */
+--- mode css-ts-mode
+--- keys
+M-q C-/

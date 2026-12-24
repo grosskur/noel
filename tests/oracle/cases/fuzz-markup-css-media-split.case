@@ -1,0 +1,8 @@
+# M-j after a partial feature name leaves the remainder at the margin.
+--- file a.css
+@media (min-wid<point>th: 640px) {
+    .item { color: red; }
+}
+--- mode css-ts-mode
+--- keys
+M-j

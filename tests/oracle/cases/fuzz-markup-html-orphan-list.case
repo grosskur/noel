@@ -1,0 +1,7 @@
+# The tag before the next element is a list, too.
+--- file a.html
+<!-- a --><point> x</p>
+<b>
+--- mode html-ts-mode
+--- keys
+C-M-n

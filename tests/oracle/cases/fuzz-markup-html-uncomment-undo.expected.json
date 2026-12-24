@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<!-- note -->\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!-- note -->\n"
+  },
+  "minibuffer": null
+}

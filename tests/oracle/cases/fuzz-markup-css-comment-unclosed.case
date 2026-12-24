@@ -1,0 +1,12 @@
+# Indent the completed comment even if the surrounding CSS is incomplete.
+--- file a.css
+@media (min-width: 600px) {
+    .item {
+        color: red;
+    /* } */
+}
+
+<point><eof>
+--- mode css-ts-mode
+--- keys
+M-;

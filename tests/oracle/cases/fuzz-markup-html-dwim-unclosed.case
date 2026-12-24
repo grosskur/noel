@@ -1,0 +1,8 @@
+# The completed comment belongs to the open form even at end of buffer.
+--- file a.html
+<form>
+  <label>Name</label>
+<point><eof>
+--- mode html-ts-mode
+--- keys
+M-;

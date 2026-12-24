@@ -1,0 +1,13 @@
+# A broken function body does not make top-level text a continuation.
+--- file a.lua
+function f(x)
+    if x then
+        return x
+    en
+ d
+    return y
+end
+Return<point> M
+--- mode lua-ts-mode
+--- keys
+RET

@@ -1,0 +1,6 @@
+# At the left margin the first comment line is part of the paragraph.
+--- file a.html
+<point><!--  -->
+--- mode html-ts-mode
+--- keys
+M-q

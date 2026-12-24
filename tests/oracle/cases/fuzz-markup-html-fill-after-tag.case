@@ -1,0 +1,8 @@
+# A comment after a tag stays put while the following prose fills.
+--- file a.html
+<p class="a">	<!-- <point> -->
+   next   line
+</p>
+--- mode html-ts-mode
+--- keys
+M-q

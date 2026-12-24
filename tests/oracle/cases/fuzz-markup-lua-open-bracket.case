@@ -1,0 +1,8 @@
+# A parenthesis in a broken statement need not indent following statements.
+--- file a.lua
+local t = (
+   <point>local b = 1
+print(b)
+--- mode lua-ts-mode
+--- keys
+C-x h C-M-\

@@ -1,0 +1,13 @@
+# Typing after an earlier syntax error keeps the margin outside the broken function.
+--- file a.lua
+function f(x)
+    if x then
+        return 1
+    en
+ d
+    return 2
+end
+    return x<point><eof>
+--- mode lua-ts-mode
+--- keys
+é RET

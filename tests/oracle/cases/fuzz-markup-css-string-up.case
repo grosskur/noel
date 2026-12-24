@@ -1,0 +1,6 @@
+# Leave the quoted value even when the rule no longer parses.
+--- file a.css
+p { content: x"h<point>i ()"; }
+--- mode css-ts-mode
+--- keys
+C-M-u

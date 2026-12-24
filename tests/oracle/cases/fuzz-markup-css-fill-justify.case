@@ -1,0 +1,9 @@
+# Full justification keeps point before spaces added inside a string.
+--- file a.css
+.label[data-state="ok"]::before {
+    content: "Café <point>(open)";
+    display: inline-block;
+}
+--- mode css-ts-mode
+--- keys
+C-u M-q

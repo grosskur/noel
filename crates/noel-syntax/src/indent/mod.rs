@@ -80,6 +80,9 @@ pub struct IndentOptions {
     /// Use the selected major mode's indentation commands, which can
     /// differ from the language formatter's conventions.
     pub major_mode: bool,
+    /// Electric RET at the end of a line being typed at the end of
+    /// the buffer. Lua can indent an as-yet unclosed block there.
+    pub typing_newline: bool,
     /// Columns per level (`indent-offset`).
     pub offset: usize,
     /// The buffer's `tab-width`, for the columns of tabs.
@@ -172,6 +175,7 @@ impl IndentOptions {
     pub fn new(lang: Lang, tab_width: usize) -> IndentOptions {
         IndentOptions {
             major_mode: false,
+            typing_newline: false,
             offset: lang.info().indent_offset,
             tab_width,
             style: CStyle::default(),

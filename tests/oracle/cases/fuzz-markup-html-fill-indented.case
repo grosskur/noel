@@ -1,0 +1,8 @@
+# An indented comment participates in filling the paragraph.
+--- file a.html
+<div>
+  <!-- <point> -->
+</div>
+--- mode html-ts-mode
+--- keys
+M-q

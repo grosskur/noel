@@ -1,0 +1,8 @@
+# A unitless argument starts at its first digit and indents normally.
+--- file a.css
+#box {
+    width: calc(<point>100 - x);
+}
+--- mode css-ts-mode
+--- keys
+RET

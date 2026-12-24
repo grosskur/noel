@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "(\n@media (width: 600px) {\n    .item { color: blue; }\n}\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "(@media (width: 600px) {\n    .item { color: blue; }\n}\n"
+  },
+  "minibuffer": null
+}

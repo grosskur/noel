@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Eight rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Nine rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -15,7 +15,8 @@ and the [fourth](#gnu-make-elixir-and-gowork) covered GNU Make, Elixir
 and go.work. The [fifth](#tsx-php-and-ruby) covered TSX, PHP and Ruby.
 The [sixth](#heex-bash-and-sql) covered HEEx, Bash and SQL.
 The [seventh](#diff-go-and-c) covered Diff, Go and C++.
-The [eighth](#c-javascript-and-c) covers C#, JavaScript and C.
+The [eighth](#c-javascript-and-c) covered C#, JavaScript and C.
+The [ninth](#lua-css-and-html) covers Lua, CSS and HTML.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -953,6 +954,83 @@ column movement and an adjacent joined emoji. On the rerun all 2,000
 sessions completed, 141 with `C-g`. All 500 narrowed sessions also
 completed, 16 with `C-g`. Each session had 150 steps.
 
+## Lua, CSS and HTML
+
+The ninth replay gained **120 exact matches** over `07d4138` on
+104,500 saved inputs. Every previous match held. Of the 120 gains,
+117 came from these three modes in the expanded set. Reindenting
+both sides of an existing line break with `C-u 0 RET` also fixed
+Java seed 2027071081. In the original 4,000 sessions, Lua and CSS
+each moved one reviewed result to matching, bringing that set to
+3,993 matches and seven reviewed differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,566 | 495 | 378 | 56 |
+| Reserve | 499 | 1 | 0 | 1 |
+| Combined | 100,065 | 496 | 378 | 57 |
+
+HCL and Terraform account for all missing recordings. Python (34),
+Rust (32) and SQL (30) have the most recorded differences.
+
+### Editing and movement
+
+The three modes matched **6,063 of 6,063** inputs, up from 5,828.
+Each mode added 500 `languages` and 500 filtered `varied` sessions.
+The latter draw from three new documents per mode. They exercise Lua
+loops, functions and tables, CSS selectors, dimensions and strings,
+and HTML articles, lists and forms. They leave unfiltered seeds
+unchanged.
+
+| Mode | Saved inputs | Saved differences before → after | Fresh `languages` differences before → after | Fresh `varied` differences before → after |
+|---|---:|---:|---:|---:|
+| Lua | 1,011 | 40 → 0 | 13 → 0 | 17 → 0 |
+| CSS | 1,025 | 40 → 0 | 24 → 0 | 26 → 0 |
+| HTML | 1,027 | 37 → 0 | 14 → 0 | 24 → 0 |
+
+- Lua now follows the parser's recovered structure when an edit
+  breaks a block. It retains the open block's indentation while
+  typing at the end of the buffer. A documentation comment's third
+  dash belongs to its text.
+- CSS uses the recovered tree for media queries and selectors.
+  Wrapped dimensions can keep their column. Filling a comment
+  measures its first line from the opening slash, even after code.
+  Structural commands handle unfinished comments and quoted values
+  split across parser errors.
+- HTML motion pairs the brackets of an orphan closing tag and the
+  quotes of an attribute missing its equals sign. Comment commands
+  handle incomplete delimiters. Counting a region with `M-=` can
+  temporarily give a tag's closing angle punctuation syntax when
+  the opening angle falls outside the region.
+
+At every cursor position on the 12 intact documents, 13,872 checks
+of motion, marking and transposition matched. Short examples of
+incomplete or unusual markup and styles added 2,376 HTML and 1,305
+CSS checks, all matching. Another 940 checks covered HTML motion
+after counting regions and editing near tag boundaries.
+
+Of 116 new batch cases, 101 failed on the previous build. All now
+match. Eight existing exceptions left the ledger, two in Lua and six
+in CSS. The batch suite has 3,902 matches and 35 reviewed differences.
+Two CSS exceptions retain deeper indentation while typing unfinished
+blocks. Additional probes outside the session sets still show
+differences in undo positions around CSS comment padding and in
+wrapping multiline comments with leading stars.
+
+### Other modes and headless tests
+
+Of 23,000 additional sessions from earlier rounds, 22,865 matched.
+Five improved, three in HTML and one each in Lua and CSS, including
+Lua seed 2027923224 from the eighth replay. No previous match broke.
+The new 500-session `all` run had 498 matches and the same two
+differences as the previous build. Both are in text mode after
+filling and undo. Seed 2028023345 differs in mark position and
+2028023461 in which line breaks undo restores.
+
+Both headless runs finished without a panic or hang. Of 2,000 regular
+sessions, 92 took `C-g` to finish. All 500 narrowed sessions finished
+without it. Each session had 150 steps.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1047,6 +1125,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2027923000
 just fuzz 2000 2027920000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2027922000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028000000; else first=2028010000; fi
+    for mode in lua-ts-mode css-ts-mode html-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028023000
+just fuzz 2000 2028020000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028022000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

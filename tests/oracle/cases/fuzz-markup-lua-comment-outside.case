@@ -1,0 +1,10 @@
+# An incomplete function can leave a new comment at the left margin.
+--- file a.lua
+function f()
+    return y
+    endreturn M
+
+<point><eof>
+--- mode lua-ts-mode
+--- keys
+M-;

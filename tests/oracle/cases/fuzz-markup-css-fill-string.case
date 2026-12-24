@@ -1,0 +1,8 @@
+# Fill an unterminated string as text despite the recovered parse.
+--- file a.css
+a { content: "he<point>llo
+color: red;
+}
+--- mode css-ts-mode
+--- keys
+M-q

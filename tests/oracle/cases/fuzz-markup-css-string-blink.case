@@ -1,0 +1,6 @@
+# Match the newly typed bracket in the text up to point.
+--- file a.css
+p { content: "<point>hi (o)"; }
+--- mode css-ts-mode
+--- keys
+}

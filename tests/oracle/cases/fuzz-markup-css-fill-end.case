@@ -1,0 +1,6 @@
+# Without an enclosing or later bracket the CSS fill command reports a missing position.
+--- file a.css
+.item { color: red; }<point>
+--- mode css-ts-mode
+--- keys
+M-x fill-paragraph RET

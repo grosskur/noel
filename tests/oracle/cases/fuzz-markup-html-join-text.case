@@ -1,0 +1,7 @@
+# An angle bracket in ordinary text takes a space at the join.
+--- file a.html
+Compare a
+<point>> b.
+--- mode html-ts-mode
+--- keys
+M-^

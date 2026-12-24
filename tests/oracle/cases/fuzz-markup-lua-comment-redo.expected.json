@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local a = 1 -- one\n\t    -- two\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local a = 1 -- one   two\n"
+  },
+  "minibuffer": null
+}

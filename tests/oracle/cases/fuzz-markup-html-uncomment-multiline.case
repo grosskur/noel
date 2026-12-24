@@ -1,0 +1,7 @@
+# A closing delimiter on a line of its own takes the preceding newline with it.
+--- file a.html
+<point><!-- note
+  -->
+--- mode html-ts-mode
+--- keys
+C-SPC M-> C-x C-;

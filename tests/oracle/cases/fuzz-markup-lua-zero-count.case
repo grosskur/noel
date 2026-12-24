@@ -1,0 +1,8 @@
+# Zero-count RET also reindents the line before the existing break.
+--- file a.lua
+  function f()
+ ret<point>urn 0
+end
+--- mode lua-ts-mode
+--- keys
+C-u 0 RET

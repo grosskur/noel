@@ -1,0 +1,8 @@
+# A bare number is a leaf and can anchor the declaration continuation.
+--- file a.css
+.box {
+    width: <point>50;
+}
+--- mode css-ts-mode
+--- keys
+RET

@@ -628,6 +628,8 @@ impl<'a> Structure<'a> {
         // These modes pair quotes starting from point, even inside a
         // string. Elixir uses this scan for movement in comment text,
         // where quotes and nested comment starters keep their syntax.
+        // In malformed CSS a comment or a string can span several
+        // error nodes, including brackets which must be skipped.
         if matches!(
             self.lang,
             Some(
@@ -639,7 +641,7 @@ impl<'a> Structure<'a> {
                     | Lang::GoWork
                     | Lang::Make
             )
-        ) || (self.lang == Some(Lang::Sql)
+        ) || (matches!(self.lang, Some(Lang::Sql | Lang::Css))
             && self.tree.is_some_and(|t| t.root_node().has_error())
             && self.enclosing(pos).is_none())
             || (self.lang == Some(Lang::Elixir)
@@ -700,9 +702,11 @@ impl<'a> Structure<'a> {
 
     /// Whether a scan goes through `n` a character at a time with
     /// sgml-mode's syntax: an HTML comment, and in html-ts-mode an
-    /// element's text. mhtml-ts-mode gives that text-mode's syntax.
+    /// element's text or a broken tag. mhtml-ts-mode gives an
+    /// element's text text-mode's syntax.
     fn sgml_text(&self, n: Node) -> bool {
-        self.sgml_comment(n) || (self.lang == Some(Lang::Html) && n.kind() == "text")
+        self.sgml_comment(n)
+            || (self.lang == Some(Lang::Html) && (n.is_error() || n.kind() == "text"))
     }
 
     /// An HTML comment, or an element's text, in the parts a scan sees, in
@@ -740,17 +744,44 @@ impl<'a> Structure<'a> {
                 parts.push((start + run..start + i, SgmlPart::Text));
             }
         };
+        // An error can contain a whole tag, an orphan end tag, or
+        // just an attribute that lost its '='. Its token boundaries
+        // no longer tell us which brackets and quotes pair up.
+        let mut in_comment = comment;
+        let mut depth =
+            usize::from(n.is_error() && n.parent().is_some_and(|p| p.kind().ends_with("_tag")));
         while i < stop {
             let part = match bytes[i] {
                 // Outside a tag a stray > in HTML text is punctuation.
-                b'>' if propertized && !comment => Some((i + 1, SgmlPart::Delimiter)),
-                b'<' if comment && propertized && bytes[i..].starts_with(b"<!--") => {
+                b'>' if n.is_error() && self.sgml_comment_close(start + i) => {
+                    in_comment = false;
                     Some((i + 1, SgmlPart::Delimiter))
+                }
+                b'>' if propertized && !in_comment && depth == 0 => {
+                    Some((i + 1, SgmlPart::Delimiter))
+                }
+                b'<' if propertized && bytes[i..].starts_with(b"<!--") => {
+                    in_comment = true;
+                    Some((i + 1, SgmlPart::Delimiter))
+                }
+                b'<' if n.is_error() && matches!(bytes.get(i + 1), Some(b'!' | b'?')) => {
+                    Some(match bytes[i + 1..].iter().position(|&c| c == b'>') {
+                        Some(j) => (i + j + 2, SgmlPart::String),
+                        None => (i + 1, SgmlPart::Wall),
+                    })
+                }
+                b'<' => {
+                    depth += 1;
+                    None
+                }
+                b'>' => {
+                    depth = depth.saturating_sub(1);
+                    None
                 }
                 q @ (b'"' | b'\'') => {
                     let special = |b: &u8| match propertized {
-                        true => matches!(b, b'"' | b'\'' | b'<' | b'>'),
-                        false => *b == q,
+                        true if depth == 0 => matches!(b, b'"' | b'\'' | b'<' | b'>'),
+                        _ => *b == q,
                     };
                     let close = bytes[i + 1..stop]
                         .iter()
@@ -759,7 +790,7 @@ impl<'a> Structure<'a> {
                         .filter(|&j| bytes[j] == q);
                     match close {
                         Some(j) => Some((j + 1, SgmlPart::String)),
-                        None if propertized => None,
+                        None if propertized && depth == 0 => None,
                         None => Some((i + 1, SgmlPart::Wall)),
                     }
                 }
@@ -782,10 +813,30 @@ impl<'a> Structure<'a> {
         parts
     }
 
-    // In HEEx, a line break between -- and > can leave the entire
-    // remainder of the template in the grammar's comment node.
-    pub(super) fn heex_comment_close(&self, at: usize) -> bool {
-        self.lang == Some(Lang::Heex)
+    /// An attribute value in a broken tag may not have a string
+    /// node. Look up the delimiters used by the character scanner.
+    pub(super) fn broken_attribute(&self, pos: usize) -> Option<Range<usize>> {
+        let root = self.tree?.root_node();
+        if !root.has_error() || pos <= self.floor {
+            return None;
+        }
+        let leaf = super::treesit::node_at(root, pos - 1);
+        let n = crate::up::chain(root, leaf)
+            .filter(|n| n.is_error())
+            .last()?;
+        self.sgml_parts(n).into_iter().find_map(|(r, part)| {
+            (r.start < pos
+                && pos < r.end
+                && part == SgmlPart::String
+                && matches!(self.text.byte_at(r.start), Some(b'\'' | b'"')))
+            .then_some(r)
+        })
+    }
+
+    // A line break between -- and > can leave the closer in
+    // an HTML error node or the rest of a HEEx template in a comment.
+    pub(super) fn sgml_comment_close(&self, at: usize) -> bool {
+        matches!(self.lang, Some(Lang::Html | Lang::Heex))
             && self.text.char_at(at) == Some('>')
             && self
                 .text
@@ -1080,6 +1131,8 @@ enum Unit {
     /// A quote that a scan can't get past: one that starts a string with
     /// no end, or the one at the end of a string the scan started in.
     Wall(usize, usize),
+    /// A string that has no partner anywhere in the damaged tag.
+    Unclosed(usize, usize),
     /// A token of the tree. Its bracket characters are brackets if
     /// `brackets`, and `angle` makes `<` and `>` brackets too. Characters
     /// before `prefix_end` are prefixes (the `$` of `${`).
@@ -1192,6 +1245,7 @@ impl<'s, 't> Units<'s, 't> {
     fn is_unit(&self, n: Node) -> bool {
         n.child_count() == 0
             || self.kinds.is_some_and(|k| k.atom(n))
+            || (self.st.lang == Some(Lang::Html) && n.is_error())
             // A broken declaration can leave bare quotes directly in
             // an error node. Scan its characters together so a quote
             // can protect the braces between it and the next one.
@@ -1492,7 +1546,7 @@ fn sgml_unit(part: &Range<usize>, kind: SgmlPart, pos: usize, forward: bool) -> 
     };
     match kind {
         SgmlPart::Delimiter => Unit::Comment(start, end),
-        SgmlPart::Wall => Unit::Wall(start, end),
+        SgmlPart::Wall => Unit::Unclosed(start, end),
         SgmlPart::Text => Unit::AngleChars(start, end),
         SgmlPart::String if forward && pos == part.start => Unit::Atom(start, end),
         SgmlPart::String if !forward && pos == part.end => Unit::Atom(start, end),
@@ -1510,6 +1564,7 @@ fn unit_range(u: Unit) -> (usize, usize) {
         Unit::Chars(s, e)
         | Unit::TableChars(s, e, _)
         | Unit::AngleChars(s, e)
+        | Unit::Unclosed(s, e)
         | Unit::Wall(s, e)
         | Unit::Atom(s, e)
         | Unit::Comment(s, e)
@@ -1530,13 +1585,9 @@ impl Units<'_, '_> {
             self.sgml = Some((n.start_byte(), self.st.sgml_parts(n)));
         }
         let parts = &self.sgml.as_ref().expect("just set").1;
-        let found = parts.iter().find(|(r, _)| {
-            if forward {
-                r.start <= pos && pos < r.end
-            } else {
-                r.start < pos && pos <= r.end
-            }
-        });
+        let at = if forward { pos } else { pos.saturating_sub(1) };
+        let index = parts.partition_point(|(r, _)| r.end <= at);
+        let found = parts.get(index).filter(|(r, _)| r.contains(&at));
         match found {
             Some((r, kind)) => (r.clone(), *kind),
             // Not in the comment after all: the rest of it, as text.
@@ -1546,6 +1597,18 @@ impl Units<'_, '_> {
                 SgmlPart::Text,
             ),
         }
+    }
+
+    /// A balanced subtree can be skipped while scanning a list,
+    /// unless another syntax table or a local property changed it.
+    fn balanced(&self, n: Node) -> bool {
+        !n.has_error()
+            && !self
+                .st
+                .sgml_punctuation
+                .is_some_and(|q| n.byte_range().contains(&q))
+            && !(self.st.lang == Some(Lang::Mhtml)
+                && matches!(n.kind(), "script_element" | "style_element"))
     }
 
     /// The next unit. With `skip`, a whole node whose brackets balance is
@@ -1600,9 +1663,7 @@ impl Units<'_, '_> {
                     if skip
                         && n.start_byte() == self.pos
                         && n.end_byte() <= self.hi
-                        && !n.has_error()
-                        && !(self.st.lang == Some(Lang::Mhtml)
-                            && matches!(n.kind(), "script_element" | "style_element"))
+                        && self.balanced(n)
                     {
                         self.pos = n.end_byte();
                         self.advance();
@@ -1651,13 +1712,7 @@ impl Units<'_, '_> {
                     return Some(u);
                 }
                 if !self.is_unit(n) {
-                    if skip
-                        && end == self.pos
-                        && n.start_byte() >= self.lo
-                        && !n.has_error()
-                        && !(self.st.lang == Some(Lang::Mhtml)
-                            && matches!(n.kind(), "script_element" | "style_element"))
-                    {
+                    if skip && end == self.pos && n.start_byte() >= self.lo && self.balanced(n) {
                         self.pos = n.start_byte();
                         self.advance();
                         return Some(Unit::Skipped(n.start_byte(), end));
@@ -1786,14 +1841,18 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
-        // The HEEx parser can leave raw tags in a gap of an error
+        // Inside an HTML string the scan sees the angle brackets
+        // in its text. HEEx can also leave tags in a gap of an error
         // node or recover a typed bracket as an attribute name.
-        if self.st.lang == Some(Lang::Heex) && matches!(u, Unit::Chars(..)) {
+        if matches!(self.st.lang, Some(Lang::Heex | Lang::Html)) && matches!(u, Unit::Chars(..)) {
             match c {
                 '<' => return Class::Open,
                 '>' => return Class::Close,
                 _ => {}
             }
+        }
+        if c == '>' && self.st.sgml_punctuation == Some(at) {
+            return Class::Space;
         }
         if c == '#' && self.st.shell_symbol_hash(at) {
             return Class::Word;
@@ -1845,12 +1904,12 @@ impl<'s, 't> Items<'s, 't> {
             }
             Unit::TableChars(_, _, table) => table.class(c),
             Unit::AngleChars(..) => match c {
-                '<' if self.st.lang == Some(Lang::Heex)
+                '<' if matches!(self.st.lang, Some(Lang::Html | Lang::Heex))
                     && self.st.text.starts_with_at(at, "<!--") =>
                 {
                     Class::Space
                 }
-                '>' if self.st.heex_comment_close(at) => Class::Space,
+                '>' if self.st.sgml_comment_close(at) => Class::Space,
                 '<' => Class::Open,
                 '>' => Class::Close,
                 _ => self.table.class(c),
@@ -1955,7 +2014,7 @@ impl<'s, 't> Items<'s, 't> {
             Some(Lang::Markdown) if delim == '`' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
-            Some(Lang::Go | Lang::C | Lang::CSharp) if delim != '`' => true,
+            Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css) if delim != '`' => true,
             Some(Lang::JavaScript) => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
                 true
@@ -2055,7 +2114,8 @@ impl Items<'_, '_> {
                     // A character scan can encounter a block comment
                     // without its own node, even within another comment.
                     if c == '/'
-                        && (self.slash_comments() || self.st.lang == Some(Lang::Sql))
+                        && (self.slash_comments()
+                            || matches!(self.st.lang, Some(Lang::Sql | Lang::Css)))
                         && matches!(u, Unit::Chars(..))
                         && at + 2 <= end
                         && self.st.text.starts_with_at(at, "/*")
@@ -2135,7 +2195,8 @@ impl Items<'_, '_> {
                     }
                     if c == '/'
                         && !quoted
-                        && (self.slash_comments() || self.st.lang == Some(Lang::Sql))
+                        && (self.slash_comments()
+                            || matches!(self.st.lang, Some(Lang::Sql | Lang::Css)))
                         && matches!(u, Unit::Chars(..))
                         && end >= start + 4
                         && self.st.text.char_before(self.at) == Some('*')
@@ -2172,13 +2233,26 @@ impl Items<'_, '_> {
             }
             let u = self.units.next_unit(skip && self.unit.is_none())?;
             match u {
-                Unit::Atom(s, e) | Unit::Comment(s, e) | Unit::Skipped(s, e) | Unit::Wall(s, e) => {
+                Unit::Atom(s, e)
+                | Unit::Comment(s, e)
+                | Unit::Skipped(s, e)
+                | Unit::Unclosed(s, e)
+                | Unit::Wall(s, e) => {
                     // A wall is the bracket that ends the list a scan is
                     // in, whichever way it goes.
                     let class = match u {
                         Unit::Atom(..) => Class::Atom,
-                        Unit::Wall(..) if self.forward => Class::Close,
-                        Unit::Wall(..) => Class::Open,
+                        Unit::Unclosed(..)
+                            if self.st.lang == Some(Lang::Html)
+                                && (self.forward || self.st.text.byte_at(s) != Some(b'<')) =>
+                        {
+                            Class::Unclosed
+                        }
+                        Unit::Wall(..) if self.forward && self.st.lang == Some(Lang::Html) => {
+                            Class::Unclosed
+                        }
+                        Unit::Unclosed(..) | Unit::Wall(..) if self.forward => Class::Close,
+                        Unit::Unclosed(..) | Unit::Wall(..) => Class::Open,
                         _ => Class::Space,
                     };
                     return Some(Item {

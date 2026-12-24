@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "#box {\n    width: calc(\n\t100 - x);\n}\n",
+  "point": 26,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "#box {\n    width: calc(100 - x);\n}\n"
+  },
+  "minibuffer": null
+}

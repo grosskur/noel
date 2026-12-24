@@ -1,0 +1,7 @@
+# Uncomment a line that starts a block before the closer has been typed.
+--- file a.css
+/* half <point>a sentence
+body { color: blue; }
+--- mode css-ts-mode
+--- keys
+C-x C-;

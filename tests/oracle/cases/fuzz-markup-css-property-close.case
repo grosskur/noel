@@ -1,0 +1,8 @@
+# A damaged property followed by a closing token is a declaration continuation.
+--- file a.css
+.card {
+    co<point>): red;
+}
+--- mode css-ts-mode
+--- keys
+RET

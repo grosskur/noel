@@ -235,6 +235,10 @@ pub(super) fn prev_adaptive_prefix(s: &Site, cx: &Cx) -> Option<usize> {
     if start < cx.text.bol(s.parent.start_byte()) || cx.is_blank_line(prev) {
         return keep;
     }
+    // SGML's adaptive fill prefix only includes spaces and tabs.
+    if cx.opts.major_mode && cx.lang == crate::Lang::Html {
+        return Some(cx.line_indent(prev));
+    }
     let has_prefix = !cx.blank
         && cx
             .text

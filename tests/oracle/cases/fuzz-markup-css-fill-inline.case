@@ -1,0 +1,7 @@
+# Measure from an inline comment opener and leave trailing code intact.
+--- file a.css
+p { /* alpha beta <point>gamma delta epsilon zeta eta theta */ color: red; }
+--- mode css-ts-mode
+--- set fill-column 24
+--- keys
+M-q

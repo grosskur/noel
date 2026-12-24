@@ -589,10 +589,7 @@ impl Buffer {
     /// tree if the text has changed since (`Editor::structure` brings the
     /// tree up to date).
     pub fn structure(&self) -> noel_syntax::Structure<'_> {
-        let st = self.syntax.as_ref();
-        let tree = st.and_then(|s| s.tree_for(&self.text));
-        let mhtml = st.and_then(|s| s.mhtml_trees_for(&self.text));
-        noel_syntax::Structure::new(&self.text, tree, self.mode.lang()).with_mhtml(mhtml)
+        noel_syntax::Structure::for_buffer(&self.text, self.syntax.as_ref(), self.mode.lang())
     }
 
     /// The active region as an ordered range.

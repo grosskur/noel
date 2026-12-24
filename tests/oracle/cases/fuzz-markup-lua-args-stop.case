@@ -1,0 +1,7 @@
+# An electric newline with no argument to align to ends before trimming the previous line.
+--- file a.lua
+f(a,
+    <point>b)
+--- mode lua-ts-mode
+--- keys
+RET

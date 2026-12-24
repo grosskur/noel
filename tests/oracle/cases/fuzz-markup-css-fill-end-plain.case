@@ -1,0 +1,7 @@
+# Filling top-level text with no later list reports the absent position.
+--- file a.css
+<point>abc
+xyz
+--- mode css-ts-mode
+--- keys
+M-x fill-paragraph RET

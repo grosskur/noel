@@ -1,0 +1,9 @@
+# Undo a region fill that joined two comment lines.
+--- file a.css
+<point>/* alpha beta */
+/* gamma delta epsilon zeta */
+.foo {color: green;}
+--- mode css-ts-mode
+--- set fill-column 24
+--- keys
+C-x h M-q C-/

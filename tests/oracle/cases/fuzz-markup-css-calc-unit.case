@@ -1,0 +1,8 @@
+# The first leaf of a dimension inside calc is its unit, after the digits.
+--- file a.css
+#box {
+    width: calc(<point>100% - 2rem);
+}
+--- mode css-ts-mode
+--- keys
+RET

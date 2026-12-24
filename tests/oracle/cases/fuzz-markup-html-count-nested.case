@@ -1,0 +1,8 @@
+# A narrowed scan changes only the tag it starts in.
+--- file a.html
+<div>
+  <p>x</p<point>>
+</div>
+--- mode html-ts-mode
+--- keys
+C-SPC M-> M-= C-M-u

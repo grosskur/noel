@@ -1,0 +1,9 @@
+# A blank parameter line without an alignment anchor reports a missing position.
+--- file a.lua
+function f(a,
+<point>
+b)
+end
+--- mode lua-ts-mode
+--- keys
+TAB

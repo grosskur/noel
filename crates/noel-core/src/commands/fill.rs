@@ -489,6 +489,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     // before that join, so there undo restores the original point.
     let joins_first = match ed.cur().mode.lang() {
         Some(Lang::Toml | Lang::Make | Lang::Heex) => p.rest_prefix.is_empty(),
+        Some(Lang::Css) => {
+            p.rest_prefix.is_empty()
+                || old
+                    .split_once('\n')
+                    .is_some_and(|(_, rest)| rest.starts_with("/*"))
+        }
         Some(Lang::Dockerfile | Lang::Diff) => {
             p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
         }
@@ -498,7 +504,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         .then(|| old.find('\n'))
         .flatten()
         .map(|i| p.range.start + i);
-    let undo_at_break = !t.is_modified() && p.rest_prefix.is_empty();
+    let undo_at_break =
+        !t.is_modified() && (p.rest_prefix.is_empty() || ed.cur().mode.lang() == Some(Lang::Css));
     if old == new {
         // Even when filling puts every break back where it was, undo
         // stops at this fill instead of undoing the preceding command.
@@ -618,6 +625,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         let mut spaces = None;
         let csharp = ed.cur().mode.lang() == Some(Lang::CSharp);
         let js = ed.cur().mode.lang() == Some(Lang::JavaScript);
+        let justify_css =
+            ed.cur().mode.lang() == Some(Lang::Css) && !ed.current_prefix_arg.is_none();
         let mut normalized_tab = None;
         let mut shift: isize = 0;
         let mut prev_old = 0usize;
@@ -631,6 +640,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 && new_gap == "  "
                 && old_gap.starts_with("  ")
                 && pt == start + prev_old + 1
+            {
+                retained_space = Some(start + prev_new + 1);
+            }
+            // When justification widens an existing gap, leave point
+            // before the extra spaces, as a marker at the word would.
+            if justify_css && old_gap == " " && new_gap.starts_with("  ") && pt == start + ow.start
             {
                 retained_space = Some(start + prev_new + 1);
             }
@@ -907,6 +922,26 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     if let Some(r) = super::mdfill::fill_paragraph(ed) {
         return r;
     }
+    if ed.cur().mode.lang() == Some(Lang::Css) {
+        let st = ed.structure();
+        let t = st.text;
+        if let Some(open) = st.unfinished_block_comment(t.line_limit(pt)) {
+            // With no closer there is no comment to narrow to. A bare
+            // opener at the end of the buffer has no paragraph either.
+            if skip_blanks(t, open + 2) == t.point_max() {
+                return Ok(());
+            }
+            return fill_text_paragraph(ed);
+        }
+        if st.tree.is_some_and(|tree| tree.root_node().has_error())
+            && st
+                .comment_between(t.line_beginning(pt), t.line_limit(pt))
+                .is_none()
+            && st.open_quote_on_line(pt, "\"'").is_some()
+        {
+            return fill_text_paragraph(ed);
+        }
+    }
     // CSS's filling (`css-fill-paragraph`): fills `/* */` comments and
     // reformats `{ ... }` declaration blocks, and leaves the rest to
     // what follows.
@@ -1029,9 +1064,42 @@ fn fill_make_line(ed: &mut Editor) -> CmdResult {
 }
 
 /// Fill a CSS `/* ... */` comment at point (used by `css::fill_paragraph`).
-pub(super) fn fill_css_comment(ed: &mut Editor) -> CmdResult {
+pub(super) fn fill_css_comment(ed: &mut Editor, range: Range<usize>) -> CmdResult {
+    // css-fill-paragraph narrows to the comment. On a single line
+    // this excludes indentation and any code before or after it.
+    // Treat both delimiters as words, even in an empty comment.
+    let t = &ed.cur().text;
+    if ed.cur().mode.lang() == Some(Lang::Css)
+        && t.line_of(range.start) == t.line_of(range.end)
+        && range.end >= range.start + 4
+        && t.starts_with_at(range.end - 2, "*/")
+    {
+        let marker = range.start + 2;
+        let text = skip_blanks(t, marker);
+        let tw = ed.get::<s::TabWidth>().max(1) as usize;
+        let col = 2 + width(&t.slice_string(marker..text), 0, tw);
+        return refill(
+            ed,
+            Paragraph {
+                texts: std::iter::once(range.clone()).collect(),
+                range,
+                first_prefix: String::new(),
+                rest_prefix: " ".repeat(col),
+                suffix: String::new(),
+                docstring: None,
+            },
+        );
+    }
     match code_paragraph(ed) {
-        Some(Some(p)) => refill(ed, p),
+        Some(Some(mut p)) => {
+            if ed.cur().mode.lang() == Some(Lang::Css)
+                && ed.cur().text.starts_with_at(p.texts[0].start, "/*")
+            {
+                p.range.start = p.texts[0].start;
+                p.first_prefix.clear();
+            }
+            refill(ed, p)
+        }
         _ => Ok(()),
     }
 }
@@ -1119,7 +1187,24 @@ fn fill_text_range(
     if starters.iter().any(|s| first[blanks..].starts_with(s)) {
         first.truncate(blanks);
     }
-    let rest = context_prefix(&first, lines.get(1).map(|l| prefix(&l.1)), tw);
+    let rest =
+        if ed.cur().mode.lang() == Some(Lang::Css) && lines[0].1.trim_start().starts_with("/*") {
+            // In a region, the second line's opener supplies the
+            // indentation of continuation stars. A one-line comment
+            // wraps under the first word instead.
+            match lines.get(1) {
+                Some((_, second)) if second.trim_start().starts_with("/*") => {
+                    format!("{} * ", leading_blanks(second))
+                }
+                Some((_, second)) if second.trim_start().starts_with('*') => {
+                    format!("{}* ", leading_blanks(second))
+                }
+                None => " ".repeat(width(&lines[0].1[..blanks], 0, tw) + 3),
+                second => context_prefix(&first, second.map(|l| prefix(&l.1)), tw),
+            }
+        } else {
+            context_prefix(&first, lines.get(1).map(|l| prefix(&l.1)), tw)
+        };
     let texts = lines
         .iter()
         .enumerate()
@@ -1274,7 +1359,13 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         } else {
             start
         };
-        if start < pt && starters.iter().any(|s| t.starts_with_at(first, s)) {
+        // In HTML a tag and one blank can introduce the comment
+        // at the paragraph start, e.g. `</p> <!-- note -->`.
+        let after_tag = ed.cur().mode.lang() == Some(Lang::Html)
+            && super::motion::sgml_tag_end(t, skip_blanks(t, first)).is_some_and(|after| {
+                matches!(t.char_at(after), Some(' ' | '\t')) && t.starts_with_at(after + 1, "<!--")
+            });
+        if start < pt && (after_tag || starters.iter().any(|s| t.starts_with_at(first, s))) {
             start = next_line(first);
         }
     }
@@ -1393,6 +1484,12 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     let eol = t.line_limit(pos);
     let mut p = t.line_beginning(pos);
+    if st.lang == Some(Lang::Css)
+        && (st.unfinished_block_comment(eol).is_some()
+            || st.open_quote_on_line(pos, "\"'").is_some())
+    {
+        return true;
+    }
     // The grammar may lose an unclosed block comment altogether.
     // A break or transposition can leave point on a subsequent line.
     if matches!(
@@ -1497,6 +1594,11 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     if lang == Lang::Html && ed.cur().mode.lang() == Some(Lang::Php) {
         // c-ts-common has no PHP comment node to fill in the HTML tree.
         return Some(None);
+    }
+    // In html-ts-mode the text paragraph rules decide whether to
+    // include the first line, even when it's an empty comment.
+    if ed.cur().mode.lang() == Some(Lang::Html) {
+        return None;
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let tabs = ed.get::<s::IndentTabsMode>();

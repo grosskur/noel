@@ -1,0 +1,8 @@
+# Splitting before a dimension keeps the leading space already there.
+--- file a.css
+.box {
+    margin:<point> 10px auto;
+}
+--- mode css-ts-mode
+--- keys
+RET

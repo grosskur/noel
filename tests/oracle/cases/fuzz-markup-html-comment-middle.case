@@ -1,0 +1,7 @@
+# Text after a comment keeps it separate from the next element.
+--- file a.html
+<!-- a --> x</p>
+<point><b>
+--- mode html-ts-mode
+--- keys
+C-M-h

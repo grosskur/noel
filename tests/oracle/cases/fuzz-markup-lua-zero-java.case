@@ -1,0 +1,10 @@
+# Zero-count RET reindents the existing line break in Java as well.
+--- file Demo.java
+class Demo {
+   void f() {
+return<point>;
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-u 0 RET

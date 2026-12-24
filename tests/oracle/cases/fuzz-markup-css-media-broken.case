@@ -1,0 +1,8 @@
+# A stray opener before a media rule does not indent the rule.
+--- file a.css
+(<point>@media (width: 600px) {
+    .item { color: blue; }
+}
+--- mode css-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# Whitespace can split a closing tag across two lines.
+--- file a.html
+<p>
+<
+<point>/p>
+--- mode html-ts-mode
+--- keys
+C-M-n

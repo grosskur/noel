@@ -506,13 +506,11 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     if elixir_margin_after_newline(ed)? {
         return Ok(());
     }
-    let pt = ed.point();
-    if pt == ed.point_min() || ed.cur().text.char_before(pt) != Some('\n') {
-        let bol = ed.cur().text.line_beginning(pt);
-        ed.set_point(bol);
-        if bol > ed.point_min() {
-            indent_according_to_mode(ed)?;
-        }
+    // With a zero count the break is the one before the current
+    // line. Reindent both sides of it just as for a newly typed RET.
+    let pt = ed.cur().text.line_beginning(ed.point());
+    ed.set_point(pt);
+    if pt == ed.point_min() {
         return Ok(());
     }
     if ed
@@ -529,7 +527,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
         if matches!(ind, Some(noel_syntax::Indentation::Error(_)))
             && matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork)
+                Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Lua)
             )
         {
             ed.set_point(pt);
@@ -567,7 +565,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     }
     if matches!(
         ed.cur().mode.lang(),
-        Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork)
+        Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Lua)
     ) {
         return electric_indent_line(ed);
     }
@@ -1247,6 +1245,12 @@ pub fn delete_blank_lines(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     delete_space(ed, &[' ', '\t'], false)?;
     let p = ed.point();
+    let html = ed.cur().mode.lang() == Some(noel_syntax::Lang::Html);
+    // In HTML a stray '>' has punctuation syntax. Only a tag's
+    // closing bracket attaches to the text before the join.
+    let tag_end = html
+        && ed.cur().text.char_at(p) == Some('>')
+        && ed.structure().closing_bracket_before(p + 1);
     let t = &ed.cur().text;
     let at_bol = t.line_beginning(p) == p;
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
@@ -1254,16 +1258,19 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let yaml = ed.cur().mode.lang() == Some(noel_syntax::Lang::Yaml);
     // HEEx inherits HTML's angle bracket pairs.
     let heex = ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex);
-    let close = matches!(t.char_at(p), Some(']' | '}'))
+    let close = tag_end
+        || matches!(t.char_at(p), Some(']' | '}'))
         || (!yaml && t.char_at(p) == Some(')'))
         || (heex && t.char_at(p) == Some('>'));
     let after_open = match t.char_before(p) {
         Some('[' | '{' | '\n') | None => true,
         Some('(') => !yaml,
-        Some('<') => heex,
+        // Declarations and processing instructions aren't opening tags.
+        Some('<') => heex || (html && !matches!(t.char_at(p), Some('!' | '?'))),
         Some('\'') => {
             !yaml
                 && !heex
+                && !html
                 && ed
                     .cur()
                     .mode

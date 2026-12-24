@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": ".label[data-\ntate=\"ok\"]::before {\t\t/**/\n    content: \"Café (open)\";\n    display: inline-block;\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": ".label[data-\ntate=\"ok\"]::before {\t\t/**/\n    content: \"Café (open)\";\n    display: inline-block;\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<!DOCTYPE html<!-- note -->\n<p>x</p>\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<!DOCTYPE html<!-- note -->\n<p>x</p>\n"
+  },
+  "minibuffer": null
+}

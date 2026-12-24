@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": ".card {\n    co\n\t(: red;\n}\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": ".card {\n    co(: red;\n}\n"
+  },
+  "minibuffer": null
+}

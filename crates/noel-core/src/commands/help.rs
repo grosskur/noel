@@ -840,8 +840,56 @@ pub fn describe_char(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+/// Unicode names of the printable ASCII characters. Like the rest of
+/// the help text, these are also a source for `dabbrev-expand`.
+fn ascii_name(c: char) -> Option<String> {
+    const DIGITS: [&str; 10] = [
+        "ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE",
+    ];
+    let name = match c {
+        'A'..='Z' => return Some(format!("LATIN CAPITAL LETTER {c}")),
+        'a'..='z' => return Some(format!("LATIN SMALL LETTER {}", c.to_ascii_uppercase())),
+        '0'..='9' => return Some(format!("DIGIT {}", DIGITS[(c as u8 - b'0') as usize])),
+        ' ' => "SPACE",
+        '!' => "EXCLAMATION MARK",
+        '"' => "QUOTATION MARK",
+        '#' => "NUMBER SIGN",
+        '$' => "DOLLAR SIGN",
+        '%' => "PERCENT SIGN",
+        '&' => "AMPERSAND",
+        '\'' => "APOSTROPHE",
+        '(' => "LEFT PARENTHESIS",
+        ')' => "RIGHT PARENTHESIS",
+        '*' => "ASTERISK",
+        '+' => "PLUS SIGN",
+        ',' => "COMMA",
+        '-' => "HYPHEN-MINUS",
+        '.' => "FULL STOP",
+        '/' => "SOLIDUS",
+        ':' => "COLON",
+        ';' => "SEMICOLON",
+        '<' => "LESS-THAN SIGN",
+        '=' => "EQUALS SIGN",
+        '>' => "GREATER-THAN SIGN",
+        '?' => "QUESTION MARK",
+        '@' => "COMMERCIAL AT",
+        '[' => "LEFT SQUARE BRACKET",
+        '\\' => "REVERSE SOLIDUS",
+        ']' => "RIGHT SQUARE BRACKET",
+        '^' => "CIRCUMFLEX ACCENT",
+        '_' => "LOW LINE",
+        '`' => "GRAVE ACCENT",
+        '{' => "LEFT CURLY BRACKET",
+        '|' => "VERTICAL LINE",
+        '}' => "RIGHT CURLY BRACKET",
+        '~' => "TILDE",
+        _ => return None,
+    };
+    Some(name.to_string())
+}
+
 /// `describe-char`'s text, without what noel doesn't know: the charset,
-/// script, Unicode name and fonts.
+/// script, non-ASCII Unicode names and fonts.
 fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
     let buf = ed.buf(b);
     let scan = (b == ed.minibuffer).then(|| ed.mini_scan()).flatten();
@@ -894,9 +942,11 @@ fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
         s.push_str(&format!("{label:>width$}: {value}\n"));
     }
     let (cat, cat_desc) = noel_text::regex::general_category(c);
-    s.push_str(&format!(
-        "\nCharacter code properties:\n  general-category: {cat} ({cat_desc})\n"
-    ));
+    s.push_str("\nCharacter code properties:\n");
+    if let Some(name) = ascii_name(c) {
+        s.push_str(&format!("  name: {name}\n"));
+    }
+    s.push_str(&format!("  general-category: {cat} ({cat_desc})\n"));
     s
 }
 
@@ -998,6 +1048,25 @@ mod tests {
             .keys("M-x help RET");
         assert_eq!(h.ed.cur().name, "*Help*");
         assert_eq!(h.text(), super::HELP_COMMANDS);
+    }
+
+    // The batch oracle sees the result of expanding words from *Help*
+    // but not the full character property line displayed there.
+    #[test]
+    fn describe_char_ascii_names() {
+        for (c, name) in [
+            ('a', "LATIN SMALL LETTER A"),
+            ('Z', "LATIN CAPITAL LETTER Z"),
+            ('0', "DIGIT ZERO"),
+            ('"', "QUOTATION MARK"),
+            ('\\', "REVERSE SOLIDUS"),
+        ] {
+            let h = Harness::new()
+                .set("help-window-select", "t")
+                .file("t.txt", &c.to_string())
+                .keys("C-u C-x =");
+            assert!(h.text().contains(&format!("  name: {name}\n")));
+        }
     }
 
     // The batch oracle doesn't see noel's own help text, which isn't

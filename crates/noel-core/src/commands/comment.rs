@@ -573,7 +573,12 @@ fn comment_choose_indent(ed: &Editor, syn: &Syntax, indent: usize) -> usize {
 fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
     if !matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::C | noel_syntax::Lang::Cpp | noel_syntax::Lang::JavaScript)
+        Some(
+            noel_syntax::Lang::C
+                | noel_syntax::Lang::Cpp
+                | noel_syntax::Lang::Css
+                | noel_syntax::Lang::JavaScript
+        )
     ) {
         return false;
     }
@@ -583,7 +588,7 @@ fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
     let st = ed.cur().structure();
     if matches!(
         st.lang,
-        Some(noel_syntax::Lang::C | noel_syntax::Lang::JavaScript)
+        Some(noel_syntax::Lang::C | noel_syntax::Lang::Css | noel_syntax::Lang::JavaScript)
     ) && bol < t.point_max()
         && st.unfinished_block_comment(bol).is_some()
     {
@@ -643,11 +648,16 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
         return Err(CmdError::user("Beginning of buffer"));
     }
     // Neither Lua's long brackets nor Protobuf's /* ... */ comments
-    // affect their modes' syntax tables. HEEx searches the current
-    // line for an HTML opener even inside a multiline comment.
+    // affect their modes' syntax tables. HTML and HEEx search the
+    // current line for an opener even inside a multiline comment.
     let line_only = matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Lua | noel_syntax::Lang::Proto | noel_syntax::Lang::Heex)
+        Some(
+            noel_syntax::Lang::Lua
+                | noel_syntax::Lang::Proto
+                | noel_syntax::Lang::Html
+                | noel_syntax::Lang::Heex
+        )
     );
     if !line_only
         && (found.is_none() || ed.cur().mode.lang() == Some(noel_syntax::Lang::C))
@@ -1213,9 +1223,12 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             } else {
                 spt + st.len()
             };
-            // These modes include every star of a docblock opener.
             let lang = ed.cur().mode.lang();
-            let opener_first = matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Php));
+            let html = lang == Some(Lang::Html) && st == "<!--";
+            let opener_first =
+                html || matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Css | Lang::Php));
+            // Include every star of a docblock opener, but leave
+            // additional dashes after the HTML opener in the body.
             if (opener_first || !st.starts_with("/*")) && st != "<!--" {
                 for (p, c) in t.chars_from(se) {
                     if Some(c) != rep {
@@ -1237,26 +1250,26 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             }
             if !ender.is_empty() {
                 let mut ee = (ept - ender.len()).max(se);
-                if opener_first && ender == "*/" {
+                if html || (opener_first && ender == "*/") {
                     // The final star of an empty docblock may already
                     // belong to its opener. Strip the remaining run of
                     // stars and all horizontal padding before it.
-                    while ee > se && t.char_before(ee) == Some('*') {
+                    while !html && ee > se && t.char_before(ee) == Some('*') {
                         ee -= 1;
                     }
                     while ee > se && matches!(t.char_before(ee), Some(' ' | '\t')) {
                         ee -= 1;
                     }
-                    // C and C# join a line containing only the closer
-                    // to the previous line. C also removes continuation
+                    // Join a line containing only the closer to the
+                    // previous line. C and CSS also remove continuation
                     // leaders, including the first after a bare opener.
-                    if matches!(lang, Some(Lang::C | Lang::CSharp))
+                    if matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Css | Lang::Html))
                         && ee > se
                         && t.char_before(ee) == Some('\n')
                     {
                         ee -= 1;
                     }
-                    if lang == Some(Lang::C) {
+                    if matches!(lang, Some(Lang::C | Lang::Css)) {
                         let eol = t.line_limit(se);
                         if eol < ee
                             && super::motion::skip_whitespace(t, se, eol) == eol
@@ -1292,7 +1305,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 let mut body_end = r.start;
                 removed += r.len();
                 ed.replace(r, "")?;
-                if lang == Some(Lang::C) && ender == "*/" {
+                if matches!(lang, Some(Lang::C | Lang::Css)) && ender == "*/" {
                     let n = remove_c_continuations(ed, se, body_end)?;
                     body_end -= n;
                     removed += n;
@@ -1436,7 +1449,9 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
                 pos = comment_end_pos(t, cs);
                 // An unterminated block is not a complete comment
                 // that can be unwrapped by comment-line.
-                if t.starts_with_at(cs, "/*") && (pos < cs + 4 || !t.starts_with_at(pos - 2, "*/"))
+                if ed.cur().mode.lang() != Some(noel_syntax::Lang::Css)
+                    && t.starts_with_at(cs, "/*")
+                    && (pos < cs + 4 || !t.starts_with_at(pos - 2, "*/"))
                 {
                     return Ok(false);
                 }
@@ -1530,7 +1545,11 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             _ => comment_kill(ed, 1, false),
         };
     }
-    indent_according_to_mode(ed)?;
+    // CSS uses the completed block comment as the indentation site.
+    // A bare line can be outside its block until that node exists.
+    if ed.cur().mode.lang() != Some(noel_syntax::Lang::Css) {
+        indent_according_to_mode(ed)?;
+    }
     if syn.start.trim().is_empty() {
         return Err(CmdError::user("Wrong type argument: char-or-string-p, nil"));
     }
@@ -1541,6 +1560,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
             noel_syntax::Lang::Dockerfile
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Go
+                | noel_syntax::Lang::Lua
                 | noel_syntax::Lang::Elixir
                 | noel_syntax::Lang::Tsx
                 | noel_syntax::Lang::Php
@@ -1558,8 +1578,13 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         ed.insert(&end)?;
         ed.set_point(p);
     }
-    if ed.cur().mode.lang() == Some(noel_syntax::Lang::C)
-        || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex) && !end.is_empty())
+    if matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::C | noel_syntax::Lang::Css)
+    ) || (matches!(
+        ed.cur().mode.lang(),
+        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Heex)
+    ) && !end.is_empty())
     {
         // The completed comment can have a different parent than
         // the blank line or the unfinished opening delimiter.
@@ -1738,9 +1763,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         while end > bol && matches!(t.char_before(end), Some(' ' | '\t')) {
             end -= 1;
         }
-        // Markdown and HEEx find HTML comments textually. The opener can be
-        // several lines back, or follow another comment on this line.
-        let html = matches!(eff, Some(Lang::Markdown | Lang::Heex));
+        // HTML, Markdown and HEEx find comments textually. The opener
+        // can be several lines back or follow a comment on this line.
+        let html = matches!(eff, Some(Lang::Markdown | Lang::Heex))
+            || (ed.cur().mode.lang() == Some(Lang::Html) && syn.start.trim_end() == "<!--");
         let start = if html {
             static DELIMITER: std::sync::LazyLock<noel_text::Regex> =
                 std::sync::LazyLock::new(|| noel_text::Regex::new(r"<!--\|-->", false).unwrap());
@@ -1805,6 +1831,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         }
         let after = if eff == Some(noel_syntax::Lang::GoWork) && start < bol {
             super::motion::skip_whitespace(t, bol, end)
+        } else if eff == Some(Lang::Lua) && syn.start.trim_end() == "--" {
+            // Only the first two dashes form the Lua starter. A third
+            // dash in a documentation comment is part of its text.
+            super::motion::skip_whitespace(t, start + 2, end)
         } else if html {
             // Keep all padding owned by the opener, including when
             // the split is partway through an adjacent closing token.
@@ -1840,7 +1870,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             alone.then(continuation_column)
         };
         let trailing_indent = match eff {
-            Some(Lang::GoWork) if !alone => Some(continuation_column()),
+            Some(Lang::GoWork | Lang::Lua) if !alone => Some(continuation_column()),
             Some(Lang::Proto | Lang::Toml | Lang::Dockerfile) if !alone => Some(column(ed, start)),
             _ => None,
         };
@@ -1917,10 +1947,10 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             let p = ed.point();
             ed.insert(&starter)?;
             let after = ed.point();
-            // A workspace directive can have a quoted path after the
-            // break. Indent the starter with that path on its own line
-            // so the parser can still see it.
-            let separate = mode_lang == Some(Lang::GoWork)
+            // Indent the new comment starter before joining it to the
+            // text that follows. The parser still sees a workspace
+            // directive's quoted path or a Lua expression on that line.
+            let separate = matches!(mode_lang, Some(Lang::GoWork | Lang::Lua))
                 && trailing_indent.is_some()
                 && after < ed.cur().text.line_limit(after);
             if separate {
@@ -1940,9 +1970,11 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             // continuation under the original comment starter.
             let r = match (alone_indent, trailing_indent) {
                 (Some(indent), _) => indent_line_to(ed, indent),
-                (_, Some(base)) if mode_lang == Some(Lang::GoWork) => {
-                    // An indentation error leaves the provisional
-                    // column and the extra line break in the buffer.
+                (_, Some(base)) if matches!(mode_lang, Some(Lang::GoWork | Lang::Lua)) => {
+                    // Lua keeps this provisional column for a comment
+                    // at top level. Inside a block its rules override it.
+                    // In go.work an indentation error leaves the column
+                    // and the extra line break in the buffer.
                     indent_line_to(ed, base).and_then(|()| indent_according_to_mode(ed))
                 }
                 (_, Some(base)) => match super::indent::lang_indentation(ed) {
@@ -1961,7 +1993,7 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
             ed.set_point(c);
             // An HTML comment split redoes at the inserted closing token.
             // Other modes leave point after the new starter on redo.
-            let redo = if matches!(mode_lang, Some(Lang::Markdown | Lang::Heex)) {
+            let redo = if matches!(mode_lang, Some(Lang::Html | Lang::Markdown | Lang::Heex)) {
                 ws_start
             } else {
                 c

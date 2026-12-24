@@ -1,0 +1,11 @@
+# Reindenting a function with a malformed keyword uses the recovered block.
+--- file a.lua
+function add(a, b)
+    ifé<point>a > 0 then
+        return a + b
+    end
+    return b
+end
+--- mode lua-ts-mode
+--- keys
+M-q

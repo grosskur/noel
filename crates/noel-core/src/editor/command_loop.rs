@@ -755,10 +755,7 @@ impl Editor {
     /// syntax tree brought up to date, if it has one.
     pub fn structure(&mut self) -> noel_syntax::Structure<'_> {
         self.update_syntax();
-        let b = &self.buffers[self.current];
-        let st = b.syntax.as_ref();
-        noel_syntax::Structure::new(&b.text, st.and_then(|s| s.tree()), b.mode.lang())
-            .with_mhtml(st.and_then(|s| s.mhtml_trees()))
+        self.cur().structure()
     }
 
     /// The language whose commands work at `pos` in the current buffer

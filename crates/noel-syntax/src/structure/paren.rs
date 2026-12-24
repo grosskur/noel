@@ -33,6 +33,12 @@ impl Structure<'_> {
         Some(it)
     }
 
+    /// Whether the character just before `pos` has closing bracket
+    /// syntax. This doesn't search for the opening bracket.
+    pub fn closing_bracket_before(&self, pos: usize) -> bool {
+        self.bracket(&self.region_at(pos), pos, false).is_some()
+    }
+
     /// Whether the character at `p` follows an odd number of escapes.
     fn escaped(&self, region: &Region, p: usize) -> bool {
         let end = self.text.next_char_pos(p);

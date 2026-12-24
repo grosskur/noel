@@ -1,0 +1,8 @@
+# Indenting a zero-length region inside whitespace leaves it alone.
+--- file a.css
+.item {
+ <point> color: red;
+}
+--- mode css-ts-mode
+--- keys
+C-SPC C-M-\

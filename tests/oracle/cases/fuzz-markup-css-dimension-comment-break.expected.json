@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": ".box {\n    margin:\n10px auto;\n}\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": ".box {\n    margin: 10px auto;\n}\n"
+  },
+  "minibuffer": null
+}

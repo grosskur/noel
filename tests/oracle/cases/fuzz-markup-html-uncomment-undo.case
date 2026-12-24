@@ -1,0 +1,6 @@
+# Undo restores point after the starter and its padding.
+--- file a.html
+<point><!-- note -->
+--- mode html-ts-mode
+--- keys
+C-x C-; C-/

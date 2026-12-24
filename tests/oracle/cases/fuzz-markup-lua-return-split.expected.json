@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f(x)\n    if x then\n        return x\n    en\n d\n    return y\nend\nReturn\n M\n",
+  "point": 81,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f(x)\n    if x then\n        return x\n    en\n d\n    return y\nend\nReturn M\n"
+  },
+  "minibuffer": null
+}

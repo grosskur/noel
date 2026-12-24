@@ -1,0 +1,6 @@
+# An orphan end tag still has balanced angle brackets.
+--- file a.html
+<point></p>
+--- mode html-ts-mode
+--- keys
+C-M-f

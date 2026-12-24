@@ -1471,15 +1471,15 @@ Notes:
     there. Reindenting 719 of those files, as they are, with their
     indentation taken out and with each line three columns further in,
     gives `indent-region`'s output in lua-ts-mode on each of the
-    595,314 lines, and of the blank lines opened after every seventh
-    line, 33,097 of 33,293 get its column; on the rest c-ts-common
-    signals an error in Emacs, as for Java, and noel lines them up
-    with the argument before.
-  - While a block is being typed, with no `end` yet, the grammar has no
-    block but an error holding its tokens, where the mode indents
-    nothing, a new line and the line `RET` ends alike. There noel goes
-    by the keyword or bracket open around the line, as it goes by the
-    brackets in broken code elsewhere (§15.5).
+    595,314 lines. In the standalone formatter test, 33,097 of
+    33,293 blank lines opened after every seventh line get the mode's
+    column. The formatter aligns the rest with the previous argument.
+  - Interactive indentation follows the recovered tree. On a blank
+    argument or parameter line without a sibling to align to, `TAB`
+    can report the mode's missing-node error. Electric `RET` stops
+    silently there. While typing a block at the end of the buffer,
+    `RET` immediately after self-insertion uses the open keyword or
+    bracket to indent both sides of the break (§15.5).
   - Its lists are what `function`, a loop's keyword or `if` opens and
     `end` closes, as well as tables, parameters, arguments and
     parentheses; its defuns functions, the ones that are values too;
@@ -1812,30 +1812,22 @@ Notes:
     next one opened on point's line: each declaration of a `{ ... }`
     block on a line of its own, a comment after it staying beside it.
     In a `calc(...)` or a selector's brackets that changes nothing, and
-    in a string or with no bracket about the paragraph is filled as
-    text. A comment is filled as the text between its ends, which is
-    what css-fill-paragraph narrows to, so its `/*` and `*/` are words
-    of its first and last paragraphs: the gap beside each becomes one
-    blank, or two before a `*/` that follows a sentence's end, and a
-    `*/` its line has no room for goes to the next. A line of only
-    `/*`, `*/` or `*` separates paragraphs, and from one the paragraph
-    below is filled. The lines a one-line comment breaks into are
-    indented as far as its text was. Where the comment is indented or
-    follows code, that narrowing starts inside a line, and Emacs
-    measures the comment's first line from there and gives the lines
-    after it three blanks; noel measures from the margin and lines them
-    up with the text (`tests/oracle/known-divergences.txt`).
+    in a string the paragraph is filled as text. An unfinished block
+    or a missing opening bracket can signal an error. Comment filling
+    narrows to the comment, so the first line starts at the opening
+    slash, even after indentation or code. The delimiters count as
+    words. A closing `*/` that no longer fits goes on the next line.
+    Lines following an ordinary `/* ` opener get three leading spaces.
+    Lines containing only `/*`, `*/` or `*` separate paragraphs.
 
     `}` and `;` are electric. A declaration's value on a line of
-    its own is a level in from the declaration, whatever it starts
-    with; css-ts-mode leaves one that starts with a number and its
-    unit (`10px`) where it is, finding no node at the start of the line
-    (`tests/oracle/known-divergences.txt`). In CSS that doesn't parse
-    the brackets around the line decide (§15.5), where css-ts-mode
-    goes by the tree of the broken code and leaves at the margin every
-    line of a block whose closing brace isn't typed yet. The brackets
-    alone: nothing that ends a line continues it on the next, a `+`
-    or a `.` there being a selector's.
+    its own is generally one level in from the declaration. As in
+    css-ts-mode, a dimension such as `10px` can stay where it is.
+    The first leaf starts at the unit, leaving no node at the start
+    of the number. Interactive indentation follows the recovered
+    tree in a broken selector or media query. While typing a block
+    at the end of the buffer, noel still indents by its open braces
+    (§15.5 and `tests/oracle/known-divergences.txt`).
     `vscode-css-language-server --stdio` or `css-languageserver
     --stdio` is the LSP server.
   - **HTML** (`html-ts-mode`, mode name `HTML`) highlights tags,
@@ -1875,6 +1867,15 @@ Notes:
       are a string whatever is between them, a quote with none after
       it starts a string with no end, and an element's text has
       text-mode's syntax, with no strings.
+
+    In html-ts-mode a damaged tag can have only an error node.
+    The character scan still pairs its angle brackets and attribute
+    quotes. An orphan closing tag can be a list, and a split comment
+    closer can end a comment. A stray `>` in text is punctuation.
+    That distinction also determines the space left by `M-^`.
+    When `M-=` counts a region starting inside a tag, its closing
+    angle can acquire punctuation syntax during the narrowed scan.
+    This affects subsequent motion until the next edit.
 
     `M-;` on a line that has a comment moves a comment alone on its
     line to column 0, which is all `sgml-comment-indent` says, in a
@@ -2530,9 +2531,15 @@ Indentation strategies, per language:
    with inline assembly or `zig fmt: off`, none.
 6. **None**: text mode uses `indent-relative`.
 
+With a zero count, electric `RET` moves to the beginning of the
+current line and reindents both sides of the existing line break.
+It inserts no newline.
+
 Lines inside multi-line strings and comments keep their indentation,
-except the `*` lines of a block comment. In code that doesn't parse, the
-brackets around the line decide, unless the tree's only errors come after
+except the `*` lines of a block comment. For language-specific rules
+on interactive editing of incomplete code, see §15.1. The standalone
+formatter generally uses the brackets around the line to recover
+when parsing fails, unless the tree's only errors come after
 the line (a block being typed, closed by the parser with a missing
 bracket). A line that starts with a closing bracket goes by the open
 bracket of its kind, whatever is still open inside that one: a `}`

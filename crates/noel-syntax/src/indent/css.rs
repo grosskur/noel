@@ -9,9 +9,9 @@
 //! `stylesheet` lines inside `mhtml-ts-mode`'s `<style>` blocks, which
 //! indent relative to the `<style>` tag).
 //!
-//! In code that doesn't parse the brackets around the line decide (design
-//! §15.5), and nothing else: no operator that ends a line continues it
-//! on the next, as a `.`, a `+` or a `*` there is a selector's.
+//! A rule still being typed uses its open braces (design §15.5).
+//! Elsewhere the editor follows the recovered tree. A selector's
+//! operator at the end of a line is not a continuation.
 
 use super::rules::Site;
 use super::{Cx, Indentation, generic};
@@ -43,8 +43,31 @@ fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
     {
         return Indentation::Keep;
     }
-    if let Some(col) = generic::recover_by_brackets(cx) {
-        return Indentation::Column(col);
+    // When typing a rule at the end of the buffer, keep the level
+    // of its open brace even if the parser already inserted a missing
+    // closer. In existing code, a broken selector or media query has
+    // no reason to shift a sibling declaration or the rest of the file.
+    if !cx.opts.major_mode || top_col.is_some() {
+        if let Some(col) = generic::recover_by_brackets(cx) {
+            return Indentation::Column(col);
+        }
+    } else if cx.blank
+        && cx.start == cx.bol
+        && cx.line > 0
+        && !cx.is_blank_line(cx.line - 1)
+        && cx.line + 2 >= cx.text.line_count()
+        && let Some(open) = generic::unclosed(cx)
+        && open.kind() == "{"
+    {
+        let base = cx.bol_column(open.start_byte());
+        // A closing brace at the same level has already ended the
+        // current rule, even when a damaged header confused the tree.
+        let prev = cx.first_nonblank(cx.line - 1);
+        if cx.text.byte_at(prev) != Some(b'}')
+            || (cx.column(prev) > base && open.parent().is_some_and(|p| !p.is_error()))
+        {
+            return Indentation::Column(base + cx.opts.offset);
+        }
     }
     match column(&site, cx, top_col) {
         Some(col) => Indentation::Column(col),
@@ -67,6 +90,18 @@ fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
         if nkind.contains('}') || nkind.contains(')') || nkind.contains(']') {
             return Some(cx.bol_column(parent.start_byte()));
         }
+        // A dimension's only leaf starts at the unit, after the
+        // digits. Interactive css-ts-mode has no node to indent
+        // there, even if the value starts a new declaration line.
+        if cx.opts.major_mode
+            && top_col.is_none()
+            && cx
+                .smallest_at(cx.bol)
+                .child(0)
+                .is_some_and(|leaf| leaf.start_byte() > cx.bol)
+        {
+            return None;
+        }
     }
 
     if pkind.contains("block") || pkind.contains("arguments") {
@@ -76,6 +111,9 @@ fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
     if pkind.contains("declaration") {
         // A broken property name before the colon is not a wrapped value.
         if s.node.is_some_and(|n| n.is_error())
+            && (!cx.opts.major_mode
+                || top_col.is_some()
+                || s.node.is_some_and(|n| n.child_count() == 0))
             && super::children(parent).any(|n| n.kind() == ":" && n.start_byte() >= cx.bol)
         {
             return None;

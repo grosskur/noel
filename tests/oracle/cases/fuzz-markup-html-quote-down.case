@@ -1,0 +1,7 @@
+# A scan inside the attribute sees the next tag opener.
+--- file a.html
+<p x="a<point>
+  <img src="x.png" />
+--- mode html-ts-mode
+--- keys
+C-M-d

@@ -1,0 +1,9 @@
+# At a long bracket opener, align the continued comment before joining the brackets.
+--- file a.lua
+function f()
+    local a = 1 --<point>[[text]]
+    return a
+end
+--- mode lua-ts-mode
+--- keys
+M-j

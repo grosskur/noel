@@ -1,11 +1,29 @@
 # Terminal Emacs compatibility after the review
 
+## Lua, CSS and HTML
+
+The [ninth replay](../tests/oracle/campaign.md#lua-css-and-html)
+gained **120 exact matches** over `07d4138`. All previous matches
+held. Across 104,500 saved sessions, 104,058 now match, seven have
+reviewed differences, 378 differ and 57 lack an Emacs recording.
+Python and Rust account for 34 and 32 differences. The 30 SQL
+results depend on [match data left by the test harness](../tests/oracle/campaign.md#heex-bash-and-sql).
+MHTML has 29 differences.
+
+Lua, CSS and HTML matched **all 6,063 targeted sessions**, including
+3,000 new ones. The changes cover indentation in broken code,
+comment editing and filling, and navigation through incomplete tags
+and quoted values. The expanded regression suite retires eight
+exceptions. While typing an unfinished CSS block, noel still uses
+the open braces for indentation. Other probes found remaining gaps
+in comment wrapping and undo positions.
+
 ## C#, JavaScript and C
 
 The [eighth replay](../tests/oracle/campaign.md#c-javascript-and-c)
 gained **130 exact matches** over `0360198` across 104,500 saved
-sessions. All previous matches held. The expanded set now has 99,947
-matches, 496 differences and 57 missing recordings. Lua and CSS have
+sessions. All previous matches held. The expanded set had 99,947
+matches, 496 differences and 57 missing recordings. Lua and CSS had
 40 differences each, followed by HTML with 37.
 
 With 3,000 additional sessions, the three modes matched **6,177 of

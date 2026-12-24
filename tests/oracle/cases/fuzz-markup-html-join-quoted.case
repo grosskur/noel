@@ -1,0 +1,7 @@
+# The first angle is quoted and the second closes the tag.
+--- file a.html
+<a "x > y"
+<point>>
+--- mode html-ts-mode
+--- keys
+M-^

@@ -47,6 +47,7 @@ pub type Notifier = Arc<dyn Fn() + Send + Sync>;
 /// A buffer's parser and syntax tree.
 pub struct SyntaxState {
     lang: Lang,
+    pub(crate) sgml_punctuation: Option<usize>,
     parser: Parser,
     tree: Option<Tree>,
     /// The embedded trees of a page: those of
@@ -100,6 +101,7 @@ impl SyntaxState {
         SyntaxState {
             lang,
             parser: new_parser(lang),
+            sgml_punctuation: None,
             tree: None,
             mhtml: None,
             tick: 0,
@@ -215,6 +217,32 @@ impl SyntaxState {
         self.mhtml.as_ref().filter(|_| self.tick == text.tick())
     }
 
+    /// SGML syntax properties survive widening. If the start of a
+    /// region cuts a tag, its closing angle bracket was a stray '>'
+    /// during the scan and remains punctuation until the next edit.
+    pub fn note_narrowed_scan(&mut self, region: Range<usize>) {
+        if self.lang != Lang::Html || region.is_empty() {
+            return;
+        }
+        let Some(tree) = &self.tree else {
+            return;
+        };
+        let root = tree.root_node();
+        let Some(leaf) = root.descendant_for_byte_range(region.start, region.start + 1) else {
+            return;
+        };
+        if let Some(tag) = crate::up::chain(root, leaf)
+            .find(|n| matches!(n.kind(), "start_tag" | "end_tag" | "self_closing_tag"))
+            && tag.start_byte() < region.start
+            && tag.end_byte() <= region.end
+            && let Some(close) = tag.child(tag.child_count().saturating_sub(1))
+            && matches!(close.kind(), ">" | "/>")
+            && !close.is_missing()
+        {
+            self.sgml_punctuation = Some(close.end_byte() - 1);
+        }
+    }
+
     /// Embedded language at point, including inline template expressions.
     pub fn embedded_lang_at(&self, text: &Text, pos: usize) -> Option<Lang> {
         let page = self.mhtml_trees_for(text)?;
@@ -277,6 +305,7 @@ impl SyntaxState {
         if self.tick == text.tick() {
             return;
         }
+        self.sgml_punctuation = None;
         let mut unchanged = false;
         if let Some(tree) = &mut self.tree {
             match text.changes_since(self.tick) {

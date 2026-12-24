@@ -1,0 +1,7 @@
+# A damaged declaration is still a string to down-list.
+--- file a.html
+<point><!DOCx html>
+<p>x</p>
+--- mode html-ts-mode
+--- keys
+C-M-d

@@ -1,0 +1,7 @@
+# Counted RET does not align the new line with a parameter above the blank lines.
+--- file a.lua
+function f(a<point>, b)
+end
+--- mode lua-ts-mode
+--- keys
+C-u RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<form>\n  <label>Name</label>\n  <!--  -->",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<form>\n  <label>Name</label>\n"
+  },
+  "minibuffer": null
+}

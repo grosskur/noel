@@ -1,0 +1,6 @@
+# Dabbrev can complete from the character name in the help buffer.
+--- file a.html
+q<point>" name="q">
+--- mode html-ts-mode
+--- keys
+C-u C-x = M-/

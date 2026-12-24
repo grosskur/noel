@@ -1,0 +1,6 @@
+# Remove one opening space and all padding before the closer.
+--- file a.html
+<!--  <point>note   -->
+--- mode html-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,8 @@
+# M-j before the unit leaves an unanchored line at the left margin.
+--- file a.css
+.box {
+    margin: <point>10px auto;
+}
+--- mode css-ts-mode
+--- keys
+M-j

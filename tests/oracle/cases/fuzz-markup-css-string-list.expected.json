@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "p { content: x\"hi ()\"; }\n",
+  "point": 5,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "p { content: x\"hi ()\"; }\n"
+  },
+  "minibuffer": null
+}

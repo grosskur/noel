@@ -1,0 +1,7 @@
+# A bare opener on the line above repeats without a space.
+--- file a.html
+<!--
+word<point> -->
+--- mode html-ts-mode
+--- keys
+M-j

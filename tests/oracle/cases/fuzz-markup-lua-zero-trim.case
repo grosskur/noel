@@ -1,0 +1,7 @@
+# Zero-count RET trims the preceding line without inserting another newline.
+--- file a.lua
+local x = 1<point>
+return x
+--- mode lua-ts-mode
+--- keys
+SPC C-n C-u 0 RET

@@ -1,0 +1,6 @@
+# A stray identifier can leave both quotes in an error node.
+--- file a.css
+p { content: x<point>"hi ()"; }
+--- mode css-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,13 @@
+# Inserting a comment can bring the blank line inside a recovered function.
+--- file a.lua
+function f(x)
+    if x then
+        return 1
+    end
+    return 0
+    endreturn M
+
+<point><eof>
+--- mode lua-ts-mode
+--- keys
+M-;

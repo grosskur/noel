@@ -1,0 +1,7 @@
+# Comment-dwim looks for a starter on this line, even in a multiline comment.
+--- file a.html
+<!--
+<point>note -->
+--- mode html-ts-mode
+--- keys
+M-;

@@ -1,0 +1,8 @@
+# M-j reports the missing previous argument where electric RET would stop silently.
+--- file a.lua
+f(a,
+<point>
+b)
+--- mode lua-ts-mode
+--- keys
+M-j

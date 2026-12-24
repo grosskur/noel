@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": ".pane {\n    color: #ff\nf;\n}\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": ".pane {\n    color: #fff;\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# Editing after a narrowed scan restores the closing bracket.
+--- file a.html
+<div>x</div<point>>
+--- mode html-ts-mode
+--- keys
+C-M-e . M-= . C-M-u

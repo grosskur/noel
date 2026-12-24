@@ -1,0 +1,7 @@
+# Indenting an empty region leaves the containing line in place.
+--- file a.lua
+local x = 1
+  <point>local y = 2
+--- mode lua-ts-mode
+--- keys
+C-SPC C-M-\

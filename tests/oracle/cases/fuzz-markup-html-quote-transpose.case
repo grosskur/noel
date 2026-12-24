@@ -1,0 +1,7 @@
+# Transpose expressions within the damaged attribute value.
+--- file a.html
+<img src="x.p
+<point> </div>g" />
+--- mode html-ts-mode
+--- keys
+C-M-t

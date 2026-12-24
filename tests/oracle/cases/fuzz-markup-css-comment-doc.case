@@ -1,0 +1,6 @@
+# Remove the complete run of stars on a documentation comment opener.
+--- file a.css
+/** <point>example  */
+--- mode css-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,6 @@
+# Removing the equals sign leaves the quoted value paired.
+--- file a.html
+<img src<point>"x.png">
+--- mode html-ts-mode
+--- keys
+C-M-k

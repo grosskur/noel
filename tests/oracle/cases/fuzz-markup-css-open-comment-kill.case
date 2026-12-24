@@ -1,0 +1,7 @@
+# The parser recovered a query within an unfinished comment.
+--- file a.css
+<point>/* x
+@media (x) { .t { color: red; } }
+--- mode css-ts-mode
+--- keys
+C-M-k

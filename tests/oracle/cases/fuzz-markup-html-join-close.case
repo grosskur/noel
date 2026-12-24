@@ -1,0 +1,8 @@
+# Join directly before a tag closer.
+--- file a.html
+<div>
+</div
+<point>>
+--- mode html-ts-mode
+--- keys
+M-^

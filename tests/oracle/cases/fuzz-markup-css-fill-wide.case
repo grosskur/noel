@@ -1,0 +1,7 @@
+# Count the original spaces after an indented comment opener when wrapping.
+--- file a.css
+  /*   alpha beta <point>gamma delta epsilon zeta eta theta */
+--- mode css-ts-mode
+--- set fill-column 24
+--- keys
+M-q

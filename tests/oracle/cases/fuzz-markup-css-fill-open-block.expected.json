@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "a {\n    color: red;\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Invalid search bound (wrong side of point)",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "a {\n    color: red;\n"
+  },
+  "minibuffer": null
+}

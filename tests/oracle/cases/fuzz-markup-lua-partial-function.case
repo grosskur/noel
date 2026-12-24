@@ -1,0 +1,9 @@
+# A blank after the body of a broken function can be outside that body.
+--- file a.lua
+function f(a)
+    return a
+    <point>
+return M
+--- mode lua-ts-mode
+--- keys
+TAB

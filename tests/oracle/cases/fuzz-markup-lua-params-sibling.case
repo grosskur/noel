@@ -1,0 +1,10 @@
+# A parameter on its own line supplies a valid anchor for the next blank line.
+--- file a.lua
+function f(
+  a,
+<point>
+b)
+end
+--- mode lua-ts-mode
+--- keys
+TAB

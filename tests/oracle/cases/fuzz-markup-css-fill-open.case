@@ -1,0 +1,8 @@
+# A comment with no closer uses plain paragraph filling.
+--- file a.css
+/* a<point>lpha
+  beta gamma
+  delta
+--- mode css-ts-mode
+--- keys
+M-q

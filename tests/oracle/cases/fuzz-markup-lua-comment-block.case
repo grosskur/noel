@@ -1,0 +1,9 @@
+# Inside a function the block supplies the continuation indentation.
+--- file a.lua
+function f()
+    local a = 1 -- foo<point> bar
+    return a
+end
+--- mode lua-ts-mode
+--- keys
+M-j

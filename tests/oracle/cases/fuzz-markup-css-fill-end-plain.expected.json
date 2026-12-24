@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "abc\nxyz\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "abc\nxyz\n"
+  },
+  "minibuffer": null
+}

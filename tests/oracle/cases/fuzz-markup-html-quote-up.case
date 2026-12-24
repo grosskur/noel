@@ -1,0 +1,7 @@
+# An unclosed attribute string extends to the next line.
+--- file a.html
+<img src="x.
+<point></div>
+--- mode html-ts-mode
+--- keys
+C-M-u

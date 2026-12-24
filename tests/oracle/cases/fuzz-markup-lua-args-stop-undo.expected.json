@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "f(a,\n    b)\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "f(a,\n    b)\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,9 @@
+# An unfinished trailing comment inside a rule keeps the rule in the selection.
+--- file a.css
+p {
+  color: red; /*<point> x
+   }
+}
+--- mode css-ts-mode
+--- keys
+C-M-h

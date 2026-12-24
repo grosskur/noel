@@ -1,0 +1,8 @@
+# Breaking within a parameter list keeps the old indentation when its anchor is missing.
+--- file a.lua
+function f(a,
+    <point>b)
+end
+--- mode lua-ts-mode
+--- keys
+RET

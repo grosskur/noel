@@ -1,0 +1,8 @@
+# Whitespace before the comment end can include newlines.
+--- file a.html
+<!-- a--<point>
+>
+<p>x</p>
+--- mode html-ts-mode
+--- keys
+C-M-h

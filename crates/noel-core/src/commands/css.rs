@@ -262,9 +262,8 @@ fn try_rgb_to_named_or_hex(ed: &mut Editor, pt: usize) -> Result<bool, CmdError>
 /// the innermost bracket around point, or the next one opened on point's
 /// line, has each declaration put on a line of its own and is indented.
 /// Only a `{ ... }` block has declarations to find, so in a `calc(...)`
-/// or a selector's brackets nothing changes. In a string, and where no
-/// bracket is around or ahead, it returns false and the paragraph is
-/// filled as text.
+/// or a selector's brackets nothing changes. In a string, or with the
+/// next opening bracket on a later line, fill the paragraph as text.
 pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
     let pt = ed.point();
     // The comment that starts on point's line comes first, wherever
@@ -273,7 +272,30 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
     let (starts_here, comment) = {
         let st = ed.structure();
         let t = st.text;
-        let here = st.comment_between(t.bol(pt), t.eol(pt));
+        let here = st.comment_between(t.bol(pt), t.eol(pt)).or_else(|| {
+            // Recovery in a damaged attribute selector can extend
+            // the closing quote into a string on the next line,
+            // swallowing a complete comment after the selector.
+            if st.lang != Some(Lang::Css) || !st.tree?.root_node().has_error() {
+                return None;
+            }
+            let end = t.line_limit(pt);
+            let start = t
+                .chars_from(t.line_beginning(pt))
+                .take_while(|&(p, _)| p < end)
+                .find(|&(p, c)| {
+                    c == '/'
+                        && t.starts_with_at(p, "/*")
+                        && st.open_quote_on_line(p, "\"'").is_none()
+                })?
+                .0;
+            let close = t
+                .chars_from(start + 2)
+                .take_while(|&(p, _)| p < end)
+                .find(|&(p, c)| c == '*' && t.starts_with_at(p, "*/"))?
+                .0;
+            Some(start..close + 2)
+        });
         let around = match st.literal_at(pt) {
             Some((Context::Comment, r)) => Some(r),
             _ => None,
@@ -292,7 +314,7 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
         if starts_here {
             ed.set_point((r.start + 2).min(ed.cur().len()));
         }
-        let res = fill::fill_css_comment(ed);
+        let res = fill::fill_css_comment(ed, r);
         let p = ed.cur().text.marker_pos(saved);
         ed.cur_mut().text.remove_marker(saved);
         ed.set_point(p);
@@ -307,14 +329,32 @@ pub(crate) fn fill_paragraph(ed: &mut Editor) -> Result<bool, CmdError> {
         let t = st.text;
         // Brackets as css-mode's syntax table has them, which is what
         // Emacs asks here, of whatever kind.
-        let ahead = st
-            .down_list(pt, 1)
-            .ok()
+        // down-list also stops at the buffer boundary when no list
+        // follows. Only a stop just past an opener supplies a block.
+        let next = st.down_list(pt, 1).ok().filter(|&inside| {
+            st.lang != Some(Lang::Css)
+                || (inside > pt && matches!(t.char_before(inside), Some('{' | '(' | '[')))
+        });
+        let ahead = next
             .filter(|&inside| inside <= t.eol(pt))
             .map(|inside| t.prev_char_pos(inside));
         let scan = st.character_scan();
         let open = scan.up_list(pt, -1).ok().or(ahead);
-        open.and_then(|o| Some(o..scan.forward_sexp(o, 1).ok()?))
+        let block = open.and_then(|o| Some(o..scan.forward_sexp(o, 1).ok()?));
+        if st.lang == Some(Lang::Css) && block.is_none() {
+            if open.is_some_and(|o| t.char_at(o) == Some('{')) {
+                return Err(CmdError::user("Invalid search bound (wrong side of point)"));
+            }
+            if open.is_some() {
+                return Ok(true);
+            }
+            if next.is_none() {
+                return Err(CmdError::user(
+                    "Wrong type argument: integer-or-marker-p, nil",
+                ));
+            }
+        }
+        block
     };
     let Some(block) = block else {
         return Ok(false);

@@ -29,11 +29,11 @@
 //!
 //! While a block is being typed, with no `end` yet, the grammar gives no
 //! block but an error with the block's tokens in it, where the mode
-//! indents nothing. There the line goes by the keyword or bracket that
-//! is open around it ([`unfinished`]), as noel's lines in broken code go
-//! by their brackets elsewhere. Where the parser closes the block
-//! itself instead, with an `end` the text doesn't have, the line after
-//! it is taken to be in the block ([`closed_by_parser`]).
+//! indents nothing. The standalone formatter and an electric newline
+//! while typing at the end of the buffer go by the keyword or bracket
+//! still open there ([`unfinished`]). Where the parser adds an `end`
+//! itself the line can still belong to the block ([`closed_by_parser`]).
+//! Editing existing code follows the mode's rules on the recovered tree.
 
 use tree_sitter::Node;
 
@@ -46,19 +46,32 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     if in_literal(&site) {
         return Indentation::Column(cx.current());
     }
-    if let Some(col) = unfinished(&site, cx) {
-        return Indentation::Column(col);
-    }
-    // A line with no code of its own, straight after what the parser
-    // closed itself, is in that.
-    let empty = site.node.is_none_or(|n| n.is_extra());
-    match closed_by_parser(cx).filter(|_| empty) {
-        Some(open) => site = site.with_parent(open),
-        None => {
-            if let Some(col) = generic::recover(cx, false) {
-                return Indentation::Column(col);
-            }
+    // Use the recovered tree when editing existing code. The standalone
+    // formatter and RET while writing a new block use open delimiters.
+    if !cx.opts.major_mode || cx.opts.typing_newline {
+        if let Some(col) = unfinished(&site, cx) {
+            return Indentation::Column(col);
         }
+        // A blank or comment after an implicit closing token still
+        // belongs to the block being typed.
+        if site.node.is_none_or(|n| n.is_extra())
+            && let Some(open) = closed_by_parser(cx)
+        {
+            site = site.with_parent(open);
+        } else if let Some(col) = generic::recover(cx, false) {
+            return Indentation::Column(col);
+        }
+    } else if cx.blank
+        && !site.parent.is_error()
+        && site
+            .parent
+            .child(0)
+            .is_some_and(|n| matches!(n.kind(), "(" | "["))
+        && c_common::prev_line_node(cx).and_then(|n| n.parent()) != Some(site.parent)
+    {
+        // Without a sibling starting the preceding line the list rule
+        // asks for the previous sibling of a missing node.
+        return Indentation::Error("Wrong type argument: integer-or-marker-p, nil".into());
     }
     if let Some(i) = end_again(&site, cx) {
         return i;
@@ -272,7 +285,17 @@ fn closed_by_parser<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
     loop {
         let next = next_leaf(cx, last)?;
         if next.is_missing() {
-            return next.parent();
+            let open = next.parent()?;
+            // A syntax error inside the body can also leave the
+            // parser needing an end. Keep the mode's margin there.
+            if cx.opts.major_mode
+                && open
+                    .child_by_field_name("body")
+                    .is_some_and(|body| body.has_error())
+            {
+                return None;
+            }
+            return Some(open);
         }
         // Past a comment between the token and the line.
         let comment = crate::up::chain(cx.root, next).find(|n| n.is_extra())?;

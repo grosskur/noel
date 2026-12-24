@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "function f(a,\n\nb)\nend\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "function f(a,\n\nb)\nend\n"
+  },
+  "minibuffer": null
+}

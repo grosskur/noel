@@ -1,0 +1,9 @@
+# Join directly after the opening angle bracket of a tag.
+--- file a.html
+<form>
+  <
+<point>input name="q">
+</form>
+--- mode html-ts-mode
+--- keys
+M-^

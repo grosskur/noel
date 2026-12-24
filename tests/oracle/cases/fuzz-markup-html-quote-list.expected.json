@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "<div id=\"<p>Hello</p> <img src=\"x\">\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<div id=\"<p>Hello</p> <img src=\"x\">\n"
+  },
+  "minibuffer": null
+}

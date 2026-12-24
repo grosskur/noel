@@ -1,0 +1,11 @@
+# TAB after deleting the inner end follows the recovered syntax.
+--- file a.lua
+function f(x)
+    if x then
+        return x
+ <point>   end
+    return 0
+end
+--- mode lua-ts-mode
+--- keys
+M-d TAB

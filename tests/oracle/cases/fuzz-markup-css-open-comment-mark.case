@@ -1,0 +1,8 @@
+# A declaration inside an unfinished comment includes its leading lines.
+--- file a.css
+/* x<point>
+   }
+}
+--- mode css-ts-mode
+--- keys
+C-M-h

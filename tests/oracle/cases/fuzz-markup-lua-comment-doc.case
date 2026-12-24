@@ -1,0 +1,6 @@
+# The third dash of a documentation comment is part of the text.
+--- file a.lua
+local x = 42 --- doc<point>umentation
+--- mode lua-ts-mode
+--- keys
+M-j

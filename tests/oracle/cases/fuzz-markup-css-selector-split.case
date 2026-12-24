@@ -1,0 +1,8 @@
+# A line broken in an attribute selector has no declaration anchor.
+--- file a.css
+.link[data-st<point>ate="ok"]::before {
+    content: "visible";
+}
+--- mode css-ts-mode
+--- keys
+RET

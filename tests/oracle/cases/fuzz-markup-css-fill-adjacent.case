@@ -1,0 +1,9 @@
+# Use a continuation star after joining two block comments in an active region.
+--- file a.css
+<point>/* alpha beta */
+/* gamma delta epsilon zeta */
+.foo {color: green;}
+--- mode css-ts-mode
+--- set fill-column 24
+--- keys
+C-x h M-q

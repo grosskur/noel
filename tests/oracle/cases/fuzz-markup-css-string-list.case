@@ -1,0 +1,6 @@
+# The parentheses inside a damaged value do not form a separate list.
+--- file a.css
+p { <point>content: x"hi ()"; }
+--- mode css-ts-mode
+--- keys
+C-M-n

@@ -118,9 +118,14 @@ pub(super) fn lang_indentation(ed: &mut Editor) -> Option<Indentation> {
 fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Option<Indentation> {
     let lang = ed.cur().mode.lang()?;
     ed.update_syntax();
-    let opts = indent_options(ed, lang);
+    let mut opts = indent_options(ed, lang);
     let pt = ed.point();
     let b = ed.cur();
+    // Electric RET visits both sides of its newline.
+    opts.typing_newline = ed.this_command == Some("newline")
+        && ed.last_command == Some("self-insert-command")
+        && pt + 1 >= b.text.len()
+        && b.text.char_before(b.text.len()) == Some('\n');
     let st = b.syntax.as_ref()?;
     let line = b.text.line_of(pt);
     // A worker may still be parsing the deletion before this insertion.
@@ -609,7 +614,9 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     | Lang::C
                     | Lang::Cpp
                     | Lang::CSharp
+                    | Lang::Css
                     | Lang::Diff
+                    | Lang::Lua
                     | Lang::Make
                     | Lang::Elixir
                     | Lang::Php

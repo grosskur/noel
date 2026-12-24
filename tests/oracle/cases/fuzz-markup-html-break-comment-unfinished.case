@@ -1,0 +1,7 @@
+# A break in an unclosed comment closes the first part and starts another.
+--- file a.html
+<!-- first
+more <point>text
+--- mode html-ts-mode
+--- keys
+M-j

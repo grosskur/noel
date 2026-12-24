@@ -1,0 +1,6 @@
+# A closing angle inside an open comment stops the scan.
+--- file a.html
+<!-- <point>>
+--- mode html-ts-mode
+--- keys
+C-M-k

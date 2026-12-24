@@ -1,0 +1,7 @@
+# A second angle inside a declaration is still an opener.
+--- file a.html
+<!DOCTYPE html<point><!-- note -->
+<p>x</p>
+--- mode html-ts-mode
+--- keys
+C-M-f

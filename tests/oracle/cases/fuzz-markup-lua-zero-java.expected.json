@@ -1,0 +1,19 @@
+{
+  "buffer": "Demo.java",
+  "text": "class Demo {\n    void f() {\n\treturn;\n    }\n}\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "Demo.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "Demo.java": "class Demo {\n   void f() {\nreturn;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

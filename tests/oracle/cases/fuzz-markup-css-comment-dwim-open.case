@@ -1,0 +1,9 @@
+# An unclosed comment can span lines with no continuation stars.
+--- file a.css
+one
+/* foo
+bar
+<point>}
+--- mode css-ts-mode
+--- keys
+M-;

@@ -1,0 +1,7 @@
+# An opening brace without an end cannot bound a declaration scan.
+--- file a.css
+a {
+    <point>color: red;
+--- mode css-ts-mode
+--- keys
+M-x fill-paragraph RET

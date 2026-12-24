@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "/* alpha beta */ /*\n * gamma delta epsilon\n * zeta */ .foo {color:\n * green;}\n",
+  "point": 1,
+  "mark": 79,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/* alpha beta */\n/* gamma delta epsilon zeta */\n.foo {color: green;}\n"
+  },
+  "minibuffer": null
+}

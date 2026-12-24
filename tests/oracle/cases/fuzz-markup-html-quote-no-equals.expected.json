@@ -1,0 +1,21 @@
+{
+  "buffer": "a.html",
+  "text": "<img src>\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\"x.png\""
+  ],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "<img src\"x.png\">\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A later component of a shorthand value with a unit stays where it was split.
+--- file a.css
+.item {
+    padding: 0.5em <point>1em;
+}
+--- mode css-ts-mode
+--- keys
+RET

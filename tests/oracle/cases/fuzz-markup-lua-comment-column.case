@@ -1,0 +1,6 @@
+# A distant trailing comment continues at comment-column.
+--- file a.lua
+local a = 1                           -- doc<point>s
+--- mode lua-ts-mode
+--- keys
+M-j

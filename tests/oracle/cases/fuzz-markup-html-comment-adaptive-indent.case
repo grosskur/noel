@@ -1,0 +1,9 @@
+# In HTML only leading blanks contribute to adaptive indentation.
+--- file a.html
+<!--
+  * item
+        <point>continued
+-->
+--- mode html-ts-mode
+--- keys
+TAB

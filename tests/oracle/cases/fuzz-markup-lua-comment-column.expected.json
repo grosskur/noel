@@ -1,0 +1,19 @@
+{
+  "buffer": "a.lua",
+  "text": "local a = 1                           -- doc\n\t\t\t\t-- s\n",
+  "point": 53,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.lua",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.lua": "local a = 1                           -- docs\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,11 @@
+# A damaged media header leaves a valid nested rule at its own level.
+--- file a.css
+<point>@media (min-width: 600px) {
+(
+    .item {
+        color: red;
+    }
+}
+--- mode css-ts-mode
+--- keys
+C-x h C-M-\

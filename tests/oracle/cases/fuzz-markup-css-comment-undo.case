@@ -1,0 +1,6 @@
+# Undo restores point just after the removed opening padding.
+--- file a.css
+<point>/* hello */
+--- mode css-ts-mode
+--- keys
+C-x C-; C-/

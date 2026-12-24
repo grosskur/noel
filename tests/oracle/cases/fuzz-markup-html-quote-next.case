@@ -1,0 +1,6 @@
+# The closing quote pairs with the next opener when scanning from here.
+--- file a.html
+<img "ok<point>" s="x">
+--- mode html-ts-mode
+--- keys
+C-M-f

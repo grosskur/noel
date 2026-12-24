@@ -1,0 +1,8 @@
+# A bracket on the next line still selects plain text filling.
+--- file a.css
+<point>abc
+xyz
+.a { color: red; }
+--- mode css-ts-mode
+--- keys
+M-x fill-paragraph RET

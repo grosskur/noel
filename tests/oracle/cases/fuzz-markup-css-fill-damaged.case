@@ -1,0 +1,10 @@
+# A damaged selector does not absorb a complete empty comment into a string.
+--- file a.css
+.label[data-
+tate="ok"]::before {		/*<point>*/
+    content: "Café (open)";
+    display: inline-block;
+}
+--- mode css-ts-mode
+--- keys
+M-q

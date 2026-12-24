@@ -2813,7 +2813,7 @@ impl<'a> Structure<'a> {
                 // unpaired < to the character scanner. It does not
                 // enclose subsequent siblings of the broken tag.
                 if inc < 0
-                    && matches!(self.lang, Some(Lang::Html | Lang::Mhtml))
+                    && self.lang == Some(Lang::Mhtml)
                     && self.text.byte_at(d) == Some(b'<')
                     && parent.is_some_and(|q| q.start_byte() < d && q.has_error())
                     && let Some(tree) = self.tree

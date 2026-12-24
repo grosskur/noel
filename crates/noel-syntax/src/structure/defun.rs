@@ -352,6 +352,48 @@ impl Structure<'_> {
         {
             return self.text.next_char_pos(self.text.eol(at));
         }
+        // Recover a leading comment even if the CSS or HTML grammar
+        // resumed parsing on a line still inside it. A trailing comment
+        // after code doesn't make the line part of the next defun.
+        let leading = |at| {
+            let bol = self.text.bol(at);
+            self.text
+                .chars_from(bol)
+                .take_while(|&(q, _)| q < at)
+                .all(|(_, c)| matches!(c, ' ' | '\t'))
+                .then_some(bol)
+        };
+        if self.lang == Some(Lang::Css)
+            && let Some(at) = self.unfinished_block_comment(line)
+            && let Some(head) = leading(at)
+        {
+            return head;
+        }
+        if self.lang == Some(Lang::Html)
+            && self.tree.is_some_and(|tree| tree.root_node().has_error())
+        {
+            for (p, c) in self.text.chars_before(line) {
+                if c == '>'
+                    && self.sgml_comment_close(p)
+                    && (self.text.next_char_pos(self.text.eol(p)) != line
+                        || self
+                            .text
+                            .chars_from(p + 1)
+                            .take_while(|&(q, _)| q < line)
+                            .any(|(_, c)| !c.is_whitespace()))
+                {
+                    break;
+                }
+                if c == '<' && self.text.starts_with_at(p, "<!--") {
+                    if self.comment_at(p).is_none()
+                        && let Some(head) = leading(p)
+                    {
+                        return head;
+                    }
+                    break;
+                }
+            }
+        }
         let mut head = start(line);
         while head > 0 {
             let prev = self.text.bol(head - 1);

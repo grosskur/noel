@@ -1,0 +1,8 @@
+# A percentage uses the same leaf rule as a physical unit.
+--- file a.css
+.box {
+    width: <point>50%;
+}
+--- mode css-ts-mode
+--- keys
+RET

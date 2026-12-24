@@ -1,0 +1,7 @@
+# Removing a block split over two lines leaves one empty line.
+--- file a.css
+<point>/*
+ */
+--- mode css-ts-mode
+--- keys
+C-x C-;

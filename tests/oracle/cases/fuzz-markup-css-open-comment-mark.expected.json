@@ -1,0 +1,19 @@
+{
+  "buffer": "a.css",
+  "text": "/* x\n   }\n}\n",
+  "point": 1,
+  "mark": 6,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "a.css",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.css": "/* x\n   }\n}\n"
+  },
+  "minibuffer": null
+}

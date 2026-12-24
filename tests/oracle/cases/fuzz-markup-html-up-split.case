@@ -1,0 +1,7 @@
+# Escape a tag whose ending was split by a newline.
+--- file a.html
+<a>next<
+/a<point>>.
+--- mode html-ts-mode
+--- keys
+C-M-u

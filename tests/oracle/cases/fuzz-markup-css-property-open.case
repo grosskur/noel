@@ -1,0 +1,8 @@
+# A stray parenthesis before the colon still belongs to the declaration.
+--- file a.css
+.card {
+    co<point>(: red;
+}
+--- mode css-ts-mode
+--- keys
+RET

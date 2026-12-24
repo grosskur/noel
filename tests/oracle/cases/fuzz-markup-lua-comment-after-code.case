@@ -1,0 +1,6 @@
+# Continue the trailing comment at its column in a top-level statement.
+--- file a.lua
+local a = 1 -- hé<point>llo
+--- mode lua-ts-mode
+--- keys
+M-j

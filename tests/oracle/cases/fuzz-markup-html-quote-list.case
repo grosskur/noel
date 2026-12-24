@@ -1,0 +1,6 @@
+# List motion sees tags inside an unterminated value.
+--- file a.html
+<div id="<point><p>Hello</p> <img src="x">
+--- mode html-ts-mode
+--- keys
+C-M-n

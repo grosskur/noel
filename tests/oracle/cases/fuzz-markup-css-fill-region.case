@@ -1,0 +1,7 @@
+# Wrap a one-line region under its comment text.
+--- file a.css
+<point>  /* one two three four five six seven eight nine ten  */
+--- mode css-ts-mode
+--- set fill-column 24
+--- keys
+C-x h M-q

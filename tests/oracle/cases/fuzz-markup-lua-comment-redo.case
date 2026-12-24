@@ -1,0 +1,6 @@
+# Redo restores the continuation under the original comment.
+--- file a.lua
+local a = 1 -- one<point>   two
+--- mode lua-ts-mode
+--- keys
+M-j C-/ C-?

@@ -1,0 +1,9 @@
+# At the end of a broken declaration preserve existing indentation for a new comment.
+--- file a.css
+@media (min-width: 600px) {
+    .item {
+        color: red;
+   <point><eof>
+--- mode css-ts-mode
+--- keys
+M-;

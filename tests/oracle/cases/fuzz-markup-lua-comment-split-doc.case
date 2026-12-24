@@ -1,0 +1,9 @@
+# The indentation of a new comment is computed before it rejoins the split text.
+--- file a.lua
+function f()
+    local a = 1 --<point>- doc
+    return a
+end
+--- mode lua-ts-mode
+--- keys
+M-j

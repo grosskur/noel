@@ -1,0 +1,20 @@
+{
+  "buffer": "a.html",
+  "text": "quotation\" name=\"q\">\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Expansion found in ‘*Help*’",
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*",
+    "*Help*"
+  ],
+  "files": {
+    "a.html": "q\" name=\"q\">\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# Reindenting the enclosing block leaves a wrapped unit without a line-start leaf.
+--- file a.css
+<point>.box {
+width:
+  3.5rem;
+color: red;
+}
+--- mode css-ts-mode
+--- keys
+C-x h C-M-\

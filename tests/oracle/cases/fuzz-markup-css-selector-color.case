@@ -1,0 +1,8 @@
+# Splitting a hex color leaves the unparsed fragment where the line broke.
+--- file a.css
+.pane {
+    color: #ff<point>f;
+}
+--- mode css-ts-mode
+--- keys
+RET

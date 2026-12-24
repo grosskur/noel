@@ -1,0 +1,6 @@
+# Redo returns to the inserted closing delimiter of the second comment.
+--- file a.html
+<!-- one --> <!-- two <point>-->
+--- mode html-ts-mode
+--- keys
+M-j C-/ C-f C-/

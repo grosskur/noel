@@ -1,0 +1,7 @@
+# The second quoted value is still a complete expression.
+--- file a.html
+<div id="a"<point>"b">
+</div>
+--- mode html-ts-mode
+--- keys
+C-M-SPC

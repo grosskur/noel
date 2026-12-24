@@ -1,0 +1,19 @@
+{
+  "buffer": "a.html",
+  "text": "Compare a > b.\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.html": "Compare a\n> b.\n"
+  },
+  "minibuffer": null
+}

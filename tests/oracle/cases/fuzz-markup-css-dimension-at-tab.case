@@ -1,0 +1,9 @@
+# An explicit tab within indentation before a fractional dimension stays put.
+--- file a.css
+.box {
+    width:
+  <point>0.25em;
+}
+--- mode css-ts-mode
+--- keys
+TAB

@@ -1,0 +1,6 @@
+# Undo a comment break without losing the intervening spaces.
+--- file a.lua
+local a = 1 -- one<point>   two
+--- mode lua-ts-mode
+--- keys
+M-j C-/

@@ -1,0 +1,7 @@
+# An unterminated comment still precedes the element.
+--- file a.html
+<!-- text
+<em><point>x</em>
+--- mode html-ts-mode
+--- keys
+C-M-h

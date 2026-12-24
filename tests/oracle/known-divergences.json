@@ -15,16 +15,6 @@
       "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{\nname\n}\")\n  end\nend\n"
     }
   },
-  "fuzz-session-2026122316": {
-    "point": {
-      "emacs": 122,
-      "noel": 126
-    },
-    "text": {
-      "emacs": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n\nendx\nreturn M\n",
-      "noel": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n    \nendx\nreturn M\n"
-    }
-  },
   "fuzz-session-2026122572": {
     "point": {
       "emacs": 32,
@@ -105,36 +95,6 @@
       "noel": "# greeting\nclass Hello\n  \nend\n"
     }
   },
-  "fuzz-session-2026125047": {
-    "point": {
-      "emacs": 107,
-      "noel": 111
-    },
-    "text": {
-      "emacs": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n600px)\n\t",
-      "noel": "/* css comment */\n@media {\n    .card {\n        color: red;\n        margin: 10px auto;\n    }\n} (min-width:\n    600px)\n\t"
-    }
-  },
-  "indent-css-media": {
-    "point": {
-      "emacs": 57,
-      "noel": 61
-    },
-    "text": {
-      "emacs": "/* css comment */\n@media (min-width: card) {\n    .600px\n{\n        color: red;\n        margin: 10px auto;\n    }\n}\n",
-      "noel": "/* css comment */\n@media (min-width: card) {\n    .600px\n    {\n        color: red;\n        margin: 10px auto;\n    }\n}\n"
-    }
-  },
-  "indent-css-ret-in-query": {
-    "point": {
-      "emacs": 14,
-      "noel": 18
-    },
-    "text": {
-      "emacs": "@media (min-\nwidth: 600px) {\n    .card {\n        color: red;\n    }\n}\n",
-      "noel": "@media (min-\n    width: 600px) {\n    .card {\n        color: red;\n    }\n}\n"
-    }
-  },
   "indent-css-ret-unclosed-block": {
     "point": {
       "emacs": 67,
@@ -153,16 +113,6 @@
     "text": {
       "emacs": "@media (min-width: 600px) {\n.card {\ncolor: red;\n}\n.b {\n}\n}\n",
       "noel": "@media (min-width: 600px) {\n    .card {\n\tcolor: red;\n    }\n    .b {\n    }\n}\n"
-    }
-  },
-  "indent-css-value-unit": {
-    "modified": {
-      "emacs": false,
-      "noel": true
-    },
-    "text": {
-      "emacs": ".card {\n    color: red;\n    margin:\n 10px auto;\n}\n",
-      "noel": ".card {\n    color: red;\n    margin:\n\t10px auto;\n}\n"
     }
   },
   "indent-elixir-string": {
@@ -299,16 +249,6 @@
       "noel": "  foo();\nbar();\n"
     }
   },
-  "indent-lua-transpose": {
-    "point": {
-      "emacs": 121,
-      "noel": 125
-    },
-    "text": {
-      "emacs": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n\nend\nreturn M\n",
-      "noel": "-- lua comment\nlocal M = {}\nfunction M.addif a > 0 then\n        return a + b\n    end\n    return b\n\t(a, b)\n    \nend\nreturn M\n"
-    }
-  },
   "indent-py-region-dedent": {
     "mark": {
       "emacs": 76,
@@ -389,22 +329,6 @@
     "message": {
       "emacs": "Word I-search: ",
       "noel": "I-search: "
-    }
-  },
-  "misc-css-fill-comment-after-code": {
-    "modified": {
-      "emacs": false,
-      "noel": true
-    },
-    "text": {
-      "emacs": "a { b: c; } /* aaaa bbbb cccc dddd eeee ffff gg */\n",
-      "noel": "a { b: c; } /* aaaa bbbb cccc dddd eeee\n               ffff gg */\n"
-    }
-  },
-  "misc-css-fill-comment-indented-long": {
-    "text": {
-      "emacs": "a {\n    /* This is a long CSS block comment that\n   should be wrapped. */\n}\n",
-      "noel": "a {\n    /* This is a long CSS block comment\n       that should be wrapped. */\n}\n"
     }
   },
   "misc-fill-go-code": {

@@ -1,0 +1,9 @@
+# Continue the opener from the preceding line, keeping its column and padding.
+--- file a.html
+<p>
+  <!-- first
+<point>second -->
+</p>
+--- mode html-ts-mode
+--- keys
+M-j

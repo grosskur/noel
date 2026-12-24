@@ -1,0 +1,9 @@
+# Uncommenting one line of a block removes continuation stars and the closer too.
+--- file a.css
+<point>/*
+ * one
+ * two
+ */
+--- mode css-ts-mode
+--- keys
+C-x C-;
