@@ -15,8 +15,9 @@ types the case's keys, decodes the output and checks each screen against the
 text, cursor and recorded display attributes, including mode lines, prompts,
 selection and search highlights. It uses the terminal oracle's existing
 normalization for varying fields. The [Noel workflow](../.github/workflows/noel.yml)
-runs the same commands on Linux on pushes and pull requests. Neither run
-requires Emacs or writes recordings.
+runs the same commands on Linux on pushes and pull requests, alongside
+workspace formatting, lint, layering and test checks on Linux and macOS.
+Neither run requires Emacs or writes recordings.
 
 `just release-pty-live` adds `just oracle-startup`, then checks the same
 portable cases with the pinned Emacs in a PTY. It verifies the Emacs revision

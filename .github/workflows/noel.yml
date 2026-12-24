@@ -4,10 +4,52 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
+  check:
+    name: Check (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Run Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Check noel-core layering
+        run: |
+          deps=$(cargo tree --locked -p noel-core -e normal --prefix none)
+          if grep -q '^termina ' <<<"$deps"; then
+            echo "error: noel-core must not depend on termina" >&2
+            exit 1
+          fi
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
+  macos:
+    name: Check (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
   release-pty:
     name: Release terminal compatibility
     runs-on: ubuntu-24.04
