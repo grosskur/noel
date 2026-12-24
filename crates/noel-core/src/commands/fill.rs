@@ -635,8 +635,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             };
             end.ends_with(|c| super::motion::sentence_punctuation(c, html_tags))
         });
+    // Text mode deletes breaks beside Han or kana before replacing
+    // other breaks with spaces. The deletion saves the original point.
+    let delete_break = text_mode
+        && ws
+            .windows(2)
+            .any(|w| w[0].join_next && w[0].source.0 != w[1].source.0);
     if undo_at_break
         && !sentence_join
+        && !delete_break
         && let Some(at) = first_break
     {
         ed.cur_mut().text.set_point_before_command(Some(at));
@@ -732,6 +739,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         // the tail, and finally wraps lines. We preserve markers with
         // smaller, left-to-right changes. Remember where the last edit
         // of each pass would have left point on redo.
+        let mut deleted_break = None;
         let mut join = None;
         let mut spaces = None;
         let normalize_tabs = matches!(
@@ -779,7 +787,11 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 ed.delete_region(end..end + old_gap.len())?;
             } else if old_gap != new_gap {
                 if old_gap.contains('\n') {
-                    join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
+                    if text_mode && new_gap.is_empty() {
+                        deleted_break = Some(nw.start);
+                    } else {
+                        join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
+                    }
                     // A retained blank before the break leaves two
                     // spaces once the newline is replaced. The last
                     // edit on redo is then the space normalization.
@@ -880,7 +892,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     }
                     ed.replace_in_place(s + extra..end + extra, &new_gap[gp + extra..])?;
                 } else if s < end || gp < new_gap.len() {
-                    if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
+                    if text_mode && new_gap.is_empty() && old_gap == "\n" {
+                        // Delete backward from the following line.
+                        ed.set_point(end);
+                    } else if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
                         || ed.this_command == Some("c-fill-paragraph")
                         || (keep_space && !padded && !joins_comment))
                         && gp == new_gap.len()
@@ -948,7 +963,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 .or_else(|| (old_tail != new_tail).then_some(last_new))
                 .or(spaces)
                 .or(normalized_tab)
-                .or(join);
+                .or(join)
+                .or(deleted_break);
             if let Some(pos) = redo {
                 let point = ed.point();
                 ed.cur_mut().text.record_unchanged(point, start + pos);
@@ -1594,7 +1610,8 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         return Ok(());
     }
     let mut end = forward_paragraph_in(t, pt, 1, style);
-    let mut start = forward_paragraph_in(t, end, -1, style);
+    let paragraph_start = forward_paragraph_in(t, end, -1, style);
+    let mut start = paragraph_start;
     // Strip leading and trailing paragraph-separator lines (e.g. `</div>`,
     // `</html>`, blank lines) so `M-q` on a separator at EOF does nothing
     // and never merges a closing tag into the preceding paragraph.
@@ -1630,9 +1647,11 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     if start >= end {
         return Ok(());
     }
-    // A tag that starts the paragraph and is followed immediately
-    // by a space and a comment leaves no prose for HEEx to refill.
+    // A tag at the paragraph boundary followed by a space and a
+    // comment leaves no prose for HEEx to refill. After an empty
+    // line the boundary is on that line, before the tag.
     if ed.cur().mode.lang() == Some(Lang::Heex)
+        && start == paragraph_start
         && let Some(after) = super::motion::sgml_tag_end(t, skip_blanks(t, start))
         && after < pt
         && matches!(t.char_at(after), Some(' ' | '\t'))

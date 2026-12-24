@@ -1,5 +1,22 @@
 # Terminal Emacs compatibility after the review
 
+## Filling across line breaks
+
+All 500 mixed sessions starting at seed `2029810000` now match the
+pinned Emacs. Two differences also reproduced on `869a5fd`.
+
+- When filling text joins lines beside Han or kana without a space,
+  undo restores the original point. Two recordings check
+  [the selection after redo](../tests/oracle/cases/undo-fill-cjk-region.case)
+  and [a paragraph with both kinds of joins](../tests/oracle/cases/undo-fill-cjk-mixed.case).
+- In HEEx, `M-q` removes the padding in an empty comment after a tag
+  when [an empty line precedes the tag](../tests/oracle/cases/fill-heex-empty-line.case).
+
+Separate text-mode probes found a remaining spacing difference after
+punctuation. With point at the start, `M-q` on `abc.\n漢` produces
+`abc.漢` in Noel and `abc. 漢` in Emacs. On `abc\n漢字。\nABC`, Noel
+adds a space before `ABC` and Emacs joins the lines without one.
+
 ## Undoing an unchanged fill
 
 Undo and redo now clear the selection after a fill that leaves the

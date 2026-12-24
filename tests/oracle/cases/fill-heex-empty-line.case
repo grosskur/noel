@@ -1,0 +1,9 @@
+# After an empty line, filling an inline comment closes up its padding.
+--- file a.heex
+<section>
+  <p>Hello</p>
+
+</section><point>
+--- mode heex-ts-mode
+--- keys
+M-; M-q

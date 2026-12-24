@@ -1,0 +1,6 @@
+# Redo after two fills leaves the restored break outside the region.
+--- file t.txt
+漢<point>x
+next
+--- keys
+C-k M-h M-q M-q C-/ C-? C-w

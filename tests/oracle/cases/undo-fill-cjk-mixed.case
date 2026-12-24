@@ -1,0 +1,7 @@
+# A join without a space precedes the substitution at the first break.
+--- file t.txt
+<point>one
+two
+漢
+--- keys
+M-q C-/ C-?
