@@ -1,0 +1,6 @@
+# Seed 2029790333. Undoing a fill still deactivates an empty region.
+--- file t.txt
+<point>The quick brown fox jumps over the lazy dog.  It was (very) quick; the
+dog was not.  Is that so?  Yes.
+--- keys
+M-q C-SPC C-/

@@ -341,6 +341,10 @@ enum UndoEntry {
   next boundary. Applying an entry is a normal `replace`, so it is recorded
   in the list itself, which is what makes "undo the undo" (redo) work after
   any other command breaks the chain. `C-g` breaks the chain too.
+  Undoing or redoing a fill that put every line break back in place
+  deactivates the mark even though the text tick stays the same.
+  Restoring only a saved position during selective undo leaves the
+  mark active.
 - **`undo-only`** follows the equivalence links past a run of undos to
   find an earlier edit, even after motion breaks the chain. It does this
   once before applying a count, or before building a selective undo list.

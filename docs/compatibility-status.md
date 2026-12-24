@@ -1,10 +1,21 @@
 # Terminal Emacs compatibility after the review
 
+## Undoing an unchanged fill
+
+Undo and redo now clear the selection after a fill that leaves the
+same line breaks in place. Selective undo can also restore just the
+saved position, which leaves the selection active. The
+[undo](../tests/oracle/cases/undo-unchanged-fill-undo.case) and
+[redo](../tests/oracle/cases/undo-unchanged-fill-redo.case) recordings
+cover both an empty region and a selected paragraph. All 500 cases
+in the mixed run starting at seed `2029790000` matched the pinned
+Emacs after the fix.
+
 ## Longer editing sessions
 
 Twelve batch recordings, twelve terminal recordings and six traced
 Rust sessions exercise edits across files, windows and editor restarts.
-The [coverage report](command-coverage.md) now includes 5,365 cases and
+The [coverage report](command-coverage.md) at that point included 5,365 cases and
 421 checked outcomes. All 2,500 generated handoffs matched the pinned
 Emacs. The [testing guide](testing-coverage.md#longer-editing-sessions)
 gives the command and seed for repeating the comparison.

@@ -30,8 +30,8 @@ pub enum UndoEntry {
     },
     /// Point before the group's first change.
     PointBefore(usize),
-    /// A change that put the same text back. Only where undo and redo
-    /// leave point is observable.
+    /// A change that put the same text back. Undo and redo restore
+    /// point and count as edits even though the text tick stays put.
     Unchanged { point: usize, inverse: usize },
     /// The text was unmodified before this change. Undoing it clears the
     /// modified flag if no save happened since.
@@ -152,6 +152,9 @@ impl std::error::Error for UndoError {}
 /// The result of an `undo` or `undo-redo` command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UndoOutcome {
+    /// True for an edit, including a change that restored identical text.
+    /// A selective undo may instead restore only a saved position.
+    pub edited: bool,
     /// True if this undo undid an undo, so Emacs says "Redo".
     pub redo: bool,
     /// True if this undo ran in region mode, so Emacs says
@@ -913,7 +916,11 @@ impl Text {
                 Pending::At(p) => self.undo.equiv.contains_key(&p),
                 Pending::Exhausted | Pending::Selective(_) | Pending::SelectiveExhausted => false,
             };
+        // Only edits record an inverse. Check before stripping records
+        // or truncating history, including when undoing identical text.
+        let before = self.undo.len();
         self.undo_more(n).map_err(|e| fail(e, true))?;
+        let edited = self.undo.len() > before;
 
         // Don't give the undo's own changes a point record: undoing them
         // should move point to where the change is.
@@ -936,6 +943,7 @@ impl Text {
             self.undo.equiv.insert(key, value);
         }
         Ok(UndoOutcome {
+            edited,
             redo,
             in_region: self.undo.in_region,
         })
@@ -983,7 +991,9 @@ impl Text {
         // continues to determine what a subsequent undo will see.
         let in_region = self.undo.in_region || eq == Equiv::InRegion;
         let ul = self.undo.len_without_head_boundaries(self.undo.len());
+        let before = self.undo.len();
         let new_ul = self.primitive_undo(n.max(1), UndoSource::History(ul))?;
+        let edited = self.undo.len() > before;
         let (new_pending, next_in_region) = match self.undo.last_change_was_undo(new_ul) {
             Some(Equiv::At(p)) => (Pending::At(p), false),
             Some(Equiv::Exhausted | Equiv::Empty) => (Pending::Exhausted, false),
@@ -994,6 +1004,7 @@ impl Text {
         self.undo.pending = new_pending;
         self.undo.in_region = next_in_region;
         Ok(UndoOutcome {
+            edited,
             redo: true,
             in_region,
         })
@@ -1029,6 +1040,7 @@ mod tests {
             assert_eq!(
                 t.undo(false, 1, None),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: false,
                     in_region: false,
                 })
@@ -1052,6 +1064,7 @@ mod tests {
             assert_eq!(
                 t.undo(false, 1, None),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: true,
                     in_region: false,
                 })
@@ -1084,6 +1097,7 @@ mod tests {
             assert_eq!(
                 t.undo_redo(1),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: true,
                     in_region: false,
                 })
@@ -1211,6 +1225,7 @@ mod tests {
             assert_eq!(
                 t.undo(false, 1, Some(8..13)),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: false,
                     in_region: true,
                 })
@@ -1310,7 +1325,7 @@ mod tests {
         // Region "abf" (3..6): step 1 restores shifted PointBefore(4); step 2
         // restores "cde" and marker m (now at 5).
         command(&mut t, |t| {
-            t.undo(false, 1, Some(3..6)).unwrap();
+            assert!(!t.undo(false, 1, Some(3..6)).unwrap().edited);
         });
         assert_eq!(t.point(), 4);
         command(&mut t, |t| {
@@ -1324,6 +1339,7 @@ mod tests {
             assert_eq!(
                 t.undo_redo(1),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: true,
                     in_region: true,
                 })
@@ -1364,6 +1380,7 @@ mod tests {
             assert_eq!(
                 t.undo(false, 1, Some(0..0)),
                 Ok(UndoOutcome {
+                    edited: true,
                     redo: false,
                     in_region: true,
                 })

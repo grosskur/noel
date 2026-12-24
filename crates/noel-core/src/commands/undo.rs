@@ -77,6 +77,7 @@ fn undo_impl(ed: &mut Editor, arg: PrefixArg, only: bool) -> CmdResult {
     };
     match result {
         Ok(outcome) => {
+            ed.deactivate_mark |= outcome.edited;
             ed.this_command = Some("undo");
             if !ed.in_minibuffer() {
                 let msg = match (outcome.redo, outcome.in_region) {
@@ -109,6 +110,7 @@ pub fn undo_redo(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let was_modified = ed.cur().is_modified();
     match ed.cur_mut().text.undo_redo(n) {
         Ok(outcome) => {
+            ed.deactivate_mark |= outcome.edited;
             ed.message(if outcome.in_region {
                 "Redo in region"
             } else {

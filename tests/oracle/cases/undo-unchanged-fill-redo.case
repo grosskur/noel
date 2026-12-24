@@ -1,0 +1,6 @@
+# Redoing a fill with identical text deactivates a selected region.
+--- file t.txt
+<point>The quick brown fox jumps over the lazy dog.  It was (very) quick; the
+dog was not.  Is that so?  Yes.
+--- keys
+M-q C-/ C-x h M-x undo-redo RET
