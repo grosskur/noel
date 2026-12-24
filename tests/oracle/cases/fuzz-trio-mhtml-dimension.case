@@ -1,0 +1,10 @@
+# A split CSS dimension starts before its first syntax token.
+--- file app.html
+<style>
+  a {
+    padding:<point> 2px;
+  }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+RET

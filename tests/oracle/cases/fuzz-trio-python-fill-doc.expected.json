@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f():\n    \"\"\"Use a label.\n\n    \"\"\"\n    return 1\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f():\n    \"\"\"Use a label.\n    \"\"\"\n    return 1\n"
+  },
+  "minibuffer": null
+}

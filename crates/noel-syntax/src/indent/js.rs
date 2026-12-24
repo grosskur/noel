@@ -270,6 +270,20 @@ fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
     Some(Indentation::Column(column))
 }
 
+fn member_column(cx: &Cx, site: &Site) -> usize {
+    // A chain starting a line anchors one level of *characters*
+    // after its start. On a short line the anchor can land on
+    // the next line (or in its indentation). After other code
+    // it is the start of the chain itself.
+    let start = site.parent.start_byte();
+    if cx.standalone(site.parent) {
+        let index = cx.text.char_index(start).saturating_add(cx.opts.offset);
+        cx.column(cx.text.pos_of_char_index(index))
+    } else {
+        cx.column(start)
+    }
+}
+
 /// Additional anchors in js-ts-mode for breaks a formatter seldom
 /// leaves, including in the middle of a token or a broken declaration.
 fn js_editing(cx: &Cx, site: &Site) -> Option<Indentation> {
@@ -302,17 +316,7 @@ fn js_editing(cx: &Cx, site: &Site) -> Option<Indentation> {
         (Some("}"), "template_substitution") => base,
         (_, "template_substitution") => base + cx.opts.offset,
         (Some("property_identifier" | "private_property_identifier"), "member_expression") => {
-            // A chain starting a line anchors one level of *characters*
-            // after its start. On a short line the anchor can land on
-            // the next line (or in its indentation). After other code
-            // it is the start of the chain itself.
-            let start = site.parent.start_byte();
-            if cx.standalone(site.parent) {
-                let index = cx.text.char_index(start).saturating_add(cx.opts.offset);
-                cx.column(cx.text.pos_of_char_index(index))
-            } else {
-                cx.column(start)
-            }
+            member_column(cx, site)
         }
         // A binary expression continues one level in, including
         // in an inline condition or after a split compound operator.
@@ -549,13 +553,39 @@ fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
 /// [`indent`] for a line of a `<script>` in `mhtml-ts-mode`, whose top
 /// level is at `top_col`, in from the tag. Everything else goes by the
 /// lines around it, wherever they are.
-pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
+pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize, interactive: bool) -> Indentation {
     if rules::keep(cx, &TABLE).is_none()
         && Site::new(cx, TABLE.transparent).parent.kind() == "program"
     {
         return Indentation::Column(top_col);
     }
-    indent_script(cx, false)
+    if interactive {
+        let site = Site::new(cx, TABLE.transparent);
+        // A declaration continued on another line aligns at its name.
+        // A chain in its initializer uses the same anchor.
+        let mut ancestors = std::iter::successors(Some(site.parent), |n| n.parent());
+        match site.parent.kind() {
+            "variable_declarator" => {
+                return Indentation::Column(cx.column(site.parent.start_byte()));
+            }
+            "member_expression" => {
+                let col = ancestors
+                    .clone()
+                    .find(|n| n.kind() == "variable_declarator")
+                    .map_or_else(|| member_column(cx, &site), |n| cx.column(n.start_byte()));
+                return Indentation::Column(col);
+            }
+            // A block starting beside the opening tag has no standalone
+            // enclosing statement to indent from.
+            "statement_block"
+                if !cx.standalone(cx.root) && !ancestors.any(|n| cx.standalone(n)) =>
+            {
+                return Indentation::Keep;
+            }
+            _ => {}
+        }
+    }
+    indent_script(cx, interactive)
 }
 
 /// The column `delta` in from the line containing `pos`. If that line

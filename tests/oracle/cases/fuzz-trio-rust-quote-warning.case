@@ -1,0 +1,6 @@
+# A closing parenthesis typed after an unpaired quote in a prefix searches for a previous group.
+--- file a.rs
+fn f() { let x = [1]; println!("<point>"); }
+--- mode rust-ts-mode
+--- keys
+)

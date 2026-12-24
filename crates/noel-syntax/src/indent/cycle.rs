@@ -33,12 +33,37 @@ const DEDENTERS: &[&str] = &[
 const BLOCKS: &[&str] = &["module", "block"];
 
 pub(crate) fn python(cx: &Cx) -> Indentation {
+    let interactive = cx.lang == crate::Lang::Python && cx.opts.major_mode;
+    if interactive && let Some(line) = string_line(cx) {
+        return Indentation::Cycle(vec![cx.line_indent(line)]);
+    }
     if generic::inside(cx, &["string", "comment"]).is_some() {
         return Indentation::Keep;
     }
     let level = cx.opts.offset;
     if let Some(open) = open_bracket(cx) {
         let line = cx.text.line_of(open.start_byte());
+        if interactive {
+            let base = cx.line_indent(line);
+            let after = after_bracket(cx, open);
+            // Closers always refer to the opening line. Otherwise
+            // continue an existing argument's indentation, even if
+            // it differs from the default hanging indentation.
+            let col = if cx.opts.python_before_closer
+                || (!cx.blank && bracket(cx.smallest_at(cx.bol)) == Some(Bracket::Close))
+            {
+                after.map_or(base, |_| cx.column(open.end_byte()))
+            } else if line + 1 < cx.line {
+                cx.line_indent(cx.line - 1)
+            } else if let Some(col) = after {
+                col
+            } else if compound_header(cx, line) {
+                base + level * 2
+            } else {
+                base + level
+            };
+            return Indentation::Cycle(levels(col, level));
+        }
         // A blank line breaks the hanging indentation in Python,
         // even when the surrounding brackets are still open.
         if cx.lang == crate::Lang::Python
@@ -87,6 +112,42 @@ pub(crate) fn python(cx: &Cx) -> Indentation {
     Indentation::Cycle(levels(python_best(cx), level))
 }
 
+/// Return in a string preserves its opening line's margin. Splitting
+/// a one-line literal can leave only its opening quote in an error.
+fn string_line(cx: &Cx) -> Option<usize> {
+    if let Some(n) = generic::inside(cx, &["string"]) {
+        return Some(cx.text.line_of(n.start_byte()));
+    }
+    if !cx.root.has_error() {
+        return None;
+    }
+    let line = cx.prev_nonblank_line()?;
+    let end = cx.text.line_end(line);
+    let mut quote = None;
+    let mut escaped = false;
+    for (_, ch) in cx
+        .text
+        .chars_from(cx.first_nonblank(line))
+        .take_while(|&(p, _)| p < end)
+    {
+        if escaped {
+            escaped = false;
+        } else if ch == '\\' {
+            escaped = true;
+        } else if quote == Some(ch) {
+            quote = None;
+        } else if quote.is_none() {
+            if ch == '#' {
+                break;
+            }
+            if matches!(ch, '"' | '\'') {
+                quote = Some(ch);
+            }
+        }
+    }
+    quote.map(|_| line)
+}
+
 fn keyword(cx: &Cx, line: usize) -> String {
     cx.text
         .chars_from(cx.first_nonblank(line))
@@ -121,6 +182,69 @@ fn python_best(cx: &Cx) -> usize {
     let Some(prev) = cx.prev_nonblank_line() else {
         return 0;
     };
+    if cx.lang == crate::Lang::Python && cx.opts.major_mode {
+        let Some(last) = generic::last_token_before(cx, cx.root, cx.start) else {
+            return cx.line_indent(prev);
+        };
+        // In incomplete code a parser can join lines that a newline
+        // still separates, or find a return statement mid-line.
+        let line = cx.text.line_of(last.start_byte());
+        let mut first = line;
+        let mut parent = last.parent();
+        while let Some(node) = parent {
+            if node.start_byte() < cx.text.line_start(line)
+                && matches!(
+                    node.kind(),
+                    "parameters"
+                        | "argument_list"
+                        | "list"
+                        | "dictionary"
+                        | "tuple"
+                        | "parenthesized_expression"
+                        | "string"
+                )
+            {
+                first = cx.text.line_of(node.start_byte());
+            }
+            parent = node.parent();
+        }
+        if last.kind() == ":"
+            && let Some(parent) = last.parent()
+            && matches!(
+                parent.kind(),
+                "function_definition"
+                    | "class_definition"
+                    | "if_statement"
+                    | "while_statement"
+                    | "with_statement"
+                    | "for_statement"
+            )
+            && cx.text.byte_at(cx.first_nonblank(line)) != Some(b':')
+            && (cx.text.line_of(parent.start_byte()) == line
+                || parent
+                    .child_by_field_name("parameters")
+                    .is_some_and(|p| p.start_byte() < cx.text.line_start(line)))
+        {
+            first = cx.text.line_of(parent.start_byte());
+        }
+        let col = cx.line_indent(first);
+        if (last.kind() == ":" && compound_header(cx, first)) || ends_with_backslash(cx, line) {
+            return col + level;
+        }
+        // A comment can set its own margin except after a block
+        // header, where it doesn't supply the block's first statement.
+        if cx.text.byte_at(cx.first_nonblank(prev)) == Some(b'#') {
+            return cx.line_indent(prev);
+        }
+        return if matches!(
+            keyword(cx, first).as_str(),
+            "return" | "pass" | "break" | "continue" | "raise"
+        ) {
+            col.saturating_sub(level)
+        } else {
+            col
+        };
+    }
     let first = cx.first_nonblank(prev);
     if cx.text.byte_at(first) == Some(b'#') {
         return cx.line_indent(prev);
@@ -189,6 +313,15 @@ fn levels(best: usize, level: usize) -> Vec<usize> {
 /// The innermost bracket open around the line.
 fn open_bracket<'a>(cx: &Cx<'a>) -> Option<Node<'a>> {
     let pos = if cx.blank { cx.start } else { cx.bol };
+    if cx.opts.major_mode && cx.lang == crate::Lang::Python && cx.root.has_error() {
+        // An unmatched nested opener may be inside an ERROR node
+        // beside the parameters, not an ancestor of the next line.
+        let mut stack = Vec::new();
+        collect_open(cx.root, cx.start, &mut stack);
+        if let Some(n) = stack.pop() {
+            return Some(n);
+        }
+    }
     let mut n = Some(cx.smallest_at(pos));
     while let Some(node) = n {
         let mut open: Vec<Node> = Vec::new();

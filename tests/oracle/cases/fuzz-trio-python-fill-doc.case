@@ -1,0 +1,9 @@
+# Filling by the closing quotes puts them below a blank line.
+--- file a.py
+def f():
+    """Use a label.
+    <point>"""
+    return 1
+--- mode python-ts-mode
+--- keys
+M-q

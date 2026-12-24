@@ -1,0 +1,9 @@
+# Typing before a leading closing brace starts another dictionary item.
+--- file a.py
+def labels():
+    d = {
+        "a": 1,
+    <point>}
+--- mode python-ts-mode
+--- keys
+x

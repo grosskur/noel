@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def tags():\n    names = [\"apple\", \"pear\"]\n    return names\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def tags():\n    names = [\"apple\", \"pear\"]\n    return names\n"
+  },
+  "minibuffer": null
+}

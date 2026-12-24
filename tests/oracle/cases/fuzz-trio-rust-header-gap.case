@@ -1,0 +1,9 @@
+# A blank in a function header has no matching indentation rule.
+--- file a.rs
+fn f() -> i32<point>
+{
+    1
+}
+--- mode rust-ts-mode
+--- keys
+RET

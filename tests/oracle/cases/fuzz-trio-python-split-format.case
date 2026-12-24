@@ -1,0 +1,7 @@
+# A newline inside an interpolation keeps the string margin.
+--- file a.py
+def caption(row):
+    return f"Name: {row[<point>0]}"
+--- mode python-ts-mode
+--- keys
+RET

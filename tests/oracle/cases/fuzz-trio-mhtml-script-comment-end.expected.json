@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<div>\n  <script>\n    // text</script>\n</div>\n",
+  "point": 39,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<div>\n  <script>\n    // text</script>\n</div>\n"
+  },
+  "minibuffer": null
+}

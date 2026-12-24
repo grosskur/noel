@@ -1,14 +1,33 @@
 # Terminal Emacs compatibility after the review
 
+## Python, Rust and MHTML
+
+The [tenth replay](../tests/oracle/campaign.md#python-rust-and-mhtml)
+gained **85 exact matches** over `8a68568`. All previous matches held.
+Across 104,500 sessions, 104,143 now match, seven have reviewed
+differences, 293 differ and 57 lack an Emacs recording.
+
+All 2,072 Python and 2,041 Rust sessions matched. Python now retains
+its indentation guess, handles counted backspaces and runs
+`python-mark-defun` on `C-M-h`. Rust editing follows the mode's
+indentation rules, retiring five exceptions. MHTML matched 2,012 of
+2,028 sessions. Twelve of the remaining differences involve preserving
+embedded code when filling prose. The other four concern marking
+definitions and undo positions.
+
+The [command inventory](commands.md) now lists 555 commands. The
+[traced suites](command-coverage.md) dispatch 477, including all
+236 with explicit global bindings.
+
 ## Lua, CSS and HTML
 
 The [ninth replay](../tests/oracle/campaign.md#lua-css-and-html)
 gained **120 exact matches** over `07d4138`. All previous matches
-held. Across 104,500 saved sessions, 104,058 now match, seven have
-reviewed differences, 378 differ and 57 lack an Emacs recording.
-Python and Rust account for 34 and 32 differences. The 30 SQL
+held. Across 104,500 saved sessions, 104,058 matched, seven had
+reviewed differences, 378 differed and 57 lacked an Emacs recording.
+Python and Rust accounted for 34 and 32 differences. The 30 SQL
 results depend on [match data left by the test harness](../tests/oracle/campaign.md#heex-bash-and-sql).
-MHTML has 29 differences.
+MHTML had 29 differences.
 
 Lua, CSS and HTML matched **all 6,063 targeted sessions**, including
 3,000 new ones. The changes cover indentation in broken code,
@@ -145,7 +164,7 @@ Another 1,500 sessions in the three modes produced 1,460 matches,
 the effects of prior search state and point adjustment in folded text.
 
 The [command inventory](commands.md) includes two new SQL statement
-commands. The [traced suites](command-coverage.md) now reach 476 of
+commands. The [traced suites](command-coverage.md) then reached 476 of
 554 commands, including all 236 with explicit global bindings.
 
 ## First language-mode follow-up

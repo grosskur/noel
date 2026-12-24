@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "impl Test {\n    fn f(&self)\n -> i32 {\n     1\n }\n}\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "impl Test {\n    fn f(&self)\n -> i32 {\n        1\n    }\n}\n"
+  },
+  "minibuffer": null
+}

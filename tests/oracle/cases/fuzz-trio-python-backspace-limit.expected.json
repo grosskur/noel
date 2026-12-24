@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "x = 10\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Beginning of buffer",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "x = 10\n"
+  },
+  "minibuffer": null
+}

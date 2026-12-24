@@ -1,0 +1,10 @@
+# A repeated C-M-h extends past the next definition.
+--- file a.py
+<point>def first(x):
+    return x
+
+def second(y):
+    return y
+--- mode python-ts-mode
+--- keys
+C-M-h C-M-h

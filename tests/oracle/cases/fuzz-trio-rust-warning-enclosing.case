@@ -1,0 +1,6 @@
+# A real enclosing parameter list still matches its parenthesis.
+--- file a.rs
+fn f(x: Vec<<point>T>) {}
+--- mode rust-ts-mode
+--- keys
+)

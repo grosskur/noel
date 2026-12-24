@@ -1,0 +1,6 @@
+# A call after the type arguments is outside their group.
+--- file a.rs
+fn f() { let y = f::<<point>i32>(x); }
+--- mode rust-ts-mode
+--- keys
+C-M-d

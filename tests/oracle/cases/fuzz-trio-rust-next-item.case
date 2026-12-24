@@ -1,0 +1,10 @@
+# An unfinished block must not pull the following function to the right.
+--- file a.rs
+fn f() {
+    let a = 0;
+<point>fn g() {
+    let x = 1;
+}
+--- mode rust-ts-mode
+--- keys
+M-q

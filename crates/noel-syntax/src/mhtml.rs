@@ -54,6 +54,9 @@ pub struct MhtmlTrees {
     pub css_ranges: Vec<Range<usize>>,
     /// The `raw_text` of each `<style lang="scss">`, in order.
     pub scss_ranges: Vec<Range<usize>>,
+    /// An embedded parser's temporary restriction after counting
+    /// sentences inside a script or style, until the next edit.
+    pub(crate) narrowed: Option<(Range<usize>, Tree)>,
     /// What the edits since the trees were parsed cover, where the next
     /// parse looks for the elements again.
     dirty: Option<Range<usize>>,
@@ -133,6 +136,7 @@ impl MhtmlTrees {
     /// `Tree::edit` does the HTML tree, so that their positions stay
     /// right until the next parse.
     pub(crate) fn edit(&mut self, e: &InputEdit) {
+        self.narrowed = None;
         if let Some(tree) = &mut self.elixir {
             tree.edit(e);
         }

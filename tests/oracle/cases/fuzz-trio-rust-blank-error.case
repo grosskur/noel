@@ -1,0 +1,8 @@
+# TAB in a stray parenthesis between declarations leaves the blank alone.
+--- file a.rs
+fn f() {}(
+<point>
+fn g() {}
+--- mode rust-ts-mode
+--- keys
+TAB

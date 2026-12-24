@@ -1,0 +1,11 @@
+# At the start of a JavaScript comment the containing script is reindented.
+--- file app.html
+<script>
+<point>// text
+  function foo() {
+    return 42;
+  }
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-q

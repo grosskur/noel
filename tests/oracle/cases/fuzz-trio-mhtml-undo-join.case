@@ -1,0 +1,9 @@
+# Undo of plain markup goes to the first joined line break.
+--- file app.html
+<point><div>
+  <!-- Hello   -->
+world
+</div>
+--- mode mhtml-ts-mode
+--- keys
+M-q C-/

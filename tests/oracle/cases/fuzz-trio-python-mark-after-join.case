@@ -1,0 +1,7 @@
+# Undo of joined line comments keeps mark before the old newline.
+--- file a.py
+# <point>py comment
+<mark>#,
+--- mode python-ts-mode
+--- keys
+M-q C-/

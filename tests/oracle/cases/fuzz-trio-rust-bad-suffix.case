@@ -1,0 +1,10 @@
+# An unfinished field chain does not shift methods out of alignment.
+--- file a.rs
+fn f() {
+    xs.iter()
+        .copied()
+        .filter(|v| v > 0)
+        .colle<point>
+--- mode rust-ts-mode
+--- keys
+C-x h C-M-\

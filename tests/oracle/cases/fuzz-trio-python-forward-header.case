@@ -1,0 +1,9 @@
+# Do not treat the continuation of a broken header as a new block.
+--- file a.py
+<point>def f(x,
+    if x:
+        return x
+    return 0
+--- mode python-ts-mode
+--- keys
+M-e

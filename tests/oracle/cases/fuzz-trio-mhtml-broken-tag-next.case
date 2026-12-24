@@ -1,0 +1,8 @@
+# A missing quote can hide the following style tag inside an attribute value.
+--- file app.html
+<div class="card<point>
+  <style>p { color: red; }</style>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-n

@@ -1,0 +1,8 @@
+# A hanging expression uses its innermost open parenthesis in a damaged header.
+--- file a.py
+def example(x(y
+<point>, z):
+    pass
+--- mode python-ts-mode
+--- keys
+TAB

@@ -1,0 +1,8 @@
+# The inserted comment belongs to the open form.
+--- file app.html
+<form>
+  <label>Name</label>
+<point><eof>
+--- mode mhtml-ts-mode
+--- keys
+M-;

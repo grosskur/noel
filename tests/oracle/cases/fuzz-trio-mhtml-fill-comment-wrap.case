@@ -1,0 +1,12 @@
+# A comment opener stays with the preceding word when wrapping damaged markup.
+--- file app.html
+<style>
+  /* Main menu. */
+  nav a {
+    /* color: xxxx; */
+    /* padding: 2px; */
+  > <!-- <point> -->
+<nav><a href="home.html">Home</a></nav>
+--- mode mhtml-ts-mode
+--- keys
+M-q

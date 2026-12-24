@@ -1,0 +1,10 @@
+# Comments do not supply the first statement of a suite.
+--- file a.py
+def scale(x):
+    if x:
+        # first
+    # second
+<point>
+--- mode python-ts-mode
+--- keys
+TAB

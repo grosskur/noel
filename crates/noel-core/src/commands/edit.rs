@@ -588,6 +588,36 @@ fn electric_indent_char(ed: &mut Editor, c: char) -> CmdResult {
     let Some(lang) = ed.cur().mode.lang() else {
         return Ok(());
     };
+    // In Python, typing immediately before a leading closer can
+    // turn a closing line into a continuation. Only increase the
+    // indentation and keep point on the inserted text.
+    if lang == noel_syntax::Lang::Python
+        && !matches!(c, '(' | '[' | '{' | ')' | ']' | '}' | '"' | '\'')
+        && matches!(ed.char_at(ed.point()), Some(')' | ']' | '}'))
+    {
+        let t = &ed.cur().text;
+        let pt = ed.point();
+        let bol = t.line_beginning(pt);
+        let tw = ed.get::<s::TabWidth>().max(1) as usize;
+        let col = current_indentation(t, bol, tw);
+        if skip_whitespace(t, bol, pt) >= t.prev_char_pos(pt)
+            && ed.structure().python_continuation(pt)
+            && let Some(noel_syntax::Indentation::Cycle(cols)) = lang_indentation(ed)
+            && let Some(&goal) = cols.first()
+            && goal > col
+        {
+            let marker = ed
+                .cur_mut()
+                .text
+                .add_marker(pt, noel_text::Insertion::StayBefore);
+            let result = indent_line_to(ed, goal);
+            let p = ed.cur().text.marker_pos(marker);
+            ed.cur_mut().text.remove_marker(marker);
+            result?;
+            ed.set_point(p);
+        }
+        return Ok(());
+    }
     if !noel_syntax::electric(lang, &ed.cur().text, ed.point(), c) {
         return Ok(());
     }
@@ -828,23 +858,58 @@ pub fn delete_forward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 fn python_indent_dedent_line_backspace(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.barf_if_read_only()?;
+    if let Some(r) = delete_active_region(ed, arg) {
+        return r;
+    }
     let pt = ed.point();
     let t = &ed.cur().text;
-    if !ed.region_active()
-        && ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Python)
         && pt > t.line_beginning(pt)
         && pt == skip_whitespace(t, t.line_beginning(pt), t.line_limit(pt))
+        && ed.structure().context_at(pt) == noel_syntax::Context::Code
     {
         // Use the same possible enclosing levels as TAB. An
         // over-indented line can be several levels too far in.
         let tw = ed.get::<s::TabWidth>().max(1) as usize;
-        let current = current_column(t, pt, tw);
+        let current = current_column(&ed.cur().text, pt, tw);
         if let Some(noel_syntax::Indentation::Cycle(cols)) = lang_indentation(ed) {
             let col = cols.into_iter().filter(|&c| c < current).max().unwrap_or(0);
             return indent_line_to(ed, col);
         }
     }
-    delete_backward_char(ed, arg)
+    // Python passes a count to backward-delete-char-untabify. Even
+    // with a prefix this deletes without saving to the kill ring.
+    // A deletion that ends within a tab leaves its remaining spaces.
+    let n = arg.count();
+    if n == 1 && ed.char_before(pt) != Some('\t') {
+        return delete_char(ed, -1, false);
+    }
+    if n > 0 {
+        let tw = ed.get::<s::TabWidth>().max(1) as usize;
+        let t = &ed.cur().text;
+        let mut left = n as usize;
+        let mut p = pt;
+        while left > 0 {
+            if p <= t.point_min() {
+                return Err(CmdError::user("Beginning of buffer"));
+            }
+            p = t.prev_char_pos(p);
+            if t.byte_at(p) == Some(b'\t') {
+                let width = tw - current_column(t, p, tw) % tw;
+                if width > left {
+                    ed.replace(p..pt, &" ".repeat(width - left))?;
+                    ed.set_point(p + width - left);
+                    return Ok(());
+                }
+                left -= width;
+            } else {
+                left -= 1;
+            }
+        }
+        return ed.delete_region(p..pt);
+    }
+    delete_char(ed, -n, false)
 }
 
 pub fn delete_backward_char(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -1251,25 +1316,27 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let tag_end = html
         && ed.cur().text.char_at(p) == Some('>')
         && ed.structure().closing_bracket_before(p + 1);
+    let markup = ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex)
+        || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
+            && ed.lang_at(p) == Some(noel_syntax::Lang::Html));
     let t = &ed.cur().text;
     let at_bol = t.line_beginning(p) == p;
     let at_eol = matches!(t.char_at(p), None | Some('\n'));
     // In YAML parentheses are punctuation and apostrophes are quotes.
     let yaml = ed.cur().mode.lang() == Some(noel_syntax::Lang::Yaml);
-    // HEEx inherits HTML's angle bracket pairs.
-    let heex = ed.cur().mode.lang() == Some(noel_syntax::Lang::Heex);
+    // HEEx and MHTML pair angle brackets even outside a tag.
     let close = tag_end
         || matches!(t.char_at(p), Some(']' | '}'))
         || (!yaml && t.char_at(p) == Some(')'))
-        || (heex && t.char_at(p) == Some('>'));
+        || (markup && t.char_at(p) == Some('>'));
     let after_open = match t.char_before(p) {
         Some('[' | '{' | '\n') | None => true,
         Some('(') => !yaml,
         // Declarations and processing instructions aren't opening tags.
-        Some('<') => heex || (html && !matches!(t.char_at(p), Some('!' | '?'))),
+        Some('<') => markup || (html && !matches!(t.char_at(p), Some('!' | '?'))),
         Some('\'') => {
             !yaml
-                && !heex
+                && !markup
                 && !html
                 && ed
                     .cur()

@@ -259,48 +259,6 @@
       "noel": "def f(x):\n    if x:\n        y = 1\n    z = 2\n    w = 3\n    return z\n"
     }
   },
-  "indent-rust-ret-after-assign": {
-    "point": {
-      "emacs": 22,
-      "noel": 26
-    },
-    "text": {
-      "emacs": "const LIMIT: usize =\n 10;\n",
-      "noel": "const LIMIT: usize =\n    10;\n"
-    }
-  },
-  "indent-rust-ret-before-body": {
-    "text": {
-      "emacs": "fn main()\n {\n    run();\n}\n",
-      "noel": "fn main()\n{\n    run();\n}\n"
-    }
-  },
-  "indent-rust-ret-before-closing-angle": {
-    "point": {
-      "emacs": 36,
-      "noel": 32
-    },
-    "text": {
-      "emacs": "type Pairs = Vec<(String, i32)\n    >;\n",
-      "noel": "type Pairs = Vec<(String, i32)\n>;\n"
-    }
-  },
-  "indent-rust-ret-before-return-type": {
-    "text": {
-      "emacs": "fn add(a: i32, b: i32)\n -> i32 {\n    a + b\n}\n",
-      "noel": "fn add(a: i32, b: i32)\n-> i32 {\n    a + b\n}\n"
-    }
-  },
-  "indent-rust-ret-unclosed-call": {
-    "point": {
-      "emacs": 67,
-      "noel": 71
-    },
-    "text": {
-      "emacs": "fn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v\n    \n}\n",
-      "noel": "fn main() {\n    let v = vec![1, 2, 3];\n    println!(\"{:?}\", v\n        \n}\n"
-    }
-  },
   "indent-ts-class-after-decorator": {
     "modified": {
       "emacs": false,

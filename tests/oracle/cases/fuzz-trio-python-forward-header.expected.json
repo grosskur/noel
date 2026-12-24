@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f(x,\n    if x:\n        return x\n    return 0\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f(x,\n    if x:\n        return x\n    return 0\n"
+  },
+  "minibuffer": null
+}

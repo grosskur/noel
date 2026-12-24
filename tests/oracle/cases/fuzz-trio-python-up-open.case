@@ -1,0 +1,7 @@
+# An incomplete argument list reports the sexp motion failure.
+--- file a.py
+class Point:
+    def add(self, <point>
+--- mode python-ts-mode
+--- keys
+C-M-u

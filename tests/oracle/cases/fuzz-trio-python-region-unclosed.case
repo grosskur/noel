@@ -1,0 +1,12 @@
+# Reindenting an unclosed string preserves a closing brace on the following line.
+--- file a.py
+def values():
+    d = {
+        "a": 1,
+        "b,
+    }
+    return d
+<point><eof>
+--- mode python-ts-mode
+--- keys
+C-x h C-M-\

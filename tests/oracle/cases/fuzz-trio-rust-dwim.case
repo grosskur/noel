@@ -1,0 +1,9 @@
+# A comment after an unfinished item stays at the left margin.
+--- file a.rs
+fn f() {
+    let a = 0;
+<point>
+fn g() {}
+--- mode rust-ts-mode
+--- keys
+M-;

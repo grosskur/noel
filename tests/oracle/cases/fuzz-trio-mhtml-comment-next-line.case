@@ -1,0 +1,8 @@
+# Comment-dwim looks for an HTML opener on the current line.
+--- file app.html
+<!--
+<point>note -->
+<p>hello</p>
+--- mode mhtml-ts-mode
+--- keys
+M-;

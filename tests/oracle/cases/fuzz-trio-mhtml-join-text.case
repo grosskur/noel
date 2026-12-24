@@ -1,0 +1,7 @@
+# MHTML pairs angle brackets in ordinary text too.
+--- file app.html
+<p>Compare a
+<point>> b</p>
+--- mode mhtml-ts-mode
+--- keys
+M-^

@@ -1,0 +1,11 @@
+# A split member expression aligns with the variable name.
+--- file app.html
+<div>
+  <script>
+    const el = document.<point>getElementById("hello");
+    el.hidden = false;
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+RET

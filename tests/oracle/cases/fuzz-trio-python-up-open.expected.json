@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "class Point:\n    def add(self, \n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"No more sexp to move across\", 32, 32",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "class Point:\n    def add(self, \n"
+  },
+  "minibuffer": null
+}

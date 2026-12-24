@@ -1906,7 +1906,12 @@ Notes:
       indented as a CSS or a JavaScript buffer's are (§15.5), by those
       languages' `indent-offset`s (`[language.css]` and
       `[language.javascript]`; Emacs's `css-indent-offset` and
-      `js-indent-level`).
+      `js-indent-level`). With point in the end tag, a line shared
+      with top-level code uses the HTML margin. A split opening
+      tag can leave an earlier single-line tag as the anchor.
+    - When `M-=` counts a region inside a script or style, the
+      narrowed parse of that fragment can affect the next `C-M-t`.
+      The next edit clears it. Redisplay always uses the full page.
     - Filling in a block is its language's: a comment is filled as
       css-ts-mode or js-ts-mode fills it, and code is left alone. Emacs
       fills there as it fills HTML, the paragraph as text, which joins a
@@ -1926,10 +1931,9 @@ Notes:
       line as it does in a JavaScript file: Emacs's comment setup in a
       script is c-ts-common's, which sets the buffer's
       `comment-line-break-function`, and nothing sets it back. That
-      setup sets `paragraph-start` and `fill-paragraph-function` the
-      same way, so that in Emacs `M-{` and `M-q` no longer know the
-      HTML's paragraphs; noel's stay as they were
-      (`tests/oracle/known-divergences.txt`).
+      setup also changes paragraph boundaries. Noel tracks the
+      comment syntax when filling markup beside an embedded block
+      and preserves the code inside it.
     - A closing bracket typed with none to match it is "Mismatched
       parentheses" in any of the three languages, the search being over
       the text before point and its trees alone, as in the other
@@ -2260,7 +2264,13 @@ CC Mode's electric keys `{}():;,` in C and C++ (and `#`). Protobuf
 only has electric newline. In Python, as python-mode's own hook has it, only a colon ending
 a line that starts with `else`, `elif`, `except` or `finally` reindents
 it, and indenting such a line says which block it closes
-(`Closes if x:`).
+(`Closes if x:`). Python mode infers the indentation offset from
+the first suite when the buffer is first parsed. Editing that suite
+leaves the offset alone. A language-specific user setting, a project
+setting or a buffer-local override takes precedence. In the indentation
+`DEL` moves to an enclosing level. Elsewhere a numeric prefix counts
+characters without saving them on the kill ring. A tab can be deleted
+one column at a time.
 
 In TSX, splitting a tag aligns attributes with the opening tag and
 splitting JSX content follows the containing element or expression.
@@ -2379,7 +2389,13 @@ Indentation strategies, per language:
      of the line the file's first token is on, so that line stays
      wherever it is and the others line up with it.
 
-   Go's and Rust's tables come at the same rule from the other side.
+   Interactive Rust indentation follows rust-ts-mode on the current
+   tree. Closing delimiters align with their enclosing line, top-level
+   items start at the margin and unmatched rules leave a line alone.
+   When typing a newline at the end of a buffer, the formatter's
+   rules still supply indentation for the unfinished expression.
+
+   The standalone Go and Rust tables work as follows.
    Each has a rule for every line its formatter starts and for every
    line its mode has a rule for, and a line with neither stays where
    it is, as in the mode:
@@ -2413,7 +2429,7 @@ Indentation strategies, per language:
      with the line their item starts on. rust-ts-mode has a rule for
      the bracketed lists, blocks, `let`, binary operators and chains,
      a level in, which is for that `>` too; it leaves the rest where
-     it is (`known-divergences.txt`).
+     it is.
    - These rustfmt never starts a line with, and rust-ts-mode has no
      rule for them, so they stay where they are: a function's name
      and its parameters' `(`; a parameter's `:` and its type; a
@@ -2443,10 +2459,11 @@ Indentation strategies, per language:
    command reports the error and leaves the current batch untouched.
    The standalone formatter retains its bracket-based fallback.
 
-   A `<script>` in
-   an `mhtml-ts-mode` buffer has the same table as a JavaScript file,
-   and so the formatters' shape too, from the column its top-level
-   lines are given (§15.1).
+   In `mhtml-ts-mode`, embedded JavaScript and CSS use the mode's
+   interactive rules under the top-level column chosen in §15.1.
+   A continued variable initializer, including a split member chain,
+   aligns with the variable name. A block beside the opening script
+   tag can lack a standalone parent to use as an anchor.
 2. **Generic nesting**: indent is the indentation of the line where the
    innermost enclosing bracket node starts, plus `indent-offset`. A line
    that starts with a closing bracket lines up with the opening line.
@@ -2686,7 +2703,11 @@ formatter-clean code, reindenting every line must change nothing.
     top level, it stays where it is and says nothing. python-mode finds
     blocks by the keywords that start their lines and by indentation,
     with the offset it guesses from the buffer's first block, and so
-    does noel (`structure/python.rs`).
+    does noel (`structure/python.rs`). On a function or class header,
+    `C-M-h` (`python-mark-defun`) starts marking at the end of the
+    line. Inside a triple-quoted string the two innermost quotes
+    pair as string fences. The remaining quotes keep their ordinary
+    syntax for character motion and `C-M-k`.
   - `C-M-t` swaps the named nodes before and after point, which
     treesit's search finds from the node at point, in a name or a
     comment too, falling back to the character scan's sexps where
@@ -2895,7 +2916,10 @@ formatter-clean code, reindenting every line must change nothing.
     becomes `//`.
   - A block comment keeps `/*`, its ` * ` lines and `*/`; a string keeps
     its quotes. A Python docstring's closing quotes go on a line of their
-    own after a blank one (python-mode's `pep-257` style).
+    own after a blank one (python-mode's `pep-257` style). When an
+    unterminated string reaches a paragraph break, filling stops
+    there. Emacs can also reindent unrelated statements below it,
+    changing which block they belong to.
 
   `C-x f` sets `fill-column`.
 - **imenu** (`M-g i`): a definition chosen by name from the buffer's index

@@ -1,0 +1,8 @@
+# Killing from the third opening quote reaches the first closing quote.
+--- file a.py
+def f():
+    ""<point>"Some text."""
+    pass
+--- mode python-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,11 @@
+# Filling inside a quoted list member fills the enclosing statement.
+--- file a.py
+def labels():
+    d = {
+        "a": "c<point>afé",
+        "b": "apple",
+    }
+    return d
+--- mode python-ts-mode
+--- keys
+M-q

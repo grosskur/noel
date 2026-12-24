@@ -1,0 +1,11 @@
+# A split assignment follows the member chain anchor.
+--- file app.html
+<div>
+  <script>
+    const el = document.getElementById("hello");
+    el<point>.hidden = false;
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "a.rs",
+  "text": "// start \nfn f() {}\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "{\n    x\n}"
+  ],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// start {\n    x\n}\nfn f() {}\n"
+  },
+  "minibuffer": null
+}

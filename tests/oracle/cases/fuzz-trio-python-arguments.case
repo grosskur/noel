@@ -1,0 +1,8 @@
+# A blank line before a closer does not change its argument alignment.
+--- file a.py
+def add(x, y
+<point>):
+    return x + y
+--- mode python-ts-mode
+--- keys
+RET

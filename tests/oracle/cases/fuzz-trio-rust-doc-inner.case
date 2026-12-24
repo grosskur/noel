@@ -1,0 +1,8 @@
+# Consecutive module comments share their inner doc prefix.
+--- file a.rs
+//! first
+//! <point>second
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+M-q

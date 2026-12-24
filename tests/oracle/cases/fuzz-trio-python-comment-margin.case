@@ -1,0 +1,9 @@
+# An ordinary comment sets the next margin outside a block header.
+--- file a.py
+def scale(x):
+    x += 1
+# note
+<point>
+--- mode python-ts-mode
+--- keys
+TAB

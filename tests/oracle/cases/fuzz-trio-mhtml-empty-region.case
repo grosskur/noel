@@ -1,0 +1,11 @@
+# An empty region leaves the code line alone.
+--- file app.html
+<div>
+  <script>
+    const el = document.getElementById("hello");
+Z<point>    el.hidden = false;
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-SPC C-M-\

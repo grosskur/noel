@@ -1,0 +1,10 @@
+# An earlier CSS comment command still separates paragraphs at the closing tag.
+--- file app.html
+<style>
+  /* a */
+  <point>b
+  Z</style>
+<html>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; C-e M-q

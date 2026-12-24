@@ -1,0 +1,6 @@
+# The opening angle of the result type fences backward sexp motion.
+--- file a.rs
+fn f() -> Vec<<point>u32> { todo!() }
+--- mode rust-ts-mode
+--- keys
+C-M-b

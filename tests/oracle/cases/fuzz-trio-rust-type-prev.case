@@ -1,0 +1,6 @@
+# A previous group cannot escape a type parameter list.
+--- file a.rs
+fn f<T, U<point>: Ord>() {}
+--- mode rust-ts-mode
+--- keys
+C-M-p

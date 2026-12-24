@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<div>\n  <style>p { color: red; }</style>\n  <div>\n    <script\n    >\n    let i = 1;\n    </script>\n  </div>\n</div>\n",
+  "point": 72,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<div>\n  <style>p { color: red; }</style>\n  <div>\n    <script\n    >\n      let i = 1;\n    </script>\n  </div>\n</div>\n"
+  },
+  "minibuffer": null
+}

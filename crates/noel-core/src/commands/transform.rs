@@ -426,10 +426,13 @@ fn plural(n: usize, word: &str) -> String {
 
 /// `count-words--format`.
 fn count_words_format(ed: &mut Editor, what: &str, start: usize, end: usize) -> String {
-    if start > ed.point_min() && ed.cur().mode.lang() == Some(noel_syntax::Lang::Html) {
+    if (start > ed.point_min() && ed.cur().mode.lang() == Some(noel_syntax::Lang::Html))
+        || ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
+    {
         ed.update_syntax();
-        if let Some(state) = &mut ed.cur_mut().syntax {
-            state.note_narrowed_scan(start..end);
+        let buf = ed.cur_mut();
+        if let Some(state) = &mut buf.syntax {
+            state.note_narrowed_scan(&buf.text, start..end);
         }
     }
     count_words_in_text(ed, &ed.cur().text, what, start, end)

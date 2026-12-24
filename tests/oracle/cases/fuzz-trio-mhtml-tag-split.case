@@ -1,0 +1,14 @@
+# A tag split across lines uses the earlier complete tag as anchor.
+--- file app.html
+<div>
+  <style>p { color: red; }</style>
+  <div>
+    <script
+    >
+      <point>let i = 1;
+    </script>
+  </div>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+TAB

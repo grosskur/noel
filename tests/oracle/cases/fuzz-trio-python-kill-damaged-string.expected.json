@@ -1,0 +1,21 @@
+{
+  "buffer": "a.py",
+  "text": "names = {\"b, \"c\": \"café\"}\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\": \"bakery\""
+  ],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "names = {\"b\": \"bakery\", \"c\": \"café\"}\n"
+  },
+  "minibuffer": null
+}

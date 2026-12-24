@@ -1,0 +1,8 @@
+# Typing before an unmatched closer does not reindent the line.
+--- file a.py
+def values():
+    x = 1
+  <point>)
+--- mode python-ts-mode
+--- keys
+a

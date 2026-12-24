@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f() {\n    let a = 0;\n// \nfn g() {}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f() {\n    let a = 0;\n\nfn g() {}\n"
+  },
+  "minibuffer": null
+}

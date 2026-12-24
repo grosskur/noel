@@ -1,0 +1,7 @@
+# A scan starting inside a comment recognizes another line comment.
+--- file a.rs
+// <point>// note
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+C-M-f

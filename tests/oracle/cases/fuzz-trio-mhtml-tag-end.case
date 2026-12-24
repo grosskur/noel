@@ -1,0 +1,9 @@
+# With point in the closing tag the HTML margin is the anchor.
+--- file app.html
+<div>
+  <script>
+    // text</<point>script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+TAB

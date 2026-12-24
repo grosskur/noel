@@ -220,7 +220,25 @@ impl SyntaxState {
     /// SGML syntax properties survive widening. If the start of a
     /// region cuts a tag, its closing angle bracket was a stray '>'
     /// during the scan and remains punctuation until the next edit.
-    pub fn note_narrowed_scan(&mut self, region: Range<usize>) {
+    pub fn note_narrowed_scan(&mut self, text: &Text, region: Range<usize>) {
+        // Counting sentences within an embedded block restricts its
+        // parser until the next edit. Keep the fragment for structural
+        // commands without changing the trees used by redisplay.
+        if self.lang == Lang::Mhtml
+            && let Some(page) = &mut self.mhtml
+        {
+            let deadline = Instant::now() + self.budget;
+            page.narrowed = page
+                .block_range_at(region.start)
+                .filter(|(_, block)| region.end <= block.end)
+                .and_then(|(lang, block)| {
+                    let tree = parse_range(lang.lang(), text, region, None, || {
+                        Instant::now() >= deadline
+                    })?;
+                    Some((block, tree))
+                });
+            return;
+        }
         if self.lang != Lang::Html || region.is_empty() {
             return;
         }

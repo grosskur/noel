@@ -1,0 +1,10 @@
+# An incomplete CSS comment can still be uncommented in a style block.
+--- file app.html
+<style>
+  /* <point>one *
+ /
+  a {}
+</style>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-;

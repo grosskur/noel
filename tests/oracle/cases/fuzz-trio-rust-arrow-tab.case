@@ -1,0 +1,9 @@
+# TAB keeps the existing padding before a return arrow.
+--- file a.rs
+fn f()
+<point>        -> i32 {
+    1
+}
+--- mode rust-ts-mode
+--- keys
+TAB

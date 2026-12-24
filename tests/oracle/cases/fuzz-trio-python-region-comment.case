@@ -1,0 +1,8 @@
+# Reindenting a function aligns its leading comment under the header.
+--- file a.py
+def <point>f():
+# comment
+    return 1
+--- mode python-ts-mode
+--- keys
+M-q

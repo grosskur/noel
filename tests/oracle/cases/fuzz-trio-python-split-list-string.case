@@ -1,0 +1,8 @@
+# A split one-line string retains the margin of its assignment.
+--- file a.py
+def tags():
+    names = ["ap<point>ple", "pear"]
+    return names
+--- mode python-ts-mode
+--- keys
+M-j

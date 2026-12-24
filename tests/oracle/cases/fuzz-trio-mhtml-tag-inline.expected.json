@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<div>\n  <script> function show() {\n    return 1;\n  }\n  </script>\n</div>\n",
+  "point": 1,
+  "mark": 73,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<div>\n  <script> function show() {\n    return 1;\n  }\n  </script>\n</div>\n"
+  },
+  "minibuffer": null
+}

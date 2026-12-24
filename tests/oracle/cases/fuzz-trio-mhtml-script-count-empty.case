@@ -1,0 +1,9 @@
+# An empty parser range leaves the transposition empty.
+--- file app.html
+<script>
+  // x;
+  <point>fn();
+</script>
+--- mode mhtml-ts-mode
+--- keys
+C-SPC C-SPC M-= C-M-t

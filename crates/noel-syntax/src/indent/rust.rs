@@ -1,6 +1,8 @@
-//! Rust, as rustfmt indents it (block indentation, 4 columns): anything
-//! that spans lines is one level in from the line where it starts, and a
-//! closing bracket lines up with that line.
+//! Rust editing follows rust-ts-mode's rules on the current parse,
+//! including incomplete expressions. The standalone formatter follows
+//! rustfmt (block indentation, 4 columns): anything that spans lines is
+//! one level in from the line where it starts, and a closing bracket
+//! lines up with that line.
 //!
 //! rustfmt breaks a line only in some places. A line it never starts has
 //! no shape of rustfmt's, so rust-ts-mode's stands (design §15.5): a
@@ -13,7 +15,7 @@ use super::rules::{
     Anchor::*, Comments, Matcher::*, Offset::*, Site, Table, and, field_is, node_is, parent_is,
     rule,
 };
-use super::{Cx, children};
+use super::{Cx, Indentation, children, rules};
 
 const BODIES: &[&str] = &[
     "block",
@@ -60,6 +62,32 @@ const MODE: &[&str] = &[
     "use_list",
 ];
 
+/// A newline while typing at the end of an unfinished block still
+/// follows the opening bracket. When splitting an existing line, the
+/// mode leaves indentation and point alone where no rule applies.
+pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if !cx.opts.major_mode || cx.opts.typing_newline {
+        return rules::indent_or_keep(cx, &TABLE);
+    }
+    if let Some(ind) = rules::keep(cx, &TABLE) {
+        return ind;
+    }
+    let site = Site::new(cx, &[]);
+    let parent = site.parent;
+    if site
+        .node
+        .is_some_and(|n| matches!(n.kind(), ")" | "]" | "}"))
+    {
+        Indentation::Column(cx.bol_column(parent.start_byte()))
+    } else if parent.kind() == "source_file" {
+        Indentation::Column(0)
+    } else if MODE.contains(&parent.kind()) {
+        Indentation::Column(cx.bol_column(parent.start_byte()) + cx.opts.offset)
+    } else {
+        Indentation::Keep
+    }
+}
+
 /// Lists the mode has no rule for, whose items rustfmt gives lines.
 const LISTS: &[&str] = &[
     "tuple_expression",
@@ -85,7 +113,7 @@ const CONTINUING: &[&str] = &[
 /// open a bracket.
 const PREFIX: &[&str] = &["if", "|", "&", "*", "-"];
 
-pub(crate) static TABLE: Table = Table {
+static TABLE: Table = Table {
     transparent: &[],
     keep: &[
         "string_literal",

@@ -1,0 +1,6 @@
+# The closing angle of the result type fences forward sexp motion.
+--- file a.rs
+fn f() -> Vec<u32<point>> { todo!() }
+--- mode rust-ts-mode
+--- keys
+C-M-f

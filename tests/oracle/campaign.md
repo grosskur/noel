@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Nine rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Ten rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -16,7 +16,8 @@ and go.work. The [fifth](#tsx-php-and-ruby) covered TSX, PHP and Ruby.
 The [sixth](#heex-bash-and-sql) covered HEEx, Bash and SQL.
 The [seventh](#diff-go-and-c) covered Diff, Go and C++.
 The [eighth](#c-javascript-and-c) covered C#, JavaScript and C.
-The [ninth](#lua-css-and-html) covers Lua, CSS and HTML.
+The [ninth](#lua-css-and-html) covered Lua, CSS and HTML.
+The [tenth](#python-rust-and-mhtml) covers Python, Rust and MHTML.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -971,7 +972,7 @@ each moved one reviewed result to matching, bringing that set to
 | Combined | 100,065 | 496 | 378 | 57 |
 
 HCL and Terraform account for all missing recordings. Python (34),
-Rust (32) and SQL (30) have the most recorded differences.
+Rust (32) and SQL (30) had the most recorded differences.
 
 ### Editing and movement
 
@@ -1030,6 +1031,86 @@ filling and undo. Seed 2028023345 differs in mark position and
 Both headless runs finished without a panic or hang. Of 2,000 regular
 sessions, 92 took `C-g` to finish. All 500 narrowed sessions finished
 without it. Each session had 150 steps.
+
+## Python, Rust and MHTML
+
+The tenth replay gained **85 exact matches** over `8a68568` on the
+104,500 saved inputs. All previous matches held. Python gained 34,
+Rust 32 and MHTML 18. The shared fill and undo changes also fixed the
+point in text-mode seed 2027095899. The original 4,000 stayed at
+3,993 matches and seven reviewed differences.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,651 | 378 | 293 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Combined | 100,150 | 378 | 293 | 57 |
+
+The 57 missing recordings are all in HCL and Terraform. The 30
+SQL differences still depend on [earlier search state](#heex-bash-and-sql).
+Bash and HCL have 28 differences each, followed by CMake with 27.
+
+### Editing and movement
+
+The three modes matched **6,125 of 6,141** inputs, up from 5,886.
+Alongside the 3,141 saved inputs, each mode had 500 new `languages`
+sessions and 500 filtered `varied` sessions. Each mode adds three
+documents under that filter. Unfiltered seeds keep their old inputs.
+
+| Mode | Saved matches | `languages` matches | `varied` matches | Differences before | Differences now |
+|---|---:|---:|---:|---:|---:|
+| Python | 1,072 / 1,072 | 500 | 500 | 107 | 0 |
+| Rust | 1,041 / 1,041 | 500 | 500 | 82 | 0 |
+| MHTML | 1,017 / 1,028 | 497 | 498 | 66 | 16 |
+
+- Python keeps its initial indentation guess across edits. Prefixes
+  on `DEL` count characters or columns within a tab and leave the kill
+  ring alone. `C-M-h` runs `python-mark-defun`. The new inputs cover
+  classes, a dictionary inside a function, interpolations, comments
+  and triple-quoted strings. Position sweeps matched 8,227 editing
+  probes, 1,296 damaged-block motions and 342 docstring undo probes.
+- Rust uses the major mode's indentation rules when editing existing
+  code. The standalone formatter retains its rustfmt rules. Comments,
+  lifetimes, generics, closures and macro arguments exercise movement,
+  filling and bracket matching. The four fixture texts matched at all
+  11,726 command and position combinations. Five former indentation
+  exceptions now match.
+- MHTML chooses anchors for JavaScript and CSS in the page, including
+  when a closing tag shares a line with code. `M-=` can leave a
+  fragment of a script or style active for `C-M-t` until the next edit.
+  The four pages matched all 1,968 `RET`, `TAB` and `M-j` probes.
+  Additional indentation sweeps matched 816 combinations of tags,
+  opening lines and closing lines, plus 136 boundary probes.
+
+### Remaining differences
+
+Twelve MHTML sessions exercise the [documented choice](../../docs/design.md)
+to protect code during filling. GNU Emacs can join a comment and
+executable statements as prose. The four other traces first diverge
+in undo or redo position (2027006763 and 2027045220) or in `C-M-h`
+after editing a closing tag (2027061792 and 2027088170). In 2027045220
+the preceding transposition changes Emacs's undo history for text
+properties. The same comment and redo keys on the resulting text
+alone match. All 16 differences count against the result.
+
+Outside these sessions, Python can keep a different margin for an
+incomplete dictionary member. When filling an unterminated Python
+string, noel preserves later unrelated code that Emacs can reindent.
+Rust probes still found differences in transposition beside lifetimes
+and in warnings for a closing parenthesis inside a line comment.
+One of 591 MHTML fill and undo probes still differs in point.
+
+### Other checks
+
+Of 26,500 additional inputs from earlier rounds, 26,365 matched.
+Two improved and all previous matches held. In 500 fresh `all`
+sessions, 498 matched on both builds. The two unchanged differences
+are HTML transposition (2028123018) and the error message after
+quitting incremental search and attempting a yank (2028123321).
+
+Both headless runs finished without a panic or hang. Of 2,000 regular
+sessions, 84 took `C-g` to finish. Two of 500 narrowed sessions needed
+it. Each session had 150 steps.
 
 ## Reproduction
 
@@ -1136,6 +1217,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028023000
 just fuzz 2000 2028020000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028022000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028100000; else first=2028110000; fi
+    for mode in python-ts-mode rust-ts-mode mhtml-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028123000
+just fuzz 2000 2028120000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028122000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

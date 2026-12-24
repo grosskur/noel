@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "type P = for<'a> fn(&'a u8);\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "type P = for<'a> fn(&'a u8);\n"
+  },
+  "minibuffer": null
+}

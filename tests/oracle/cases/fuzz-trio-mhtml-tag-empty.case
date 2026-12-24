@@ -1,0 +1,8 @@
+# An empty tag has matching angle brackets.
+--- file app.html
+<div>
+  <<point>>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-u

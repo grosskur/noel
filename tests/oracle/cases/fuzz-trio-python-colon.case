@@ -1,0 +1,7 @@
+# A colon on its own line does not open a suite.
+--- file a.py
+def double(x)
+:<point>
+--- mode python-ts-mode
+--- keys
+RET

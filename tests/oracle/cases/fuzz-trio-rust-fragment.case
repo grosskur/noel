@@ -1,0 +1,8 @@
+# A broken declaration keeps the indentation of the fragment that follows.
+--- file a.rs
+F<point> main() {
+    x();
+}
+--- mode rust-ts-mode
+--- keys
+RET

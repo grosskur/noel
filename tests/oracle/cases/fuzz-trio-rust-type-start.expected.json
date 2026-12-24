@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f() -> Vec<u32> { todo!() }\n",
+  "point": 15,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous sexp",
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f() -> Vec<u32> { todo!() }\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,7 @@
+# The last two slashes of a doc comment can introduce a comment during a scan.
+--- file a.rs
+/<point>// doc
+struct T;
+--- mode rust-ts-mode
+--- keys
+C-M-k

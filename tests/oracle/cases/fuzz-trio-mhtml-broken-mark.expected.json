@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<div class=\"\n<!-- card\"> -->\n  <style>.card { margin: 0; }</style>\n  <script>\n    function show(x) {\n      return x + 1;\n    }\n  </script>\n</div>\n",
+  "point": 30,
+  "mark": 68,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<div class=\"\n<!-- card\"> -->\n  <style>.card { margin: 0; }</style>\n  <script>\n    function show(x) {\n      return x + 1;\n    }\n  </script>\n</div>\n"
+  },
+  "minibuffer": null
+}

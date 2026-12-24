@@ -1,0 +1,8 @@
+# A backward scan can pair the outer quotes inside a docstring.
+--- file a.py
+def f():
+    """Some text.""<point>"
+    pass
+--- mode python-ts-mode
+--- keys
+C-M-b

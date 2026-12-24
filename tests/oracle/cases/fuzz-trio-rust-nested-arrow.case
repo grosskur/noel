@@ -1,0 +1,11 @@
+# Reindenting an impl method follows the line where the block actually begins.
+--- file a.rs
+impl Test {
+    fn f(&self)
+<point> -> i32 {
+        1
+    }
+}
+--- mode rust-ts-mode
+--- keys
+M-q

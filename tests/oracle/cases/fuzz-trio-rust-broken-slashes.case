@@ -1,0 +1,7 @@
+# Two slashes parsed as separate operators still begin a comment.
+--- file a.rs
+)<point>// note
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+C-M-k

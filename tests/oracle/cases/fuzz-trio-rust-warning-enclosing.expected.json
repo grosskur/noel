@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f(x: Vec<)T>) {}\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f(x: Vec<T>) {}\n"
+  },
+  "minibuffer": null
+}

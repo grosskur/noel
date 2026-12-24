@@ -1,0 +1,7 @@
+# A scan between the opening slashes sees the list in the comment.
+--- file a.rs
+/<point>/ words (first)
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+C-M-d

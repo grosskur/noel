@@ -1,0 +1,11 @@
+# A declaration value can start on a new line.
+--- file app.html
+<div>
+  <script>
+    const el =<point> document.getElementById("hello");
+    el.hidden = false;
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+RET

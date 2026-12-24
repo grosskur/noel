@@ -13,6 +13,19 @@ use crate::settings::s;
 
 use super::{BoundaryCause, Editor, Input, LoopExit, Lossage, ReadEnd, panic_message, unshift};
 
+/// Infer the Python offset once, on the first tree (which may arrive
+/// from the worker). Editing the first suite mustn't change it.
+fn guess_python_offset(b: &mut crate::buffer::Buffer, settings: &crate::settings::Settings) {
+    use crate::settings::{FromValue, SettingId, Value};
+    if b.syntax_lang == Some(noel_syntax::Lang::Python) {
+        let (width, _) = settings.lookup(SettingId::TabWidth, Some(&b.local), Some("python"));
+        b.local.python_indent_offset = b
+            .structure()
+            .python_guess_offset(i64::from_value(width) as usize)
+            .map(|n| Value::Int(n as i64));
+    }
+}
+
 impl Editor {
     /// Reads one input, redisplaying when idle and running timers.
     pub fn read_input(&mut self, deadline: Option<Instant>) -> Result<Input, ReadEnd> {
@@ -496,6 +509,14 @@ impl Editor {
     /// Runs command `id` with the pending prefix argument, with undo
     /// boundaries, error reporting and post-command processing.
     pub fn execute_command(&mut self, id: CommandId) {
+        // Queued keys (including macros) can edit a newly opened buffer
+        // before its first redisplay. Infer Python's offset from the
+        // original contents even in that case.
+        if self.cur().mode.lang() == Some(noel_syntax::Lang::Python)
+            && self.cur().syntax_lang != self.cur().mode.lang()
+        {
+            self.update_syntax();
+        }
         let spec = self.commands.get(id);
         let (name, run, flags) = (spec.name, spec.run, spec.flags);
         self.record_lossage(Lossage::Command(name));
@@ -778,6 +799,7 @@ impl Editor {
             let lang = b.mode.lang();
             if b.syntax_lang != lang {
                 b.syntax_lang = lang;
+                b.local.python_indent_offset = None;
                 b.syntax = lang
                     .filter(|_| noel_syntax::should_parse(&b.text, max, long))
                     .map(|l| {
@@ -789,7 +811,11 @@ impl Editor {
                     });
             }
             if let Some(st) = &mut b.syntax {
+                let first = st.tree().is_none();
                 st.update_for_display(&b.text);
+                if first && st.tree().is_some() {
+                    guess_python_offset(b, &self.settings);
+                }
             }
         }
     }
@@ -797,10 +823,14 @@ impl Editor {
     /// Takes in the background parses that finished.
     fn poll_syntax(&mut self) {
         for (_, b) in self.buffers.iter_mut() {
-            if let Some(st) = &mut b.syntax
-                && st.poll(&b.text)
-            {
-                self.needs_redisplay = true;
+            if let Some(st) = &mut b.syntax {
+                let first = st.tree().is_none();
+                if st.poll(&b.text) {
+                    if first {
+                        guess_python_offset(b, &self.settings);
+                    }
+                    self.needs_redisplay = true;
+                }
             }
         }
     }

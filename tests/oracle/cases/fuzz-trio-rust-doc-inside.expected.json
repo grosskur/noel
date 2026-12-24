@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "/// hello\n/// world\nfn f() {}\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "/// hello\n/// world\nfn f() {}\n"
+  },
+  "minibuffer": null
+}

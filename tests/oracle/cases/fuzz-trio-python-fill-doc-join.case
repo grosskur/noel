@@ -1,0 +1,9 @@
+# Undo at unindented closing quotes returns to the join.
+--- file a.py
+def f():
+    """Hi
+<point>"""
+    pass
+--- mode python-ts-mode
+--- keys
+M-q C-/

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def labels():\nd = { \"a\": \"café\", \"b\": \"apple\", }\n    return d\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def labels():\n    d = {\n        \"a\": \"café\",\n        \"b\": \"apple\",\n    }\n    return d\n"
+  },
+  "minibuffer": null
+}

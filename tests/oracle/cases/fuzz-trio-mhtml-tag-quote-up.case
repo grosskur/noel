@@ -1,0 +1,6 @@
+# Find the opening quote even after a broken attribute.
+--- file app.html
+<p id=x"héllo<point>">Hi</p>
+--- mode mhtml-ts-mode
+--- keys
+C-M-u

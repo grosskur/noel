@@ -1,0 +1,8 @@
+# The third slash of a doc-comment marker is outside its fillable text.
+--- file a.rs
+//<point>/ hello
+/// world
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+M-q

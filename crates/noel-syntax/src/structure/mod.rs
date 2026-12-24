@@ -227,8 +227,8 @@ impl<'a> Structure<'a> {
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
         // The newline after a comment can belong to a YAML mapping or
-        // a Go module directive, where the comment filler does nothing.
-        let leaf = if matches!(self.lang, Some(Lang::Yaml | Lang::GoMod)) {
+        // a Go module directive, or a missing token in a Rust item.
+        let leaf = if matches!(self.lang, Some(Lang::Yaml | Lang::GoMod | Lang::Rust)) {
             treesit::cursor_at(root, pos)
         } else {
             treesit::node_at(root, pos)
@@ -383,6 +383,7 @@ impl<'a> Structure<'a> {
             self.lang,
             Some(
                 Lang::Json
+                    | Lang::Python
                     | Lang::Elixir
                     | Lang::Starlark
                     | Lang::Proto
@@ -403,6 +404,8 @@ impl<'a> Structure<'a> {
             self.lang,
             Some(
                 Lang::Css
+                    | Lang::Mhtml
+                    | Lang::Python
                     | Lang::Starlark
                     | Lang::Toml
                     | Lang::Yaml
@@ -447,7 +450,7 @@ impl<'a> Structure<'a> {
     fn syntax_quote(&self, pos: usize) -> Option<usize> {
         let (tree, kinds) = self.syntax()?;
         let root = tree.root_node();
-        if matches!(self.lang, Some(Lang::Css | Lang::Html)) && !root.has_error() {
+        if matches!(self.lang, Some(Lang::Css | Lang::Html | Lang::Mhtml)) && !root.has_error() {
             return None;
         }
         let start = if root.has_error() || self.lang == Some(Lang::GoWork) {
@@ -465,7 +468,7 @@ impl<'a> Structure<'a> {
         let quote = self.unclosed_quote(start.max(self.floor)..pos)?;
         // An apostrophe or quote in HTML text need not start a
         // string. Only recover quotes in malformed markup here.
-        if self.lang == Some(Lang::Html)
+        if matches!(self.lang, Some(Lang::Html | Lang::Mhtml))
             && !crate::up::chain(root, treesit::node_at(root, quote)).any(|n| n.is_error())
         {
             return None;
@@ -757,6 +760,29 @@ impl<'a> Structure<'a> {
         false
     }
 
+    /// Strictly inside a multi-character opener (`/|/ text`), scan
+    /// forward inside the comment instead of skipping it as a unit.
+    fn scan_opener(&self, pos: usize, region: Region<'a>) -> Region<'a> {
+        if matches!(region.kind, RegionKind::Code { .. })
+            && let Some(node) = self.own_comment_at(pos)
+            && node.start_byte() < pos
+            && !self.sgml_comment(node)
+        {
+            let inner = self.inside(node, true);
+            if pos < inner.end {
+                return Region {
+                    lo: pos,
+                    hi: inner.end,
+                    kind: RegionKind::Inside {
+                        node,
+                        comment: true,
+                    },
+                };
+            }
+        }
+        region
+    }
+
     /// One-step-at-a-time scan for `forward_sexp_default` and
     /// `forward_list_default`. Comments are not walled: if a scan starting
     /// inside a comment reaches the comment's edge without completing the
@@ -768,6 +794,21 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {
             let mut region = self.region_at(p);
+            // When python-ts-mode falls back to character motion
+            // inside a string, pair the quotes encountered from point,
+            // even across a broken string. The standalone syntax scan
+            // still treats a whole string as one expression.
+            if sexp
+                && self.treesit
+                && self.lang == Some(Lang::Python)
+                && !matches!(region.kind, RegionKind::Inside { comment: true, .. })
+            {
+                region = Region {
+                    lo: self.text.point_min().max(self.floor).min(p),
+                    hi: self.text.point_max(),
+                    kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                };
+            }
             // In unfinished SQL and C#, backward sexp motion can pair a
             // closing delimiter in a comment with an opener in code.
             // Up-list still needs the comment node to leave it.
@@ -865,25 +906,24 @@ impl<'a> Structure<'a> {
             {
                 region.hi = self.text.point_max();
             }
-            // Strictly inside a multi-char comment opener (e.g. `/|/ foo`),
-            // scan forward inside the comment rather than skipping it.
+            if step > 0 {
+                region = self.scan_opener(p, region);
+            }
+            // The Rust parser can recover the two slashes as separate
+            // operators in an error. Scanning from a comment in broken
+            // code can also pair a bracket with one on a following line.
             if step > 0
-                && matches!(region.kind, RegionKind::Code { .. })
-                && let Some(node) = self.own_comment_at(p)
-                && node.start_byte() < p
-                && !self.sgml_comment(node)
+                && self.lang == Some(Lang::Rust)
+                && self.tree.is_some_and(|t| t.root_node().has_error())
+                && (matches!(region.kind, RegionKind::Inside { comment: true, .. })
+                    || (matches!(region.kind, RegionKind::Code { .. })
+                        && self.text.starts_with_at(p, "//")))
             {
-                let inner = self.inside(node, true);
-                if p < inner.end {
-                    region = Region {
-                        lo: p,
-                        hi: inner.end,
-                        kind: RegionKind::Inside {
-                            node,
-                            comment: true,
-                        },
-                    };
-                }
+                region = Region {
+                    lo: p,
+                    hi: self.text.point_max(),
+                    kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                };
             }
             // A forward scan inside a line comment still recognizes
             // another comment opener, as after continuing a comment
@@ -1113,7 +1153,7 @@ impl<'a> Structure<'a> {
             }
             if matches!(
                 self.lang,
-                Some(Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Css)
+                Some(Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Mhtml | Lang::Css)
             ) && let Some(start) = self.syntax_quote(p)
             {
                 p = if inc < 0 {
@@ -1280,7 +1320,10 @@ impl<'a> Structure<'a> {
     /// One step of `scan-lists` into a list, which the tree-sitter modes'
     /// `down-list` starts from: `None` if there's none to enter.
     fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
-        let region = self.region_at(pos);
+        let mut region = self.region_at(pos);
+        if self.lang == Some(Lang::Rust) && inc > 0 {
+            region = self.scan_opener(pos, region);
+        }
         if let Ok(Some(q)) = Scanner::new(self, region).scan(pos, inc, -1, false) {
             return Some(q);
         }

@@ -1,0 +1,10 @@
+# Indenting a region follows the recovered root instead of an unmatched brace.
+--- file a.rs
+fn f() {}
+, main() {
+    x();
+}
+<point>
+--- mode rust-ts-mode
+--- keys
+C-x h C-M-\

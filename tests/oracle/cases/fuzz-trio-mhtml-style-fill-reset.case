@@ -1,0 +1,10 @@
+# Asking for HTML comments replaces the CSS paragraph starter, even after undo.
+--- file app.html
+<style>
+  /* a */
+  <point>b
+  Z</style>
+<html>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; C-e M-; C-/ M-q

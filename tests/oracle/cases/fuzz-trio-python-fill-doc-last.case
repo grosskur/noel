@@ -1,0 +1,10 @@
+# Apply docstring spacing even when the last paragraph fits one line.
+--- file a.py
+def f():
+    """Use a label.
+
+    <point>Return its value."""
+    return 1
+--- mode python-ts-mode
+--- keys
+M-q

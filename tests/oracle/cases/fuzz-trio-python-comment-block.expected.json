@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def scale(x):\n    if x:\n        # first\n    # second\n        \n",
+  "point": 62,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def scale(x):\n    if x:\n        # first\n    # second\n\n"
+  },
+  "minibuffer": null
+}

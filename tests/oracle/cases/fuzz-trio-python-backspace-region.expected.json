@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "text = \"abcf\"\n",
+  "point": 12,
+  "mark": 12,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "text = \"abcdef\"\n"
+  },
+  "minibuffer": null
+}

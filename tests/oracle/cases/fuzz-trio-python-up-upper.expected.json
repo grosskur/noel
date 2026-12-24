@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "DEF scale(x):\n    return x * 2\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "DEF scale(x):\n    return x * 2\n"
+  },
+  "minibuffer": null
+}

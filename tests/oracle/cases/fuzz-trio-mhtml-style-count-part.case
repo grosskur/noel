@@ -1,0 +1,9 @@
+# A narrowed scan within a style block retains page offsets.
+--- file app.html
+<style>
+  p { color: red; }
+  <point>.b {}
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-4 C-b C-SPC C-SPC M-4 C-f M-= C-M-t

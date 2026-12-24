@@ -1,0 +1,9 @@
+# Join directly before a closing angle bracket.
+--- file app.html
+<body
+<point>>
+  <p>hello</p>
+</body>
+--- mode mhtml-ts-mode
+--- keys
+M-^

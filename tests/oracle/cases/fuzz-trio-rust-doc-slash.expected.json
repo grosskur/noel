@@ -1,0 +1,21 @@
+{
+  "buffer": "a.rs",
+  "text": "/ T;\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "// doc\nstruct"
+  ],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "/// doc\nstruct T;\n"
+  },
+  "minibuffer": null
+}

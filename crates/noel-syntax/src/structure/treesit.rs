@@ -98,7 +98,19 @@ fn bracketed(n: Node) -> bool {
 }
 
 const RUST: Things = Things {
-    list: |n| bracketed(n) || kind_in(n, &["attribute_item", "inner_attribute_item"]),
+    list: |n| {
+        bracketed(n)
+            || super::syntax::rust_generics(n)
+            || kind_in(
+                n,
+                &[
+                    "attribute_item",
+                    "inner_attribute_item",
+                    "bracketed_type",
+                    "for_lifetimes",
+                ],
+            )
+    },
     sexp_default: never,
     sexp_lists: true,
     defun_semicolon: false,
@@ -2220,6 +2232,13 @@ impl<'a> Structure<'a> {
             && let Some((l, tree)) = m.embedded_at(probe)
             && let Some(t) = things(Some(l))
         {
+            // After a narrowed scan, even the guest's root can be
+            // a sibling of the enclosing tag in a transposition.
+            let tree = m
+                .narrowed
+                .as_ref()
+                .filter(|(block, _)| block.contains(&probe))
+                .map_or(tree, |(_, fragment)| fragment);
             out.push((t, tree.root_node(), l));
         }
         if let Some(t) = things(Some(lang)) {
@@ -2400,6 +2419,13 @@ impl<'a> Structure<'a> {
                 self.thing_prev(proot, pos, pred)
             }
         });
+        // The missing identifier in an empty Python interpolation
+        // can be approached from a gap, but is not a step in place.
+        if self.lang == Some(Lang::Python)
+            && sibling.is_some_and(|s| s.is_missing() && s.start_byte() == pos)
+        {
+            sibling = None;
+        }
         if let (Some(p), Some(s)) = (parent, sibling)
             && !(p.start_byte() <= s.start_byte() && s.end_byte() <= p.end_byte())
         {
@@ -2752,6 +2778,25 @@ impl<'a> Structure<'a> {
                 }
                 Some(cand)
             });
+            // The page's raw_text is one character-scan unit. A
+            // quoted value in the embedded language, or an attribute
+            // broken across parser errors, can be a closer enclosing
+            // expression than either parser's first list.
+            if inc < 0
+                && self.lang == Some(Lang::Mhtml)
+                && let Some(quote) = if let Some(sub) = self.sub_at(p) {
+                    sub.literal_at(p).and_then(|(kind, range)| {
+                        (kind == super::Context::String && range.start < p).then_some(range.start)
+                    })
+                } else {
+                    self.syntax_quote(p)
+                }
+                && parent.is_none_or(|q| q.start_byte() < quote)
+                && default.is_none_or(|d| d < quote)
+            {
+                p = quote;
+                continue;
+            }
             if inc < 0
                 && matches!(
                     self.lang,
@@ -2815,6 +2860,7 @@ impl<'a> Structure<'a> {
                 if inc < 0
                     && self.lang == Some(Lang::Mhtml)
                     && self.text.byte_at(d) == Some(b'<')
+                    && self.text.byte_at(d + 1) != Some(b'>')
                     && parent.is_some_and(|q| q.start_byte() < d && q.has_error())
                     && let Some(tree) = self.tree
                     && crate::up::chain(tree.root_node(), node_at(tree.root_node(), d))
@@ -3244,9 +3290,9 @@ impl<'a> Structure<'a> {
         let mut p = pos;
         let mut first = None;
         for _ in 0..n.unsigned_abs().max(1) {
-            // In PHP, transposition uses the parser at point in
-            // both directions, even at the end of an HTML range.
-            let offset = if n < 0 && self.lang != Some(Lang::Php) {
+            // PHP and MHTML use the parser at point in both directions,
+            // even just after the end of an embedded range.
+            let offset = if n < 0 && !matches!(self.lang, Some(Lang::Php | Lang::Mhtml)) {
                 -1
             } else {
                 0
@@ -3381,12 +3427,34 @@ impl<'a> Structure<'a> {
         if expired() {
             return None;
         }
-        Structure {
+        let mut result = Structure {
             tree: Some(&tree),
             mhtml: embedded.as_ref(),
             ..narrowed
         }
-        .matching_open(pos)
+        .matching_open(pos)?;
+        // Cutting off Rust type arguments before their > can make
+        // the prefix parse lose the < and fall back to a group that
+        // already closed, e.g. the parameters before a return type.
+        // Keep a real enclosing parenthesis or brace when one exists.
+        if self.lang == Some(Lang::Rust)
+            && !result.mismatch
+            && let Some(full) = self.tree
+            && let Some(open) = result.there.as_ref()
+            && let Some(group) = node_at(full.root_node(), open.start).parent()
+            && group.end_byte() < pos
+            && let Some(error) = node_at(full.root_node(), pos - 1)
+                .parent()
+                .filter(Node::is_error)
+            && let Some(angles) =
+                crate::up::ancestors(full.root_node(), error).find(|n| (RUST.list)(*n))
+            && super::syntax::rust_generics(angles)
+            && angles.start_byte() >= group.end_byte()
+        {
+            result.there = Some(angles.start_byte()..angles.start_byte() + 1);
+            result.mismatch = true;
+        }
+        Some(result)
     }
 
     /// One step of navigation over `pred` things, Emacs's nested tactic:

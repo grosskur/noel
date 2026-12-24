@@ -1,0 +1,7 @@
+# Queued input cannot change the offset guessed at mode activation.
+--- file a.py
+def f():
+ <point> print("test")
+--- mode python-ts-mode
+--- keys
+RET

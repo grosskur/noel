@@ -1,0 +1,6 @@
+# A quoted JavaScript argument includes both delimiters.
+--- file app.html
+<script>console.log(<point>"héllo");</script>
+--- mode mhtml-ts-mode
+--- keys
+C-M-f

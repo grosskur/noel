@@ -722,6 +722,8 @@ impl SettingId {
 /// Values set in one buffer, highest priority first in lookup.
 #[derive(Clone, Debug, Default)]
 pub struct LocalSettings {
+    /// The offset inferred when Python mode first parsed this buffer.
+    pub python_indent_offset: Option<Value>,
     /// Set at runtime (`M-x set-variable`, `C-x f`, `C-x C-q` ...).
     pub runtime: HashMap<SettingId, Value>,
     /// From the project's `.noel.toml`.
@@ -826,6 +828,12 @@ impl Settings {
         {
             return (v, Source::UserConfigLanguage(lang.to_string()));
         }
+        if id == SettingId::IndentOffset
+            && language == Some("python")
+            && let Some(v) = local.and_then(|l| l.python_indent_offset.as_ref())
+        {
+            return (v, Source::LanguageDefault("python".into()));
+        }
         if let Some(lang) = language
             && let Some(v) = self.language_defaults.get(lang).and_then(|m| m.get(&id))
         {
@@ -874,6 +882,35 @@ mod tests {
             s.lookup(id, Some(&local), Some("go")),
             (&Value::Int(60), Source::Runtime)
         );
+    }
+
+    #[test]
+    fn python_indent_guess_is_a_buffer_specific_language_default() {
+        let mut settings = Settings::new(4);
+        let mut local = LocalSettings {
+            python_indent_offset: Some(Value::Int(2)),
+            ..LocalSettings::default()
+        };
+        let id = SettingId::IndentOffset;
+        let offset = |s: &Settings, l: &LocalSettings| {
+            i64::from_value(s.lookup(id, Some(l), Some("python")).0)
+        };
+        assert_eq!(offset(&settings, &local), 2);
+        assert_eq!(offset(&settings, &LocalSettings::default()), 4);
+        assert_eq!(
+            settings.lookup(id, Some(&local), Some("rust")).0,
+            &Value::Int(4)
+        );
+        settings
+            .user_language
+            .entry("python".into())
+            .or_default()
+            .insert(id, Value::Int(6));
+        assert_eq!(offset(&settings, &local), 6);
+        local.project.insert(id, Value::Int(3));
+        assert_eq!(offset(&settings, &local), 3);
+        local.runtime.insert(id, Value::Int(8));
+        assert_eq!(offset(&settings, &local), 8);
     }
 
     #[test]

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f<T, U: Ord>() {}\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous group",
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f<T, U: Ord>() {}\n"
+  },
+  "minibuffer": null
+}

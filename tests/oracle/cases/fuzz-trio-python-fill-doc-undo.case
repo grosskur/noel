@@ -1,0 +1,10 @@
+# Even correctly spaced closing quotes give an undo step at the original point.
+--- file a.py
+def f():
+    """Hi
+
+    <point>"""
+    pass
+--- mode python-ts-mode
+--- keys
+M-q C-/

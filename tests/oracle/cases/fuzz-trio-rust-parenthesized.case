@@ -1,0 +1,9 @@
+# Leave a recovered assignment in an unclosed parenthesis alone.
+--- file a.rs
+fn test() {
+    (
+ <point>x = y;
+}
+--- mode rust-ts-mode
+--- keys
+TAB

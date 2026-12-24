@@ -126,6 +126,13 @@ fn lang_indentation_in_region(ed: &mut Editor, moved: &[(usize, usize)]) -> Opti
         && ed.last_command == Some("self-insert-command")
         && pt + 1 >= b.text.len()
         && b.text.char_before(b.text.len()) == Some('\n');
+    opts.python_before_closer = lang == Lang::Python
+        && ed.this_command == Some("indent-for-tab-command")
+        && matches!(
+            b.text
+                .char_at(skip_whitespace(&b.text, pt, b.text.line_limit(pt))),
+            Some(')' | ']' | '}')
+        );
     let st = b.syntax.as_ref()?;
     let line = b.text.line_of(pt);
     // A worker may still be parsing the deletion before this insertion.
@@ -620,11 +627,13 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     | Lang::Make
                     | Lang::Elixir
                     | Lang::Php
+                    | Lang::Python
                     | Lang::Ruby
                     | Lang::JavaScript
                     | Lang::Tsx
                     | Lang::Yaml
                     | Lang::Markdown
+                    | Lang::Mhtml
                     | Lang::Starlark
                     | Lang::Hcl
                     | Lang::Terraform
@@ -646,6 +655,25 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     let passes_over = |ed: &Editor, line: usize| {
         let t = &ed.cur().text;
         let bol = t.clip(t.line_start(line));
+        // Python starts at the first line whose beginning is in the region.
+        if ed.cur().mode.lang() == Some(Lang::Python) {
+            if line == first && r.start > bol {
+                return true;
+            }
+            // An unterminated string can hide the closing delimiter.
+            // Region indentation leaves the literal's margin alone.
+            let start = skip_whitespace(t, bol, t.line_limit(bol));
+            if bol > t.point_min()
+                && matches!(t.char_at(start), Some(')' | ']' | '}'))
+                && ed
+                    .cur()
+                    .structure()
+                    .open_damaged_string(t.line_beginning(bol - 1)..bol)
+                    .is_some()
+            {
+                return true;
+            }
+        }
         let skip = ed
             .cur()
             .mode
@@ -704,7 +732,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
             };
             let r = match ind {
                 Some(Indentation::Cycle(cols))
-                    if cols.contains(&before) && !python_parameter(ed, bol) =>
+                    if cols.contains(&before) && !python_nonstatement(ed, bol) =>
                 {
                     Ok(())
                 }
@@ -735,18 +763,34 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
 }
 
 /// Keep Python statements at an existing candidate column to avoid
-/// changing the program. Inside a function signature indentation can't
-/// start a block, so use the normal hanging indent there.
-fn python_parameter(ed: &Editor, bol: usize) -> bool {
+/// changing the program. A comment, a partial statement in a parse
+/// error, or a continuation cannot move a valid statement into a block.
+fn python_nonstatement(ed: &Editor, bol: usize) -> bool {
     if ed.cur().mode.lang() != Some(Lang::Python) {
         return false;
     }
     let Some(tree) = ed.cur().syntax.as_ref().and_then(|s| s.tree()) else {
         return false;
     };
-    let mut node = tree.root_node().descendant_for_byte_range(bol, bol);
+    let t = &ed.cur().text;
+    let start = skip_whitespace(t, bol, t.line_limit(bol));
+    if t.byte_at(start) == Some(b'#') {
+        return true;
+    }
+    let mut node = tree.root_node().descendant_for_byte_range(start, start);
     while let Some(n) = node {
-        if n.kind() == "parameters" && n.start_byte() < bol {
+        if n.is_error()
+            || (n.kind() == "expression_statement" && n.has_error())
+            || (matches!(
+                n.kind(),
+                "parameters"
+                    | "argument_list"
+                    | "list"
+                    | "dictionary"
+                    | "tuple"
+                    | "parenthesized_expression"
+            ) && n.start_byte() < bol)
+        {
             return true;
         }
         node = n.parent();

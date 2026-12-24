@@ -828,6 +828,7 @@ pub fn build(km: &mut Keymaps, cmds: &Commands) -> KeymapId {
     km.create("c-ts-mode-map", Some(c_base));
     km.create("c++-ts-mode-map", Some(c_base));
     let python = km.create("python-ts-mode-map", Some(prog));
+    bind(km, python, "C-M-h", "python-mark-defun");
     bind(km, python, "DEL", "python-indent-dedent-line-backspace");
     // css-ts-mode, html-ts-mode, and mhtml-ts-mode.
     let css_mode = km.create("css-ts-mode-map", Some(prog));

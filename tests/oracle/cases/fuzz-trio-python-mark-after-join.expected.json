@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "# py comment\n#,\n",
+  "point": 3,
+  "mark": 13,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "# py comment\n#,\n"
+  },
+  "minibuffer": null
+}

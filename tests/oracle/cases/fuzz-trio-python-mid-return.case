@@ -1,0 +1,7 @@
+# A keyword after a partial identifier does not dedent the next line.
+--- file a.py
+def add(x, y):
+    b return x + y<point>
+--- mode python-ts-mode
+--- keys
+RET

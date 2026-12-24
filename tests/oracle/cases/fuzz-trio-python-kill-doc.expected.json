@@ -1,0 +1,21 @@
+{
+  "buffer": "a.py",
+  "text": "def f():\n    \"\"\"\"\n    pass\n",
+  "point": 16,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "\"Some text.\""
+  ],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f():\n    \"\"\"Some text.\"\"\"\n    pass\n"
+  },
+  "minibuffer": null
+}

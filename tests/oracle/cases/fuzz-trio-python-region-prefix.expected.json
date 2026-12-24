@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def f():\n    return 1\n    more()\n",
+  "point": 33,
+  "mark": 27,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def f():\n    return 1\n    more()\n"
+  },
+  "minibuffer": null
+}

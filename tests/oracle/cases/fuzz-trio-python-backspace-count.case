@@ -1,0 +1,6 @@
+# A prefix counts characters without saving them on the kill ring.
+--- file a.py
+a = "café<point>!"
+--- mode python-ts-mode
+--- keys
+M-2 DEL

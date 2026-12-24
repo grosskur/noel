@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "class Item:\n    def label(self, name\n        labels = [\"x\", name]\n        return \", \".join(labels)\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "class Item:\n    def label(self, name\n        labels = [\"x\", name]\n        return \", \".join(labels)\n"
+  },
+  "minibuffer": null
+}

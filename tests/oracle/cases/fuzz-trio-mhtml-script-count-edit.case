@@ -1,0 +1,9 @@
+# Editing restores the full script parser after a narrowed scan.
+--- file app.html
+<script>
+  // x;
+  <point>fn();
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-4 C-b C-SPC C-SPC M-4 C-f M-= SPC DEL C-M-t

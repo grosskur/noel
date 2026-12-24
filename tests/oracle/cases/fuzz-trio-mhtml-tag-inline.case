@@ -1,0 +1,11 @@
+# A block beside its tag has no enclosing standalone statement.
+--- file app.html
+<point><div>
+  <script> function show() {
+    return 1;
+  }
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-x h C-M-\

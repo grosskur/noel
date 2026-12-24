@@ -1,0 +1,6 @@
+# Move back to the missing name before whitespace in an interpolation.
+--- file a.py
+return f"{ <point>}"
+--- mode python-ts-mode
+--- keys
+C-M-p

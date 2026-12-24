@@ -1,0 +1,7 @@
+# An opening bracket after point in a string triggers statement filling.
+--- file a.py
+def caption(row):
+    return f"Na<point>me: {row[0]}"
+--- mode python-ts-mode
+--- keys
+M-q

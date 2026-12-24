@@ -1,0 +1,9 @@
+# Redo ends at the last normalized space after joining lines.
+--- file app.html
+<point><div>
+  <!-- Hello   -->
+world
+</div>
+--- mode mhtml-ts-mode
+--- keys
+M-q C-/ C-?

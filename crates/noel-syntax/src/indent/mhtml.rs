@@ -7,9 +7,9 @@
 //! Below the top level, a `<style>`'s lines are indented as a CSS
 //! buffer's are and a `<script>`'s as a JavaScript buffer's, by those
 //! languages' `indent-offset`s, as Emacs's mode uses css-ts-mode's and
-//! js-ts-mode's rules with `css-indent-offset` and `js-indent-level`. So
-//! where noel's JavaScript has the formatters' shape and not js-ts-mode's
-//! (design §15.5), a `<script>` has it too.
+//! js-ts-mode's rules with `css-indent-offset` and `js-indent-level`.
+//! Interactive indentation uses the embedded mode's anchors, including
+//! the variable name for a continued JavaScript declaration.
 
 use tree_sitter::{Node, Tree};
 
@@ -25,11 +25,20 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
         return html::indent(cx);
     };
 
+    let interactive = cx.lang == Lang::Mhtml && cx.opts.major_mode;
+    let anchor = if interactive {
+        tag_column(cx, elem)
+    } else {
+        Some(cx.column(elem.start_byte()))
+    };
     let top_col = match kind {
         EmbeddedKind::Frontmatter => 0,
         EmbeddedKind::Css | EmbeddedKind::Js => match cx.opts.tag_relative_indent {
-            TagRelativeIndent::True => cx.column(elem.start_byte()) + cx.opts.mhtml_js_css_offset,
-            TagRelativeIndent::Nil => cx.column(elem.start_byte()),
+            TagRelativeIndent::True => anchor.map_or_else(
+                || cx.line_indent(cx.line),
+                |col| col + cx.opts.mhtml_js_css_offset,
+            ),
+            TagRelativeIndent::Nil => anchor.unwrap_or_else(|| cx.line_indent(cx.line)),
             TagRelativeIndent::Ignore => 0,
         },
     };
@@ -69,13 +78,46 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     };
     let mut opts = cx.opts;
     opts.offset = offset;
+
     let mut sub = Cx::new(lang, sub_tree, cx.text, cx.line, opts);
     sub.batch = cx.batch;
     match (kind, lang) {
         (EmbeddedKind::Css, Lang::Scss) => scss::indent_in_mhtml(&sub, top_col),
-        (EmbeddedKind::Css, _) => css::indent_in_mhtml(&sub, top_col),
-        (EmbeddedKind::Js | EmbeddedKind::Frontmatter, _) => js::indent_in_mhtml(&sub, top_col),
+        (EmbeddedKind::Css, _) => css::indent_in_mhtml(&sub, top_col, interactive),
+        (EmbeddedKind::Js | EmbeddedKind::Frontmatter, _) => {
+            js::indent_in_mhtml(&sub, top_col, interactive)
+        }
     }
+}
+
+/// Interactive indentation anchors at the nearest complete opening
+/// tag on one line. With point in HTML on the same line (for example,
+/// in the end tag) the line start itself is the anchor.
+fn tag_column(cx: &Cx, elem: Node) -> Option<usize> {
+    let raw = elem.child(1)?;
+    if matches!(cx.batch, super::Batch::Moved(_))
+        && cx.text.point() >= raw.end_byte()
+        && cx.text.point() <= cx.text.line_end(cx.line)
+    {
+        return Some(0);
+    }
+    if cx.text.line_of(elem.start_byte()) == cx.text.line_of(raw.start_byte()) {
+        return Some(cx.column(elem.start_byte()));
+    }
+    // A split tag has no anchor of its own.
+    for line in (0..cx.text.line_of(elem.start_byte())).rev() {
+        let start = cx.text.line_start(line);
+        let s = cx.text.slice_string(start..cx.text.line_end(line));
+        if let Some(i) = s.rfind('>')
+            && let Some(at) = ["<script", "<style"]
+                .into_iter()
+                .filter_map(|name| s[..i].rfind(name))
+                .max()
+        {
+            return Some(cx.column(start + at));
+        }
+    }
+    None
 }
 
 #[derive(Clone, Copy)]
@@ -205,9 +247,9 @@ pub(super) fn template_indent(
         let mut sub = Cx::new(lang, body, cx.text, cx.line, cx.opts);
         sub.batch = cx.batch;
         return Some(match lang {
-            Lang::Css => css::indent_in_mhtml(&sub, top),
+            Lang::Css => css::indent_in_mhtml(&sub, top, false),
             Lang::Scss => scss::indent_in_mhtml(&sub, top),
-            _ => js::indent_in_mhtml(&sub, top),
+            _ => js::indent_in_mhtml(&sub, top, false),
         });
     }
     let (lang, node) = crate::mhtml::expression_at(cx.lang, tree, Some(page), cx.bol)?;
@@ -260,6 +302,6 @@ pub(super) fn template_indent(
             i => i,
         }
     } else {
-        js::indent_in_mhtml(&sub, top)
+        js::indent_in_mhtml(&sub, top, false)
     })
 }

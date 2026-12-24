@@ -1,0 +1,9 @@
+# Redo of a filled Python statement finishes at the stripped first indentation.
+--- file a.py
+def f():
+    x = (
+        "a<point>b"
+    )
+--- mode python-ts-mode
+--- keys
+M-q C-/ C-?

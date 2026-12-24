@@ -1,0 +1,8 @@
+# A missing terminator at the end of a line comment suppresses paragraph filling.
+--- file a.rs
+fn f()
+// hello
+// <point>
+--- mode rust-ts-mode
+--- keys
+M-q

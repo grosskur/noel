@@ -1,0 +1,10 @@
+# Filling a blank line still corrects the docstring closing quotes.
+--- file a.py
+def f():
+    """Test.
+<point>
+    More."""
+    return 1
+--- mode python-ts-mode
+--- keys
+M-q

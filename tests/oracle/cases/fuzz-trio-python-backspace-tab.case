@@ -1,0 +1,6 @@
+# Delete one column of a tab inside the line.
+--- file a.py
+key	<point>= 42
+--- mode python-ts-mode
+--- keys
+DEL

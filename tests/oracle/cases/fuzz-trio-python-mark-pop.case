@@ -1,0 +1,7 @@
+# Marking a header remembers the end of that line.
+--- file a.py
+def <point>first(x):
+    return x
+--- mode python-ts-mode
+--- keys
+C-M-h C-u C-SPC

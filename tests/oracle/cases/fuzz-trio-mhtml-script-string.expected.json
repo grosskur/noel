@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<script>console.log(\"héllo\");</script>\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<script>console.log(\"héllo\");</script>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# Leave the quoted argument before leaving its call.
+--- file app.html
+<script>console.log("hé<point>llo");</script>
+--- mode mhtml-ts-mode
+--- keys
+C-M-u

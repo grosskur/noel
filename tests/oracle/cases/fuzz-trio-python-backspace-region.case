@@ -1,0 +1,6 @@
+# Backspace respects an active region.
+--- file a.py
+text = "abc<point>def"
+--- mode python-ts-mode
+--- keys
+C-SPC C-f C-f DEL

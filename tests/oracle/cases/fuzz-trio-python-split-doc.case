@@ -1,0 +1,8 @@
+# A newline in a docstring takes the margin of the opening quotes.
+--- file a.py
+def normalize(text):
+    """Strip <point>spaces."""
+    return text.strip()
+--- mode python-ts-mode
+--- keys
+RET

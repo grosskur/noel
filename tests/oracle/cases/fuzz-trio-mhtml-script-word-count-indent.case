@@ -1,0 +1,11 @@
+# Counting the function keyword leaves only a fragment for defun lookup.
+--- file app.html
+<script>
+ // js
+  <point>function foo() {
+    return 42;
+  }
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-@ M-= M-q

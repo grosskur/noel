@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def add(x, y\n\n        ):\n    return x + y\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def add(x, y\n):\n    return x + y\n"
+  },
+  "minibuffer": null
+}

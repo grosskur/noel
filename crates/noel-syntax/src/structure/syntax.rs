@@ -28,6 +28,12 @@ fn jsx_tag(n: Node) -> bool {
         .is_some_and(|end| matches!(end.kind(), ">" | "/>") && !end.is_missing())
 }
 
+/// Generic arguments and parameters have paired character syntax.
+/// Qualified paths and lifetime binders are groups in the tree only.
+pub(super) fn rust_generics(n: Node) -> bool {
+    matches!(n.kind(), "type_arguments" | "type_parameters")
+}
+
 impl Structure<'_> {
     /// A stray angle bracket in malformed HEEx is punctuation
     /// when skipping to the next expression for transposition.
@@ -46,12 +52,13 @@ impl Structure<'_> {
     /// A tag or template argument delimiter stops the punctuation
     /// skip in transpose-sexps. A comparison or an arrow doesn't.
     pub fn angle_delimiter(&self, pos: usize) -> bool {
-        matches!(self.lang, Some(Lang::Tsx | Lang::Cpp))
+        matches!(self.lang, Some(Lang::Tsx | Lang::Cpp | Lang::Rust))
             && self.tree.is_some_and(|tree| {
                 let leaf = super::treesit::node_at(tree.root_node(), pos);
                 !leaf.is_named()
                     && leaf.parent().is_some_and(|parent| match self.lang {
                         Some(Lang::Cpp) => parent.kind() == "template_argument_list",
+                        Some(Lang::Rust) => rust_generics(parent),
                         _ => jsx_tag(parent),
                     })
             })
@@ -1431,6 +1438,11 @@ impl<'s, 't> Units<'s, 't> {
             if self.st.lang == Some(Lang::Mhtml) {
                 let table = match n.kind() {
                     "text" => Some(Table::Text),
+                    // A missing attribute quote can leave the rest
+                    // of the document in an error's value node.
+                    "attribute_value" if n.parent().is_some_and(|p| p.is_error()) => {
+                        return Unit::AngleChars(start, end);
+                    }
                     "raw_text" => match self.stack.last().map(|l| l.node.kind()) {
                         Some("style_element") => Some(Table::code(Some(Lang::Css))),
                         Some("script_element") => Some(Table::code(Some(Lang::JavaScript))),
@@ -1454,16 +1466,7 @@ impl<'s, 't> Units<'s, 't> {
         // pairs `<` and `>` on tags (`<`, `>`, `</`, `/>`).
         let angle = text.contains(['<', '>'])
             && match self.st.lang {
-                Some(Lang::Rust) => {
-                    (text == "<" || text == ">")
-                        && matches!(
-                            top.node.kind(),
-                            "type_arguments"
-                                | "type_parameters"
-                                | "bracketed_type"
-                                | "for_lifetimes"
-                        )
-                }
+                Some(Lang::Rust) => (text == "<" || text == ">") && rust_generics(top.node),
                 Some(Lang::Cpp) => {
                     (text == "<" || text == ">") && top.node.kind() == "template_argument_list"
                 }
@@ -1620,15 +1623,16 @@ impl Units<'_, '_> {
             && !(matches!(self.st.lang, Some(Lang::Bash | Lang::Heex))
                 && self.stack.first().is_some_and(|l| l.node.has_error()));
         loop {
-            // In broken Go code a string quote survives as a token,
+            // In incomplete Go and Rust a string quote survives as a token,
             // a rune opener as part of an error leaf. Either can pair
             // with a quote inside another node. Use character syntax
             // for the remainder of this scan.
-            if self.st.lang == Some(Lang::Go)
+            if matches!(self.st.lang, Some(Lang::Go | Lang::Rust))
                 && self.stack.last().is_some_and(|l| l.node.is_error())
                 && let Some(n) = self.current()
                 && ((n.kind() == "\"" && !n.is_missing())
-                    || (n.is_error()
+                    || (self.st.lang == Some(Lang::Go)
+                        && n.is_error()
                         && n.child_count() == 0
                         && self.st.text.byte_at(n.start_byte()) == Some(b'\'')))
             {
@@ -2002,7 +2006,15 @@ impl<'s, 't> Items<'s, 't> {
     fn slash_comments(&self) -> bool {
         matches!(
             self.st.lang,
-            Some(Lang::Php | Lang::Go | Lang::Cpp | Lang::C | Lang::CSharp | Lang::JavaScript)
+            Some(
+                Lang::Php
+                    | Lang::Go
+                    | Lang::Cpp
+                    | Lang::C
+                    | Lang::CSharp
+                    | Lang::JavaScript
+                    | Lang::Rust
+            )
         )
     }
 
@@ -2014,18 +2026,46 @@ impl<'s, 't> Items<'s, 't> {
             Some(Lang::Markdown) if delim == '`' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
-            Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css) if delim != '`' => true,
+            Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css | Lang::Mhtml) if delim != '`' => {
+                true
+            }
             Some(Lang::JavaScript) => true,
-            Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir) if delim == '"' => {
+            Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir | Lang::Rust)
+                if delim == '"' =>
+            {
                 true
             }
             Some(Lang::Toml | Lang::Yaml) if delim != '`' => true,
+            Some(Lang::Python) if self.st.treesit && delim != '`' => true,
             Some(Lang::Proto) if delim == '"' => false,
             _ => return None,
         };
         let t = self.st.text;
+        // The two innermost quotes of a triple-quoted Python string
+        // are string fences. A fence pairs with another fence. The
+        // outer quotes retain their usual single-character syntax.
+        let fence = |p: usize| {
+            if self.st.lang != Some(Lang::Python) {
+                return false;
+            }
+            let Some(tree) = self.st.tree else {
+                return false;
+            };
+            let leaf = super::treesit::node_at(tree.root_node(), p);
+            if leaf.end_byte() - leaf.start_byte() < 3 {
+                return false;
+            }
+            let start = match leaf.kind() {
+                "string_start" if leaf.end_byte() == p + 1 => p - 2,
+                "string_end" if leaf.start_byte() == p => p,
+                _ => return false,
+            };
+            t.char_at(start) == t.char_at(start + 1) && t.char_at(start) == t.char_at(start + 2)
+        };
+        let opening = fence(self.at - usize::from(self.forward));
         let quote = |&(p, c): &(usize, char)| {
-            c == delim
+            (c == delim || (opening && matches!(c, '\'' | '"')))
+                && fence(p) == opening
                 && (self.st.lang == Some(Lang::Sql)
                     || (delim == '`' && self.st.lang == Some(Lang::Markdown))
                     || t.chars_before(p).take_while(|&(_, c)| c == '\\').count() % 2 == 0)
@@ -2166,7 +2206,10 @@ impl Items<'_, '_> {
                         });
                     }
                     if matches!(c, '"' | '\'' | '`')
-                        && matches!(u, Unit::Chars(..))
+                        && matches!(
+                            u,
+                            Unit::Chars(..) | Unit::TableChars(_, _, Table::Code { .. })
+                        )
                         && let Some(atom) = self.quoted_atom(c, start, end)
                     {
                         return Some(atom);
@@ -2217,7 +2260,10 @@ impl Items<'_, '_> {
                     }
                     if matches!(c, '"' | '\'' | '`')
                         && !quoted
-                        && matches!(u, Unit::Chars(..))
+                        && matches!(
+                            u,
+                            Unit::Chars(..) | Unit::TableChars(_, _, Table::Code { .. })
+                        )
                         && let Some(atom) = self.quoted_atom(c, start, end)
                     {
                         return Some(atom);

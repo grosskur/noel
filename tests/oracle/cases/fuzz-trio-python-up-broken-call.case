@@ -1,0 +1,10 @@
+# Forward up-list includes every line of a statement with a missing closer.
+--- file a.py
+def f():
+    if x:
+        <point>return (x + 1
+    else:
+        return 0
+--- mode python-ts-mode
+--- keys
+M-- C-M-u

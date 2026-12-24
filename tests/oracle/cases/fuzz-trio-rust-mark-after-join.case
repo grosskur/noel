@@ -1,0 +1,8 @@
+# Undo after filling a region ending in indentation leaves mark at the old line break.
+--- file a.rs
+fn f() {
+ <mark>   // text
+    <point>}
+--- mode rust-ts-mode
+--- keys
+C-x C-x M-q C-/

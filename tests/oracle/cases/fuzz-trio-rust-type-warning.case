@@ -1,0 +1,6 @@
+# A stray closing parenthesis in a return type mismatches the generic opener.
+--- file a.rs
+fn f() -> Vec<<point>u32> { todo!() }
+--- mode rust-ts-mode
+--- keys
+)

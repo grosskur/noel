@@ -1,0 +1,7 @@
+# Dedent to the previous level even with a count.
+--- file a.py
+def f():
+	<point>print("ok")
+--- mode python-ts-mode
+--- keys
+M-2 DEL

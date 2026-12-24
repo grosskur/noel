@@ -1,0 +1,7 @@
+# Block navigation recognizes a keyword changed to upper case.
+--- file a.py
+DEF<point> scale(x):
+    return x * 2
+--- mode python-ts-mode
+--- keys
+C-M-u

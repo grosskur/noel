@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<style>\n  /* Main menu. */ nav a { /* color: xxxx; */ /* padding: 2px; */\n  > <!-- -->\n<nav><a href=\"home.html\">Home</a></nav>\n",
+  "point": 84,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<style>\n  /* Main menu. */\n  nav a {\n    /* color: xxxx; */\n    /* padding: 2px; */\n  > <!--  -->\n<nav><a href=\"home.html\">Home</a></nav>\n"
+  },
+  "minibuffer": null
+}

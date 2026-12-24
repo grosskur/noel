@@ -1,0 +1,10 @@
+# TAB also cycles to outer levels inside a dictionary.
+--- file a.py
+def labels():
+    d = {
+        "a": 1,
+        <point>"b": 2,
+    }
+--- mode python-ts-mode
+--- keys
+TAB TAB

@@ -116,6 +116,13 @@ pub fn commands() -> Vec<CommandSpec> {
             "Put the region around the function definition at or after point,\nwith the comments and blank lines before it."
         ),
         cmd!(
+            "python-mark-defun",
+            python_mark_defun,
+            n,
+            "&optional ALLOW-EXTEND",
+            "Mark the Python function or class at or after point.\nOn a definition line, start the search from the end of the line."
+        ),
+        cmd!(
             "noel-inspect-syntax",
             noel_inspect_syntax,
             n,
@@ -761,6 +768,14 @@ fn extend_defun_mark(
         p = next;
     }
     Ok(p)
+}
+
+fn python_mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    let pt = ed.point();
+    if ed.structure().python_defun_header(pt) {
+        ed.set_point(ed.cur().text.line_limit(pt));
+    }
+    mark_defun(ed, arg)
 }
 
 pub fn mark_defun(ed: &mut Editor, arg: PrefixArg) -> CmdResult {

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f() { let y = f::<i32>(x); }\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f() { let y = f::<i32>(x); }\n"
+  },
+  "minibuffer": null
+}

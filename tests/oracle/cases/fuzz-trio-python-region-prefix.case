@@ -1,0 +1,8 @@
+# A partial first line of a Python region keeps its original margin.
+--- file a.py
+def f():
+    return 1
+    <point>more()
+--- mode python-ts-mode
+--- keys
+C-SPC C-e C-M-\

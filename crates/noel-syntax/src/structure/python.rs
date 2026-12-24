@@ -40,7 +40,7 @@ fn block_start(t: &Text, bol: usize) -> Option<usize> {
         {
             e = t.next_char_pos(e);
         }
-        (t.slice_string(from..e), e)
+        (t.slice_string(from..e).to_ascii_lowercase(), e)
     };
     let (w, end) = word(start);
     if KEYWORDS.contains(&w.as_str()) {
@@ -115,6 +115,52 @@ impl<'a> Structure<'a> {
         inside.then(|| n.byte_range())
     }
 
+    /// Python fills the statement in a bracketed expression containing a
+    /// string, or when an opening bracket follows point on that line.
+    pub fn python_fill_statement(&self, pos: usize) -> Option<Range<usize>> {
+        if self.lang != Some(crate::Lang::Python) {
+            return None;
+        }
+        let (_, root) = self.things()?;
+        let t = self.text;
+        let r = self
+            .py_string(root, pos)
+            .or_else(|| self.open_damaged_string(t.point_min()..pos).map(|p| p..pos))?;
+        // Triple-quoted literals have their own fill operation,
+        // even if a doctest or code sample contains parentheses.
+        let end = t.line_limit(pos);
+        let (quote, _) = t
+            .chars_from(r.start)
+            .take_while(|&(p, _)| p < r.end)
+            .find(|&(_, c)| matches!(c, '"' | '\''))?;
+        if t.starts_with_at(quote, "\"\"\"") || t.starts_with_at(quote, "'''") {
+            return None;
+        }
+        if self.py_brackets(root, r.start).is_none()
+            && !t
+                .chars_from(pos)
+                .take_while(|&(p, _)| p < end)
+                .any(|(_, ch)| matches!(ch, '(' | '[' | '{'))
+        {
+            return None;
+        }
+        let first = t.bol(self.py_beginning_of_statement(root, pos));
+        let end = self.py_end_of_statement(root, pos);
+        (first >= t.point_min() && end <= t.point_max()).then_some(first..end)
+    }
+
+    /// Whether point is inside a Python bracket pair that started
+    /// above this line, including a pair containing an unfinished item.
+    pub fn python_continuation(&self, pos: usize) -> bool {
+        let Some((_, root)) = self.things() else {
+            return false;
+        };
+        self.lang == Some(crate::Lang::Python)
+            && self
+                .py_brackets(root, pos)
+                .is_some_and(|r| r.start < self.text.line_beginning(pos))
+    }
+
     /// The innermost brackets around `pos`, from the opening one's start
     /// to the closing one's end: the syntax table's, so a subscript's
     /// too, which is no list to the tree. `pos` right before the closing
@@ -172,6 +218,21 @@ impl<'a> Structure<'a> {
             .all(|(_, c)| c.is_whitespace())
     }
 
+    /// In a damaged header the parser can leave an opener by
+    /// itself in an error node. Following lines are still part of
+    /// the same statement, even if they start with a block keyword.
+    fn py_unclosed(&self, root: Node<'a>, pos: usize) -> Option<usize> {
+        let t = self.text;
+        if !root.has_error() || pos <= t.point_min() {
+            return None;
+        }
+        self.open_damaged_string(t.point_min()..pos).or_else(|| {
+            self.up_list_default(pos, -1)
+                .ok()
+                .filter(|&p| p < pos && matches!(t.char_at(p), Some('(' | '[' | '{')))
+        })
+    }
+
     /// `python-nav-beginning-of-statement`: the indentation of the line
     /// the statement at `pos` starts on, which is above `pos`'s when that
     /// one starts in brackets or in a string, or after a backslash.
@@ -184,6 +245,7 @@ impl<'a> Structure<'a> {
                 .or_else(|| self.py_string(root, bol));
             bol = match around {
                 Some(r) => t.bol(r.start),
+                None if let Some(p) = self.py_unclosed(root, bol) => t.bol(p),
                 None if t.char_before(bol - 1) == Some('\\') => t.bol(bol - 1),
                 None => break,
             };
@@ -203,6 +265,7 @@ impl<'a> Structure<'a> {
                 .or_else(|| self.py_brackets(root, eol));
             eol = match around {
                 Some(r) => t.eol(r.end.max(eol + 1).min(t.len())),
+                None if self.py_unclosed(root, eol).is_some() => t.len(),
                 None if t.char_before(eol) == Some('\\') => t.eol(eol + 1),
                 None => break,
             };
@@ -389,6 +452,9 @@ impl<'a> Structure<'a> {
         c: Columns,
     ) -> Result<usize, ScanError> {
         let t = self.text;
+        if self.open_damaged_string(t.point_min()..pos).is_some() {
+            return Ok(pos);
+        }
         match self.py_context(root, pos) {
             Context::Literal => return Ok(pos),
             Context::Brackets => return self.up_list(pos, if forward { 1 } else { -1 }),
@@ -396,7 +462,15 @@ impl<'a> Structure<'a> {
             // an error node. The character scan still sees it, so
             // use tree motion within the expression as usual.
             Context::Code if root.has_error() && self.up_list_default(pos, -1).is_ok() => {
-                return self.up_list(pos, if forward { 1 } else { -1 });
+                return self
+                    .up_list(pos, if forward { 1 } else { -1 })
+                    .map_err(|e| {
+                        if e.reason.is_none() {
+                            self.scan_error("No more sexp to move across", pos, pos)
+                        } else {
+                            e
+                        }
+                    });
             }
             Context::Code => {}
         }
@@ -435,11 +509,41 @@ impl<'a> Structure<'a> {
         Ok(self.py_beginning_of_block(root, pos, c).unwrap_or(pos))
     }
 
+    /// A Python definition line in code, including a header that the
+    /// parser has not recognized yet in the middle of an edit.
+    pub fn python_defun_header(&self, pos: usize) -> bool {
+        if self.lang != Some(crate::Lang::Python) {
+            return false;
+        }
+        let Some((_, root)) = self.things() else {
+            return false;
+        };
+        let t = self.text;
+        let start = skip_blanks(t, t.line_beginning(pos));
+        let Some(end) = block_start(t, start) else {
+            return false;
+        };
+        let header = t.slice_string(start..end).to_ascii_lowercase();
+        let name = skip_blanks(t, end);
+        matches!(
+            header.split_ascii_whitespace().last(),
+            Some("def" | "class")
+        ) && name > end
+            && t.char_at(name)
+                .is_some_and(|ch| ch == '_' || ch.is_alphabetic())
+            && self.py_context(root, start) == Context::Code
+    }
+
     /// The offset python-mode guesses for the buffer
     /// (`python-indent-guess-indent-offset`): the indentation of what
     /// follows the first block start at column 0 whose statement ends
     /// with a colon.
-    fn py_guess_offset(&self, root: Node<'a>, tab_width: usize) -> Option<usize> {
+    pub fn python_guess_offset(&self, tab_width: usize) -> Option<usize> {
+        if self.lang != Some(crate::Lang::Python) {
+            return None;
+        }
+        let (_, root) = self.things()?;
+        let tab_width = tab_width.max(1);
         let t = self.text;
         let mut bol = 0;
         while bol < t.len() {
@@ -467,15 +571,15 @@ impl<'a> Structure<'a> {
     /// brackets around `pos` or else the block it is in. Backward that is
     /// the block's first statement, and from there the start of the
     /// block around it; forward, the block's end. In a string or a
-    /// comment, and at the top level, it stays where it is. `default`
-    /// is the offset of a buffer whose own can't be guessed. `None` in
+    /// comment, and at the top level, it stays where it is. Use the
+    /// buffer's offset as determined on mode activation. `None` in
     /// another language.
     pub fn python_up_list(
         &self,
         pos: usize,
         n: i64,
         tab_width: usize,
-        default: usize,
+        offset: usize,
     ) -> Option<Result<usize, ScanError>> {
         if self.lang != Some(crate::Lang::Python) {
             return None;
@@ -483,9 +587,7 @@ impl<'a> Structure<'a> {
         let (_, root) = self.things()?;
         let c = Columns {
             tab_width: tab_width.max(1),
-            offset: self
-                .py_guess_offset(root, tab_width.max(1))
-                .unwrap_or(default),
+            offset: offset.max(1),
         };
         let mut p = pos;
         for _ in 0..n.unsigned_abs() {

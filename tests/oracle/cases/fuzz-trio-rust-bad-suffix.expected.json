@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "fn f() {\n    xs.iter()\n        .copied()\n        .filter(|v| v > 0)\n        .colle\n",
+  "point": 1,
+  "mark": 84,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "fn f() {\n    xs.iter()\n        .copied()\n        .filter(|v| v > 0)\n        .colle\n"
+  },
+  "minibuffer": null
+}

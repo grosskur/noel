@@ -1,0 +1,8 @@
+# A complete method declaration has no missing terminator after the comment.
+--- file a.rs
+fn f() {}
+// hello
+// <point>
+--- mode rust-ts-mode
+--- keys
+M-q

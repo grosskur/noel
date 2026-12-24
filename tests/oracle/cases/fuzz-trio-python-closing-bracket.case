@@ -1,0 +1,9 @@
+# Typing an opening bracket before a closer keeps the original margin.
+--- file a.py
+def values():
+    d = {
+        "a": 1,
+    <point>}
+--- mode python-ts-mode
+--- keys
+(

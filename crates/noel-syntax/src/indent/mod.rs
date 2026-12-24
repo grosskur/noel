@@ -83,6 +83,8 @@ pub struct IndentOptions {
     /// Electric RET at the end of a line being typed at the end of
     /// the buffer. Lua can indent an as-yet unclosed block there.
     pub typing_newline: bool,
+    /// TAB immediately before a closing delimiter in Python.
+    pub python_before_closer: bool,
     /// Columns per level (`indent-offset`).
     pub offset: usize,
     /// The buffer's `tab-width`, for the columns of tabs.
@@ -176,6 +178,7 @@ impl IndentOptions {
         IndentOptions {
             major_mode: false,
             typing_newline: false,
+            python_before_closer: false,
             offset: lang.info().indent_offset,
             tab_width,
             style: CStyle::default(),
@@ -280,7 +283,7 @@ pub fn indent_line_in_region(
         IndentStrategy::Rules => match lang {
             Lang::Bash => bash::indent(&cx),
             Lang::Go => go::indent(&cx),
-            Lang::Rust => rules::indent_or_keep(&cx, &rust::TABLE),
+            Lang::Rust => rust::indent(&cx),
             Lang::JavaScript | Lang::TypeScript | Lang::Tsx => js::indent(&cx),
             Lang::Json => json::indent(&cx),
             Lang::Hcl | Lang::Terraform => hcl::indent(&cx, tree),

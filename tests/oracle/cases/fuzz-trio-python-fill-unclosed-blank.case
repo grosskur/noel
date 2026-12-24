@@ -1,0 +1,12 @@
+# A blank line still ends the paragraph in an unfinished statement.
+--- file a.py
+def values():
+    d = {
+        "a": 1,
+        "b": "unfinished
+        <point>
+    }
+    return d
+--- mode python-ts-mode
+--- keys
+M-q

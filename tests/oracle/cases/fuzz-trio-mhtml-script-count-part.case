@@ -1,0 +1,9 @@
+# A narrowed sibling can be adjacent to the enclosing end tag.
+--- file app.html
+<script>
+  // x;
+  <point>fn();
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-4 C-b C-SPC C-SPC M-4 C-f M-= C-M-t

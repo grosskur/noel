@@ -1,0 +1,8 @@
+# Undo restores indentation and the original string position.
+--- file a.py
+def tags():
+    names = ["ap<point>ple", "pear"]
+    return names
+--- mode python-ts-mode
+--- keys
+M-q C-/

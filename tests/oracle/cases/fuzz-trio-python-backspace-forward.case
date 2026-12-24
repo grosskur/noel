@@ -1,0 +1,6 @@
+# A negative count deletes forward without killing.
+--- file a.py
+return <point>answer
+--- mode python-ts-mode
+--- keys
+M-- DEL

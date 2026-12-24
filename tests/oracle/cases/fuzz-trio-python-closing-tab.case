@@ -1,0 +1,9 @@
+# An explicit TAB at a trailing closer chooses its closing margin.
+--- file a.py
+def values():
+    d = {
+        "a": 1,
+    <point>}
+--- mode python-ts-mode
+--- keys
+a TAB

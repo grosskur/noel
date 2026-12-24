@@ -1,0 +1,7 @@
+# Undo restores the comment on its own line with mark before the break.
+--- file a.rs
+// <point>word
+// <mark>more
+--- mode rust-ts-mode
+--- keys
+M-q C-/

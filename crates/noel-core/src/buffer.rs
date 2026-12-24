@@ -353,6 +353,9 @@ pub struct Buffer {
     /// back: from then on `M-j` breaks a line as it does in a
     /// JavaScript file, anywhere in the buffer.
     pub script_comment_breaks: bool,
+    /// In MHTML, whether the last comment command installed CSS's
+    /// paragraph starter. A subsequent HTML comment command resets it.
+    pub(crate) style_comment_starts: bool,
     /// Whether a comment command initialized sql-mode's comment-start-skip.
     pub(crate) sql_comments_normalized: bool,
     /// In php-ts-mode the first comment command fixes comment-use-syntax
@@ -522,6 +525,7 @@ impl Buffer {
             comment_start: None,
             block_comments: None,
             script_comment_breaks: false,
+            style_comment_starts: false,
             sql_comments_normalized: false,
             php_comment_use_syntax: None,
             syntax: None,

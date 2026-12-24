@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<p id=x\"héllo\">Hi</p>\n",
+  "point": 8,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<p id=x\"héllo\">Hi</p>\n"
+  },
+  "minibuffer": null
+}

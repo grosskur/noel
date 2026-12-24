@@ -1,0 +1,9 @@
+# HTML comment commands recognize a script line comment beside an end tag.
+--- file app.html
+<div>
+  <script>
+    // text</script><point>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-;

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def first(x):\n    return x\n",
+  "point": 28,
+  "mark": 14,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def first(x):\n    return x\n"
+  },
+  "minibuffer": null
+}

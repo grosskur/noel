@@ -17,14 +17,14 @@ use super::rules::Site;
 use super::{Cx, Indentation, generic};
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
-    indent_with_top(cx, None)
+    indent_with_top(cx, None, cx.opts.major_mode)
 }
 
-pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize) -> Indentation {
-    indent_with_top(cx, Some(top_col))
+pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize, interactive: bool) -> Indentation {
+    indent_with_top(cx, Some(top_col), interactive)
 }
 
-fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
+fn indent_with_top(cx: &Cx, top_col: Option<usize>, interactive: bool) -> Indentation {
     let site = Site::new(cx, &[]);
     // An unmatched parenthesis in a preceding at-rule does not
     // enclose a separate top-level rule.
@@ -47,11 +47,12 @@ fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
     // of its open brace even if the parser already inserted a missing
     // closer. In existing code, a broken selector or media query has
     // no reason to shift a sibling declaration or the rest of the file.
-    if !cx.opts.major_mode || top_col.is_some() {
+    if !interactive {
         if let Some(col) = generic::recover_by_brackets(cx) {
             return Indentation::Column(col);
         }
-    } else if cx.blank
+    } else if top_col.is_none()
+        && cx.blank
         && cx.start == cx.bol
         && cx.line > 0
         && !cx.is_blank_line(cx.line - 1)
@@ -69,13 +70,13 @@ fn indent_with_top(cx: &Cx, top_col: Option<usize>) -> Indentation {
             return Indentation::Column(base + cx.opts.offset);
         }
     }
-    match column(&site, cx, top_col) {
+    match column(&site, cx, top_col, interactive) {
         Some(col) => Indentation::Column(col),
         None => Indentation::Keep,
     }
 }
 
-fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
+fn column(s: &Site, cx: &Cx, top_col: Option<usize>, interactive: bool) -> Option<usize> {
     let parent = s.parent;
     let pkind = parent.kind();
 
@@ -93,8 +94,7 @@ fn column(s: &Site, cx: &Cx, top_col: Option<usize>) -> Option<usize> {
         // A dimension's only leaf starts at the unit, after the
         // digits. Interactive css-ts-mode has no node to indent
         // there, even if the value starts a new declaration line.
-        if cx.opts.major_mode
-            && top_col.is_none()
+        if interactive
             && cx
                 .smallest_at(cx.bol)
                 .child(0)

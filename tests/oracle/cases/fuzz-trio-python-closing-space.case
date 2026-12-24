@@ -1,0 +1,8 @@
+# Electric indentation preserves point on a typed space before a closer.
+--- file a.py
+def add(x, y
+<point>):
+    pass
+--- mode python-ts-mode
+--- keys
+SPC

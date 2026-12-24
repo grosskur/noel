@@ -1,0 +1,10 @@
+# Splitting a match before its body keeps the separating space.
+--- file a.rs
+fn f(x: i32) {
+    match x<point> {
+        _ => (),
+    }
+}
+--- mode rust-ts-mode
+--- keys
+RET

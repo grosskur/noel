@@ -1,0 +1,6 @@
+# Do not partially delete on running out of characters.
+--- file a.py
+x<point> = 10
+--- mode python-ts-mode
+--- keys
+M-2 DEL

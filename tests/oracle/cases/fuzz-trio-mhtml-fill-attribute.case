@@ -1,0 +1,9 @@
+# Leave the span name and its first attribute on the same line.
+--- file app.html
+<div>
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  a<point> <span role="button">
+</div>
+--- mode mhtml-ts-mode
+--- keys
+M-q

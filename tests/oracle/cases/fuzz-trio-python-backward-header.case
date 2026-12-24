@@ -1,0 +1,9 @@
+# An unterminated method header leaves following lines in its statement.
+--- file a.py
+class Item:
+    def label(self, name
+        labels = ["x", name]
+        return ", ".join(labels)<point>
+--- mode python-ts-mode
+--- keys
+M-a

@@ -1,0 +1,8 @@
+# A preceding empty line makes the tag part of the paragraph.
+--- file app.html
+
+<div class="a"> <!-- <point> -->
+</div>
+--- mode mhtml-ts-mode
+--- keys
+M-q

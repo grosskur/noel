@@ -1,0 +1,8 @@
+# The preceding raw text includes its leading newline and indentation.
+--- file app.html
+<style>
+  p {color: red;}
+  <point></style>
+--- mode mhtml-ts-mode
+--- keys
+C-M-t

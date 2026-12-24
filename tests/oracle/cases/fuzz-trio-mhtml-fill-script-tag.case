@@ -1,0 +1,8 @@
+# An HTML opener immediately after the script tag stays in place.
+--- file app.html
+<script> <!-- <point> -->
+  fn();
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-q

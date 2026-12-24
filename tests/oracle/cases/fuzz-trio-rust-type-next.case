@@ -1,0 +1,6 @@
+# Inside a result type the body is outside the current group.
+--- file a.rs
+fn f() -> Vec<u<point>32> { todo!() }
+--- mode rust-ts-mode
+--- keys
+C-M-n

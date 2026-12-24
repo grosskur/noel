@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "// words (first)\nfn f() {}\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// words (first)\nfn f() {}\n"
+  },
+  "minibuffer": null
+}

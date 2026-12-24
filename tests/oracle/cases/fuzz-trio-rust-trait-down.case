@@ -1,0 +1,6 @@
+# The angles in a qualified path have punctuation syntax.
+--- file a.rs
+fn f() { let x = <T as <point>Trait>::foo(); }
+--- mode rust-ts-mode
+--- keys
+C-M-d

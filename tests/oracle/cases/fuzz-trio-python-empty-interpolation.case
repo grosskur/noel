@@ -1,0 +1,6 @@
+# A missing expression in an f-string is no group to move over.
+--- file a.py
+return f"{<point>}: {items[key]}"
+--- mode python-ts-mode
+--- keys
+C-M-p

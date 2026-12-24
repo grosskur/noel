@@ -1,0 +1,6 @@
+# Two kills can cross the string boundaries in a damaged dictionary.
+--- file a.py
+names = {"b<point>": "bakery", "c": "café"}
+--- mode python-ts-mode
+--- keys
+C-M-k C-M-k

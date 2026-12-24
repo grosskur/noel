@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rs",
+  "text": "// word\n// more\n",
+  "point": 4,
+  "mark": 8,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.rs",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rs": "// word\n// more\n"
+  },
+  "minibuffer": null
+}

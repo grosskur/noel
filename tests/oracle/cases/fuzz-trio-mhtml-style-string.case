@@ -1,0 +1,6 @@
+# Move back over a CSS string and its quotes.
+--- file app.html
+<style>p { content: "héllo"<point>; }</style>
+--- mode mhtml-ts-mode
+--- keys
+C-M-b

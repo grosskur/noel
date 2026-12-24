@@ -1,0 +1,14 @@
+# A comment within a broken attribute isn't a header for the next element.
+--- file app.html
+<div class="
+<!-- card"> -->
+  <<point>style>.card { margin: 0; }</style>
+  <script>
+    function show(x) {
+      return x + 1;
+    }
+  </script>
+</div>
+--- mode mhtml-ts-mode
+--- keys
+C-M-h

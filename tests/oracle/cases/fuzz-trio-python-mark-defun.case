@@ -1,0 +1,10 @@
+# Mark a Python definition from its header by name.
+--- file a.py
+def first(x):
+    return x
+
+def <point>second(y):
+    return y
+--- mode python-ts-mode
+--- keys
+M-x python-mark-defun RET

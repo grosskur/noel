@@ -450,7 +450,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     {
         cpp_closing_spaces(&mut ws, &p.first_prefix, line);
     }
-    if ed.cur().mode.lang() == Some(Lang::Heex) {
+    if matches!(ed.cur().mode.lang(), Some(Lang::Heex | Lang::Mhtml)) {
         // A tag can occupy more than one word. SGML keeps the name
         // and its first argument together. A component or directive
         // can begin a line, but <% and <%= still bind their first word.
@@ -495,7 +495,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     .split_once('\n')
                     .is_some_and(|(_, rest)| rest.starts_with("/*"))
         }
-        Some(Lang::Dockerfile | Lang::Diff) => {
+        Some(Lang::Dockerfile | Lang::Diff | Lang::Mhtml) => {
             p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
         }
         _ => ed.cur().mode == crate::buffer::Mode::Text,
@@ -507,6 +507,11 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let undo_at_break =
         !t.is_modified() && (p.rest_prefix.is_empty() || ed.cur().mode.lang() == Some(Lang::Css));
     if old == new {
+        // Closing quotes are a separate PEP 257 adjustment even if
+        // the words of this paragraph already fit their lines.
+        if let Some((r, quotes, indent)) = p.docstring {
+            return pep257_close(ed, r.end - quotes, &indent, true);
+        }
         // Even when filling puts every break back where it was, undo
         // stops at this fill instead of undoing the preceding command.
         // As when joining lines below, the first change to plain
@@ -615,7 +620,17 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 .sum::<usize>();
             let s = start + last_old;
             let e = start + old.len() - tail_suf;
-            ed.replace(s..e, &new_tail[..new_tail.len() - tail_suf])?;
+            let wanted = &new_tail[..new_tail.len() - tail_suf];
+            if wanted.is_empty()
+                && let Some(nl) = old_tail[..e - s].find('\n')
+            {
+                // A trailing partial line is joined before its spaces
+                // are trimmed. On undo its mark stays before the break.
+                ed.replace_in_place(s + nl..e, "")?;
+                ed.delete_region(s..s + nl)?;
+            } else {
+                ed.replace(s..e, wanted)?;
+            }
         }
         // Emacs first joins lines, then normalizes spaces and trims
         // the tail, and finally wraps lines. We preserve markers with
@@ -719,16 +734,11 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
-                } else if matches!(
-                    ed.cur().mode.lang(),
-                    Some(Lang::Toml | Lang::Yaml | Lang::Heex | Lang::Diff)
-                ) && old_gap.starts_with('\n')
-                    && new_gap == " "
-                {
+                } else if old_gap[gp..].starts_with('\n') && new_gap == " " {
                     // Substitute for the newline in place. This keeps
                     // markers still and lets a region ending before
                     // the space exclude both halves of the join.
-                    ed.replace_in_place(s..end, " ")?;
+                    ed.replace_in_place(s..end, &new_gap[gp..])?;
                 } else if s < end || gp < new_gap.len() {
                     if (ed.cur().mode.lang() == Some(Lang::Make) || ((csharp || js) && !padded))
                         && gp == new_gap.len()
@@ -743,6 +753,16 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             prev_old = ow.end;
             prev_new = nw.end;
         }
+        // When a Python statement fits on one line, the last change
+        // removes the indentation that preceded its first word.
+        if ed.cur().mode.lang() == Some(Lang::Python)
+            && old_spans[0].start > 0
+            && new_spans[0].start == 0
+            && !new.contains('\n')
+        {
+            let point = ed.point();
+            ed.cur_mut().text.record_unchanged(point, start);
+        }
         // In C-style comments a run of spaces collapses after all tabs have
         // become spaces, even a tab farther along the same line.
         if ed.cur().mode == crate::buffer::Mode::Text
@@ -753,7 +773,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 && !new.contains('\n'))
             || matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::Dockerfile | Lang::Make | Lang::Heex | Lang::Diff)
+                Some(Lang::Dockerfile | Lang::Make | Lang::Heex | Lang::Mhtml | Lang::Diff)
             )
         {
             let redo = new
@@ -824,22 +844,41 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         None => ed.set_point(pt),
     }
     if let Some((r, quotes, indent)) = p.docstring {
-        pep257_close(ed, (r.end as isize + delta) as usize - quotes, &indent)?;
+        pep257_close(
+            ed,
+            (r.end as isize + delta) as usize - quotes,
+            &indent,
+            false,
+        )?;
     }
     Ok(())
 }
 
 /// Puts a docstring's closing quotes, which start at `close`, on a line of
 /// their own after a blank one.
-fn pep257_close(ed: &mut Editor, close: usize, indent: &str) -> CmdResult {
+fn pep257_close(ed: &mut Editor, close: usize, indent: &str, unchanged: bool) -> CmdResult {
     let t = &ed.cur().text;
     let mut ws = close;
     while matches!(t.char_before(ws), Some(' ' | '\t' | '\n')) {
         ws -= 1;
     }
     let want = format!("\n\n{indent}");
-    if t.slice_string(ws..close) != want {
+    let pt = ed.point();
+    let old = t.slice_string(ws..close);
+    if old != want {
+        // With only a line break to remove, undo restores the join
+        // position before inserting the closing quotes' new margin.
+        if unchanged && old == "\n" {
+            ed.cur_mut().text.set_point_before_command(Some(ws));
+        }
         ed.replace(ws..close, &want)?;
+    } else if unchanged {
+        ed.cur_mut().text.record_unchanged(pt, ws);
+        ed.cancel_amalgamation();
+        ed.deactivate_mark = true;
+    }
+    if pt >= ws && pt <= close {
+        ed.set_point(ws);
     }
     Ok(())
 }
@@ -950,6 +989,14 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     {
         return Ok(());
     }
+    if ed.cur().mode.lang() == Some(Lang::Python) {
+        let st = ed.structure();
+        if let Some(range) = st.python_fill_statement(pt)
+            && st.open_damaged_string(range.clone()).is_some()
+        {
+            return fill_unclosed_python_statement(ed, range.start);
+        }
+    }
     if let Some(p) = code_paragraph(ed) {
         return match p {
             Some(p) => refill(ed, p),
@@ -957,6 +1004,78 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
         };
     }
     fill_text_paragraph(ed)
+}
+
+/// With an unclosed string the apparent closing bracket is text.
+/// Fill up to the next paragraph break, then reindent the blank
+/// lines in the unfinished statement, including a final empty line.
+fn fill_unclosed_python_statement(ed: &mut Editor, start: usize) -> CmdResult {
+    let t = &ed.cur().text;
+    let margin = t.slice_string(start..skip_blanks(t, start));
+    let mut texts = Vec::new();
+    let mut end = start;
+    let mut line = start;
+    let margin_width = margin.width();
+    loop {
+        let first = skip_blanks(t, line);
+        let limit = t.line_limit(line);
+        if first >= limit || t.slice_string(line..first).width() < margin_width {
+            break;
+        }
+        texts.push(first..trim_end(t, first, limit));
+        end = limit;
+        if end == t.point_max() {
+            break;
+        }
+        line = end + 1;
+    }
+    if texts.is_empty() {
+        return Ok(());
+    }
+    let opener = t.slice_string(start..t.line_limit(start));
+    let continuation = opener
+        .find(['(', '[', '{'])
+        .map_or_else(|| margin.clone(), |i| " ".repeat(opener[..i].width() + 2));
+    refill(
+        ed,
+        Paragraph {
+            range: start..end,
+            texts,
+            first_prefix: margin.clone(),
+            rest_prefix: continuation.clone(),
+            suffix: String::new(),
+            docstring: None,
+        },
+    )?;
+    let t = &ed.cur().text;
+    let mut bol = t.line_limit(start);
+    let mut prefix = margin;
+    while bol < ed.text_len() {
+        bol += 1;
+        let end = ed.cur().text.line_limit(bol);
+        let first = skip_blanks(&ed.cur().text, bol);
+        if first == end {
+            let pt = ed.point();
+            if ed.cur().text.slice_string(bol..end) != prefix {
+                ed.replace(bol..end, &prefix)?;
+            }
+            if (bol..=end).contains(&pt) {
+                ed.set_point(bol + prefix.len());
+            }
+            bol += prefix.len();
+        } else {
+            // A later definition at an outer margin isn't part of
+            // this paragraph. Preserve its body and trailing blanks.
+            if ed.cur().text.slice_string(bol..first).width() < margin_width {
+                break;
+            }
+            if ed.cur().text.starts_with_at(bol, &continuation) {
+                prefix.clone_from(&continuation);
+            }
+            bol = end;
+        }
+    }
+    Ok(())
 }
 
 /// Match an assignment even when a partially edited variable name
@@ -1263,7 +1382,16 @@ pub(super) fn loose_prefix_len(line: &str, prefix: &str) -> usize {
 /// with the first line's indentation.
 fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
-    let starters = comment_starters(ed);
+    // At the end of a style block, point is already in HTML, but a
+    // preceding comment command in CSS made /* start a paragraph.
+    let starters = if ed.cur().mode.lang() == Some(Lang::Mhtml)
+        && ed.cur().style_comment_starts
+        && ed.lang_at(pt) == Some(Lang::Html)
+    {
+        &["/*"][..]
+    } else {
+        comment_starters(ed)
+    };
     let style = Paragraphs::of(ed.cur().mode);
     let t = &ed.cur().text;
     // A custom comment starter at the margin separates this line
@@ -1361,7 +1489,11 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         };
         // In HTML a tag and one blank can introduce the comment
         // at the paragraph start, e.g. `</p> <!-- note -->`.
-        let after_tag = ed.cur().mode.lang() == Some(Lang::Html)
+        let after_tag = matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml))
+            // A preceding empty line starts the paragraph before
+            // the tag, so the first line participates in filling.
+            && !(ed.cur().mode.lang() == Some(Lang::Mhtml)
+                && first > t.point_min() && t.line_beginning(first - 1) == first - 1)
             && super::motion::sgml_tag_end(t, skip_blanks(t, first)).is_some_and(|after| {
                 matches!(t.char_at(after), Some(' ' | '\t')) && t.starts_with_at(after + 1, "<!--")
             });
@@ -1372,6 +1504,16 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     // Once a comment command has set up script paragraphs,
     // filling at the opening tag stops before the script.
     if ed.cur().script_comment_breaks {
+        // Inside a trailing HTML comment, only its own words are
+        // filled. Preserve the spacing between it and the tag.
+        if let Some((Context::Comment, r)) = ed.cur().structure().literal_at(pt)
+            && r.start >= t.point_min()
+            && r.end <= t.point_max()
+            && t.starts_with_at(r.start, "<!--")
+            && r.end <= t.line_limit(r.start)
+        {
+            return fill_text_range(ed, r.start, r.end, &[], 0);
+        }
         return Ok(());
     }
     // Joining the lines leaves the last internal newline matched,
@@ -1428,6 +1570,17 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let php_html = ed.cur().mode.lang() == Some(Lang::Php) && ed.lang_at(pos) == Some(Lang::Html);
     let lua = ed.cur().mode.lang() == Some(Lang::Lua);
     let sql_comments = ed.cur().sql_comments_normalized;
+    // Before a script's comment settings have been installed, a
+    // starter later on this line doesn't put point in comment text.
+    if ed.cur().mode.lang() == Some(Lang::Mhtml)
+        && !ed.cur().script_comment_breaks
+        && ed.lang_at(pos) == Some(Lang::JavaScript)
+    {
+        return ed
+            .structure()
+            .literal_at(pos)
+            .is_some_and(|(kind, r)| kind != Context::Comment || pos >= r.start + 2);
+    }
     let st = ed.structure();
     let t = st.text;
     if php_html {
@@ -1467,6 +1620,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         return quoted;
     }
     if literal_at(pos).is_some()
+        || st.python_fill_statement(pos).is_some()
         || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
         || (matches!(st.lang, Some(Lang::Go | Lang::C | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
         // The shell tree puts a parameter expansion back in code.
@@ -1591,13 +1745,26 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     let pt = ed.point();
     ed.update_syntax();
     let lang = super::comment::comment_lang(ed.cur(), pt)?;
+    // JavaScript also recognizes an HTML comment after the script
+    // opener. Leave the markup in place when filling the script.
+    if ed.cur().mode.lang() == Some(Lang::Mhtml) && lang == Lang::JavaScript {
+        let t = &ed.cur().text;
+        let bol = t.line_beginning(pt);
+        if let Some(after) = super::motion::sgml_tag_end(t, skip_blanks(t, bol))
+            && after < pt
+            && matches!(t.char_at(after), Some(' ' | '\t'))
+            && t.starts_with_at(after + 1, "<!--")
+        {
+            return Some(None);
+        }
+    }
     if lang == Lang::Html && ed.cur().mode.lang() == Some(Lang::Php) {
         // c-ts-common has no PHP comment node to fill in the HTML tree.
         return Some(None);
     }
-    // In html-ts-mode the text paragraph rules decide whether to
+    // In HTML the text paragraph rules decide whether to
     // include the first line, even when it's an empty comment.
-    if ed.cur().mode.lang() == Some(Lang::Html) {
+    if lang == Lang::Html && matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml)) {
         return None;
     }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
@@ -1625,11 +1792,40 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     if matches!(lang, Lang::Html | Lang::Heex) {
         return None;
     }
+    if let Some(range) = st.python_fill_statement(pt) {
+        let texts = (t.line_of(range.start)..=t.line_of(range.end))
+            .map(|line| {
+                let start = skip_blanks(t, t.line_start(line));
+                start..trim_end(t, start, t.line_end(line))
+            })
+            .collect();
+        return Some(Some(Paragraph {
+            range,
+            texts,
+            first_prefix: String::new(),
+            rest_prefix: String::new(),
+            suffix: String::new(),
+            docstring: None,
+        }));
+    }
     let (kind, r) = match st.literal_at(pt) {
-        // A missing brace can follow a line comment at exactly its
-        // end. At that position the cursor sees the brace instead.
+        // The Rust grammar gives the third slash or exclamation mark
+        // of a doc comment its own marker node, outside its prose.
         Some((Context::Comment, ref r))
-            if lang == Lang::JavaScript && pt == r.end && st.comment_leaf_at(pt).is_none() =>
+            if lang == Lang::Rust
+                && pt == r.start + 2
+                && (t.starts_with_at(r.start, "//!")
+                    || (t.starts_with_at(r.start, "///")
+                        && !t.starts_with_at(r.start, "////"))) =>
+        {
+            return Some(None);
+        }
+        // A missing brace or semicolon can follow a line comment at
+        // exactly its end. The cursor sees the missing token instead.
+        Some((Context::Comment, ref r))
+            if matches!(lang, Lang::JavaScript | Lang::Rust)
+                && pt == r.end
+                && st.comment_leaf_at(pt).is_none() =>
         {
             return Some(None);
         }
@@ -2015,7 +2211,30 @@ fn line_comment(
     while last + 1 < t.line_count() && member(last + 1).is_some() {
         last += 1;
     }
-    let text_start = |l: usize| if l == line { ts } else { member(l).unwrap().1 };
+    // The ! in inner Rust documentation repeats as part of the
+    // paragraph's prefix only when the first line supplied one.
+    let inner_doc = st.lang == Some(Lang::Rust)
+        && marker == "//"
+        && t.starts_with_at(
+            if first == line {
+                start
+            } else {
+                member(first)?.0
+            },
+            "//!",
+        );
+    let text_start = |l: usize| {
+        let (m, at) = if l == line {
+            (start, ts)
+        } else {
+            member(l).unwrap()
+        };
+        if inner_doc && t.starts_with_at(m, "//!") {
+            skip_blanks(t, m + 3)
+        } else {
+            at
+        }
+    };
     let texts: Vec<Range<usize>> = (first..=last)
         .map(|l| text_start(l)..trim_end(t, text_start(l), t.line_end(l)))
         .collect();
@@ -2258,9 +2477,27 @@ fn string(
         let ts = skip_blanks(t, start).min(end);
         ts..trim_end(t, ts, end)
     };
+    // Only an actual closing delimiter can be moved. A missing
+    // delimiter can leave the last bytes inside a Unicode character.
+    let doc = python && closed && first_line < last_line && st.docstring(r.start);
     let line = t.line_of(pt).clamp(first_line, last_line);
     if text(line).is_empty() {
-        return None;
+        if !doc {
+            return None;
+        }
+        let bol = t.line_start(line);
+        return Some(Paragraph {
+            range: bol..bol,
+            texts: Vec::new(),
+            first_prefix: String::new(),
+            rest_prefix: String::new(),
+            suffix: String::new(),
+            docstring: Some((
+                r.clone(),
+                quotes,
+                t.slice_string(t.line_start(first_line)..r.start),
+            )),
+        });
     }
     let mut first = line;
     while first > first_line && !text(first - 1).is_empty() {
@@ -2282,8 +2519,7 @@ fn string(
     };
     let end = texts.last().unwrap().end;
     let line_end = t.line_end(last);
-    let docstring = (python && first_line < last_line && st.docstring(r.start))
-        .then(|| (r.clone(), quotes, indent_of(first_line)));
+    let docstring = doc.then(|| (r.clone(), quotes, indent_of(first_line)));
     Some(Paragraph {
         range: t.line_start(first)..line_end,
         first_prefix: t.slice_string(t.line_start(first)..texts[0].start),
@@ -2297,6 +2533,23 @@ fn string(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Emacs can indent the next function and its entire body to
+    // the unclosed string's margin. As in Python region indentation,
+    // preserve the meaning of statements outside the edited paragraph.
+    #[test]
+    fn filling_unclosed_python_string_preserves_the_next_function() {
+        let tail = "def other():\n    if x:\n        return x\n    return 0\n";
+        let source = format!("def labels():\n    d = [\n        \"unfinished\n    ]\n\n{tail}");
+        let mut h = crate::testing::Harness::new().file("a.py", &source);
+        h.type_keys("C-n C-n C-e M-q");
+        assert_eq!(
+            h.text(),
+            format!("def labels():\n    d = [ \"unfinished ]\n    \n{tail}")
+        );
+        h.type_keys("C-/");
+        assert_eq!(h.text(), source);
+    }
 
     // The oracle records point but can't see noel's change log.
     #[test]

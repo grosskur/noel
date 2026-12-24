@@ -1,0 +1,9 @@
+# The character scan can pair a brace inside a comment with one in code.
+--- file a.rs
+// start <point>{
+    x
+}
+fn f() {}
+--- mode rust-ts-mode
+--- keys
+C-M-k

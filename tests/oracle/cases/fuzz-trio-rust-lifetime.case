@@ -1,0 +1,6 @@
+# A lifetime binder is a group starting at the for keyword.
+--- file a.rs
+type P = <point>for<'a> fn(&'a u8);
+--- mode rust-ts-mode
+--- keys
+C-M-f

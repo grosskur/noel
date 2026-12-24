@@ -108,10 +108,8 @@ fn syntax(ed: &mut Editor) -> Result<Syntax, CmdError> {
     known_syntax(ed).ok_or_else(|| CmdError::user("No comment syntax defined"))
 }
 
-/// What else `comment-normalize-vars` does in mhtml-ts-mode with point in
-/// a `<script>` ([`Buffer::script_comment_breaks`]).
-///
-/// [`Buffer::script_comment_breaks`]: crate::buffer::Buffer::script_comment_breaks
+/// Side effects of `comment-normalize-vars`, including the comment
+/// and paragraph settings inherited from MHTML's embedded languages.
 fn normalize_comments(ed: &mut Editor) {
     use noel_syntax::Lang;
     if ed.cur().mode.lang() == Some(Lang::Sql) {
@@ -121,9 +119,12 @@ fn normalize_comments(ed: &mut Editor) {
         let use_syntax = ed.lang_at(ed.point()) == Some(Lang::Php);
         ed.cur_mut().php_comment_use_syntax = Some(use_syntax);
     }
-    if ed.cur().mode.lang() == Some(Lang::Mhtml) && ed.lang_at(ed.point()) == Some(Lang::JavaScript)
-    {
-        ed.cur_mut().script_comment_breaks = true;
+    if ed.cur().mode.lang() == Some(Lang::Mhtml) {
+        let lang = ed.lang_at(ed.point());
+        ed.cur_mut().style_comment_starts = lang == Some(Lang::Css);
+        if lang == Some(Lang::JavaScript) {
+            ed.cur_mut().script_comment_breaks = true;
+        }
     }
 }
 
@@ -658,7 +659,8 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
                 | noel_syntax::Lang::Html
                 | noel_syntax::Lang::Heex
         )
-    );
+    ) || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
+        && syn.start.starts_with("<!--"));
     if !line_only
         && (found.is_none() || ed.cur().mode.lang() == Some(noel_syntax::Lang::C))
         && (unfinished_c_comment(ed, &syn, bol)
@@ -1224,7 +1226,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                 spt + st.len()
             };
             let lang = ed.cur().mode.lang();
-            let html = lang == Some(Lang::Html) && st == "<!--";
+            let html = matches!(lang, Some(Lang::Html | Lang::Mhtml)) && st == "<!--";
             let opener_first =
                 html || matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Css | Lang::Php));
             // Include every star of a docblock opener, but leave
@@ -1415,6 +1417,8 @@ fn requote(ed: &mut Editor, start: usize, old: &str, new: &str) -> CmdResult {
 
 /// `comment-only-p`: the text is nothing but comments and whitespace.
 fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdError> {
+    use noel_syntax::Lang;
+
     let syn = syntax(ed)?;
     let t = &ed.cur().text;
     let mut pos = beg;
@@ -1428,10 +1432,16 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
         if pos >= end {
             return Ok(true);
         }
-        // comment-only-p scans PHP comments even if the active HTML
-        // delimiters won't let uncomment-region remove one.
-        if ed.cur().mode.lang() == Some(noel_syntax::Lang::Php)
-            && syn.start.starts_with("<!--")
+        // comment-only-p scans PHP and script line comments even if
+        // the active HTML delimiters won't let uncomment-region remove one.
+        if matches!(
+            (ed.cur().mode.lang(), ed.cur().lang_at(pos)),
+            (Some(noel_syntax::Lang::Php), _)
+                | (
+                    Some(noel_syntax::Lang::Mhtml),
+                    Some(noel_syntax::Lang::JavaScript)
+                )
+        ) && syn.start.starts_with("<!--")
             && (t.starts_with_at(pos, "//")
                 || (t.starts_with_at(pos, "#") && !t.starts_with_at(pos, "#[")))
         {
@@ -1447,9 +1457,12 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
         match comment_search_forward(ed.cur(), &syn, pos, t.point_max().min(pos + 8)) {
             Some((cs, _)) if cs == pos => {
                 pos = comment_end_pos(t, cs);
-                // An unterminated block is not a complete comment
-                // that can be unwrapped by comment-line.
-                if ed.cur().mode.lang() != Some(noel_syntax::Lang::Css)
+                // CSS, including an MHTML style block, can unwrap an
+                // unterminated comment. Other modes require the closer.
+                let mode = ed.cur().mode.lang();
+                let css = mode == Some(Lang::Css)
+                    || (mode == Some(Lang::Mhtml) && ed.cur().lang_at(cs) == Some(Lang::Css));
+                if !css
                     && t.starts_with_at(cs, "/*")
                     && (pos < cs + 4 || !t.starts_with_at(pos - 2, "*/"))
                 {
@@ -1583,7 +1596,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         Some(noel_syntax::Lang::C | noel_syntax::Lang::Css)
     ) || (matches!(
         ed.cur().mode.lang(),
-        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Heex)
+        Some(noel_syntax::Lang::Html | noel_syntax::Lang::Heex | noel_syntax::Lang::Mhtml)
     ) && !end.is_empty())
     {
         // The completed comment can have a different parent than

@@ -1,0 +1,6 @@
+# Undo adjacent backspaces in Python.
+--- file a.py
+x = 123<point>
+--- mode python-ts-mode
+--- keys
+DEL DEL C-/

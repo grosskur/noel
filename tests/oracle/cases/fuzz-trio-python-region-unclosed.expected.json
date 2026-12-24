@@ -1,0 +1,19 @@
+{
+  "buffer": "a.py",
+  "text": "def values():\n    d = {\n        \"a\": 1,\n        \"b,\n    }\n    return d\n",
+  "point": 1,
+  "mark": 72,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "def values():\n    d = {\n        \"a\": 1,\n        \"b,\n    }\n    return d\n"
+  },
+  "minibuffer": null
+}

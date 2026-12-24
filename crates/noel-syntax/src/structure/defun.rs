@@ -320,6 +320,15 @@ impl Structure<'_> {
             }
             match self.comment_at(p) {
                 Some(c) => {
+                    // In a malformed attribute the HTML parser can
+                    // recover a comment inside the quoted value. Such
+                    // text isn't a header for the following element.
+                    if self.lang == Some(Lang::Mhtml)
+                        && self.sgml_comment(c)
+                        && self.syntax_quote(p).is_some()
+                    {
+                        return false;
+                    }
                     any = true;
                     p = c.end_byte();
                     if p >= eol {

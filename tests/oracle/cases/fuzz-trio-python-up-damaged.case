@@ -1,0 +1,9 @@
+# Moving up inside a split string stays inside the string.
+--- file a.py
+def tags():
+    names = ["ap
+    pl
+    <point>e", "pear"]
+--- mode python-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<div class=\"card\n  <style>p { color: red; }</style>\n</div>\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<div class=\"card\n  <style>p { color: red; }</style>\n</div>\n"
+  },
+  "minibuffer": null
+}

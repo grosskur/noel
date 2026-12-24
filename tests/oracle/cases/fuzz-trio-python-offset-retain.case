@@ -1,0 +1,9 @@
+# New blocks retain the offset after the first suite changes.
+--- file a.py
+def f():
+  <point>print("test")
+
+def g():
+--- mode python-ts-mode
+--- keys
+SPC SPC M-> C-p C-e RET

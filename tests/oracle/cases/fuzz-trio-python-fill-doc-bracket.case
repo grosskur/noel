@@ -1,0 +1,9 @@
+# A call example in a docstring uses docstring filling.
+--- file a.py
+def f():
+    """Use <point>f() to call.
+    Another example."""
+    return 1
+--- mode python-ts-mode
+--- keys
+M-q
