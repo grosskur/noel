@@ -1,0 +1,7 @@
+# After confirming the overwrite and second visit, the newly named buffer saves the revised draft.
+--- file draft.txt
+Launch notes
+--- file final.txt
+Published notes
+--- keys
+C-x 4 f final.txt RET M-> Pending SPC changes RET C-x o M-> New SPC features RET C-x C-w final.txt RET y y

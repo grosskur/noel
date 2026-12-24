@@ -1,0 +1,43 @@
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+
+
+
+
+
+
+
+
+
+
+-UUU:**- F1  queue.txt      All L4     (Text Isearch) ----------------------------------------------
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+
+
+
+
+
+
+
+
+
+-UUU:**- F1  queue.txt      All L3     (Text Isearch) ----------------------------------------------
+I-search backward: TODO
+--- cursor 0 3
+--- attrs
+1 0-3 bg=66
+2 0-3 bg=66
+3 0-3 fg=88 bg=211
+14 0-12 fg=7 bg=236
+14 13-24 fg=7 bg=236 bold
+14 25-99 fg=7 bg=236
+18 0-3 fg=88 bg=211
+28 0-12 fg=252 bg=239
+28 13-24 fg=252 bg=239 bold
+28 25-99 fg=252 bg=239
+29 0-18 fg=6

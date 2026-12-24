@@ -123,3 +123,31 @@ fn fileloop_continue_with_nothing_to_continue() {
     let h = in_repo().keys("M-x fileloop-continue RET");
     assert_eq!(h.message().as_deref(), Some("No operation in progress"));
 }
+
+#[test]
+fn xref_replacement_checks_live_dired_matches() {
+    // Dired A reads stdin in batch Emacs. Check the unselected file as
+    // well as the listing, especially when the old byte offset is now
+    // inside a multibyte character or outside a restriction.
+    let search = || {
+        Harness::new()
+            .file("docs/a.txt", "x red red\n")
+            .keys("C-x C-j m A red RET")
+    };
+    let mut h = search();
+    h.type_keys("n r blue RET .");
+    assert_eq!(h.text(), "x red blue\n");
+
+    let mut h = search();
+    h.type_keys("n RET C-a 界 C-x o M-< r blue RET");
+    assert!(h.message().unwrap().contains("Search results changed"));
+    let b = h.ed.find_buffer("a.txt").unwrap();
+    assert_eq!(h.ed.buf(b).contents(), "界x red red\n");
+
+    let mut h = search();
+    let b = h.ed.find_buffer("a.txt").unwrap();
+    h.ed.buf_mut(b).text.narrow(5..9);
+    h.type_keys("r blue RET");
+    assert!(h.message().unwrap().contains("Search results changed"));
+    assert_eq!(h.ed.buf(b).contents(), "x red red\n");
+}

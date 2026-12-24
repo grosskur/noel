@@ -586,6 +586,109 @@ fn renames_across_files() {
     assert_eq!(h.text(), GO);
 }
 
+// A batch snapshot sees only the final selected buffer and one managed
+// document. Check both documents and each file between undo and save.
+#[test]
+fn session_dev_retry_workspace_fix() {
+    #[cfg(debug_assertions)]
+    let _trace =
+        noel_core::testing::CommandTrace::start("workflow", "session_dev_retry_workspace_fix");
+    let caller = "package main\n\nfunc main() {\n\tprintln(seconds(2))\n}\n";
+    let helper = "package main\n\nfunc seconds(minutes int) int {\n\treturn minutes * 60\n}\n";
+    let script = json!({
+        "capabilities": {"codeActionProvider": true, "definitionProvider": true},
+        "after": {"textDocument/didOpen": [
+            {"method": "textDocument/publishDiagnostics", "params": {
+                "uri": "${file:main.go}", "diagnostics": [
+                    {"range": range(3, 9, 3, 16), "severity": 2, "message": "Ambiguous units"}
+                ]
+            }}
+        ]},
+        "responses": {
+            "textDocument/definition": {"uri": "${file:units.go}", "range": range(2, 5, 2, 12)},
+            "textDocument/codeAction": [{
+                "title": "Make conversion explicit", "kind": "quickfix",
+                "edit": {"documentChanges": [
+                    {"textDocument": {"uri": "${uri}", "version": null},
+                     "edits": [{"range": range(3, 9, 3, 16), "newText": "minutesToSeconds"}]},
+                    {"textDocument": {"uri": "${file:units.go}", "version": null},
+                     "edits": [{"range": range(2, 5, 2, 12), "newText": "minutesToSeconds"}]}
+                ]}
+            }]
+        }
+    });
+    let mut h = harness(script, "main.go", caller)
+        .file("units.go", helper)
+        .set("eglot-ensure", "t");
+    let main = h.ed.current;
+    let main_path = h.dir.path().join("main.go");
+    let units_path = h.dir.path().join("units.go");
+    connect(&mut h);
+
+    // Preview the diagnostic, change the example argument and inspect
+    // its definition with the helper protected against accidental edits.
+    h.type_keys("M-x flymake-show-buffer-diagnostics RET C-x o SPC");
+    assert!(h.text().contains("Ambiguous units"));
+    h.type_keys("C-x o C-x 1");
+    let call = caller.find("seconds").unwrap();
+    assert_eq!(h.ed.current, main);
+    assert_eq!(h.point(), call);
+    h.type_keys("C-e C-b C-b DEL 5 C-a C-s seconds RET M-b M-.");
+    let units = h.ed.current;
+    assert_eq!(h.ed.cur().name, "units.go");
+    assert_eq!(h.point(), helper.find("seconds").unwrap());
+    h.type_keys("C-x C-q M-,");
+    assert_eq!(h.ed.current, main);
+    assert_eq!(h.point(), call);
+    let revised = caller.replace("(2)", "(5)");
+    assert_eq!(h.text(), revised);
+
+    // Rejecting the second document must leave the first edit unapplied.
+    h.type_keys("M-x refactor-quickfix RET");
+    assert!(h.message().unwrap().contains("read-only"));
+    assert_eq!(h.text(), revised);
+    assert_eq!(h.point(), call);
+    assert_eq!(h.ed.buf(units).contents(), helper);
+    assert!(!h.ed.buf(units).is_modified());
+    sync(&mut h);
+    let docs = documents(&mut h);
+    assert_eq!(docs[uri(&h, "main.go")]["text"], revised);
+    assert_eq!(docs[uri(&h, "units.go")]["text"], helper);
+
+    h.type_keys("C-M-, C-x C-q M-, M-x refactor-quickfix RET");
+    let fixed = revised.replace("seconds", "minutesToSeconds");
+    let renamed = helper.replace("seconds", "minutesToSeconds");
+    assert_eq!(h.text(), fixed);
+    assert_eq!(h.ed.buf(units).contents(), renamed);
+    assert!(h.ed.cur().is_modified());
+    assert!(h.ed.buf(units).is_modified());
+    sync(&mut h);
+    let docs = documents(&mut h);
+    assert_eq!(docs[uri(&h, "main.go")]["text"], fixed);
+    assert_eq!(docs[uri(&h, "units.go")]["text"], renamed);
+
+    // Each buffer has independent undo and save boundaries.
+    h.type_keys("C-/");
+    assert_eq!(h.text(), revised);
+    assert_eq!(h.ed.buf(units).contents(), renamed);
+    assert_eq!(std::fs::read_to_string(&main_path).unwrap(), caller);
+    h.type_keys("C-? C-x C-s C-x b units.go RET C-/");
+    assert_eq!(h.text(), helper);
+    assert!(!h.ed.cur().is_modified());
+    assert_eq!(std::fs::read_to_string(&main_path).unwrap(), fixed);
+    assert_eq!(std::fs::read_to_string(&units_path).unwrap(), helper);
+    h.type_keys("C-? M-< C-s minutesToSeconds RET C-a C-o // SPC Convert SPC minutes . C-x C-s");
+    let documented = renamed.replace("func ", "// Convert minutes.\nfunc ");
+    assert_eq!(std::fs::read_to_string(&units_path).unwrap(), documented);
+    h.type_keys("C-x b main.go RET");
+    assert_eq!(h.text(), fixed);
+    assert!(!h.ed.cur().is_modified());
+    sync(&mut h);
+    let docs = documents(&mut h);
+    assert_eq!(docs[uri(&h, "main.go")]["text"], fixed);
+    assert_eq!(docs[uri(&h, "units.go")]["text"], documented);
+}
+
 #[test]
 fn renaming_unvisited_files_asks_first() {
     let script = json!({

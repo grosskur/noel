@@ -1,0 +1,28 @@
+# Revise a caller, decline a two-file rename, retry it and document the renamed function.
+--- file main.go
+package main
+
+func main() {
+	println(<point>total(2, 3))
+}
+--- file maths.go
+package main
+
+func total(a, b int) int {
+	return a + b
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"renameProvider": true, "definitionProvider": true},
+ "responses": {
+   "textDocument/rename": {"changes": {
+     "${uri}": [{"range": {"start": {"line": 3, "character": 9}, "end": {"line": 3, "character": 14}}, "newText": "add"}],
+     "${file:maths.go}": [{"range": {"start": {"line": 2, "character": 5}, "end": {"line": 2, "character": 10}}, "newText": "add"}]}},
+   "textDocument/definition": {"uri": "${file:maths.go}",
+     "range": {"start": {"line": 2, "character": 5}, "end": {"line": 2, "character": 8}}}}}
+--- keys
+C-e C-b C-b DEL 5 C-a C-s total RET M-b
+M-x refactor-rename RET add RET n
+M-x refactor-rename RET add RET y C-/ C-? C-x C-s
+C-a C-s add RET M-b M-. C-a C-o // SPC add SPC returns SPC the SPC sum . C-x C-s
+M-, C-e

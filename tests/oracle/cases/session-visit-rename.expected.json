@@ -1,0 +1,21 @@
+{
+  "buffer": "final.txt<2>",
+  "text": "Launch notes\nNew features\n",
+  "point": 27,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "A buffer is visiting <dir>/final.txt; proceed? (y or n) y",
+  "buffers": [
+    "final.txt<2>",
+    "final.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "draft.txt": "Launch notes\n",
+    "final.txt": "Published notes\n"
+  },
+  "minibuffer": null
+}

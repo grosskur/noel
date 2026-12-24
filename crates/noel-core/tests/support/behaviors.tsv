@@ -429,3 +429,41 @@ tty/workflow-success-session-view-wrap-200x50	+View-scroll-line-forward	A counte
 tty/workflow-success-session-view-wrap-80x24	+View-scroll-line-forward	A counted View scroll counts display rows in a file with tabs and wide characters.
 tty/workflow-success-session-yank-highlight-80x24	isearch-yank-kill +isearch-yank-pop-only	A yank pop during search highlights the previous kill and updates the echo area.
 tty/workflow-success-session-yank-minibuffer-80x24	isearch-yank-pop-only previous-history-element	Opening kill history from a search puts the cursor before the recalled word.
+
+# Handoff across three files and two windows
+batch/session-desk-handoff	+copy-to-register +insert-register +query-replace +undo +undo-redo +insert-buffer +save-buffer +jump-to-register +other-window	Saving the handoff and a log keeps a later revision local to the queue after undo.
+batch/session-desk-revise	+query-replace +undo write-file +abort-minibuffers +insert-buffer +save-buffer +jump-to-register	A new revision in the source leaves the cancelled write and the unsaved handoff out of the log.
+tty/session-desk-prompt-100x30	+kill-ring-save +find-file-other-window +yank +save-buffer +query-replace +isearch-abort +other-window write-file	A cancelled search in one window leaves the other ready to write a copy under a different name.
+tty/session-desk-prompt-200x50	+kill-ring-save +find-file-other-window +yank +save-buffer +query-replace +isearch-abort +other-window write-file	A cancelled search in one window leaves the other ready to write a copy under a different name.
+tty/session-desk-prompt-80x24	+kill-ring-save +find-file-other-window +yank +save-buffer +query-replace +isearch-abort +other-window write-file	A cancelled search in one window leaves the other ready to write a copy under a different name.
+tty/session-desk-query-100x30	+insert-register +query-replace +undo-redo +isearch-abort +other-window	Skipping one TODO and replacing the next highlights the final candidate in the queue.
+tty/session-desk-query-200x50	+insert-register +query-replace +undo-redo +isearch-abort +other-window	Skipping one TODO and replacing the next highlights the final candidate in the queue.
+tty/session-desk-query-80x24	+insert-register +query-replace +undo-redo +isearch-abort +other-window	Skipping one TODO and replacing the next highlights the final candidate in the queue.
+tty/session-desk-same-100x30	+split-window-below +kill-line +save-buffer +other-window +undo +isearch-backward	Both views highlight the current match after undo. Only the active view highlights the other matches.
+tty/session-desk-same-200x50	+split-window-below +kill-line +save-buffer +other-window +undo +isearch-backward	Both views highlight the current match after undo. Only the active view highlights the other matches.
+tty/session-desk-same-80x24	+split-window-below +kill-line +save-buffer +other-window +undo +isearch-backward	Both views highlight the current match after undo. Only the active view highlights the other matches.
+tty/session-desk-search-100x30	+window-configuration-to-register +insert-buffer +delete-other-windows +jump-to-register +isearch-forward	Restoring the split after writing a log shows Isearch only in the handoff window.
+tty/session-desk-search-200x50	+window-configuration-to-register +insert-buffer +delete-other-windows +jump-to-register +isearch-forward	Restoring the split after writing a log shows Isearch only in the handoff window.
+tty/session-desk-search-80x24	+window-configuration-to-register +insert-buffer +delete-other-windows +jump-to-register +isearch-forward	Restoring the split after writing a log shows Isearch only in the handoff window.
+
+# Refactoring, diagnostics and cross-file edits
+batch/session-dev-extract	+refactor-extract +xref-find-references +xref-quit-and-goto-xref +xref-find-definitions +eglot-format-buffer +undo +undo-redo +save-buffer +xref-go-back	After extracting a subtotal and revising the order at a reference, formatting and saving the helper preserves both changes and xref returns to the caller.
+batch/session-dev-rename	+refactor-rename +y-or-n-p-insert-n +y-or-n-p-insert-y +undo +undo-redo +save-buffer +xref-find-definitions +xref-go-back	Retrying a declined rename updates the edited caller and the newly documented definition on disk.
+workflow/session_dev_retry_workspace_fix	+flymake-show-diagnostic +xref-find-definitions +read-only-mode +xref-go-back +xref-go-forward +refactor-quickfix +undo +undo-redo +save-buffer	A protected definition blocks a two-file fix. After retrying, undo and save stay independent in both files and the server sees both final texts.
+
+# Review and replacement across project files
+batch/session-project-pause	+project-find-file +project-query-replace-regexp +isearch-backward fileloop-continue +save-some-buffers +project-switch-to-buffer	Reviewing a skipped job and resuming the rename updates the API and demo but skips the CLI and ignored build output.
+batch/session-project-review	+project-find-regexp +xref-next-group +xref-prev-group +xref-goto-xref +save-buffer +xref-go-back	Reviewing two files through search results saves annotations and a fresh search returns to the reviewed CLI line.
+batch/session-project-selective	+project-find-file +project-find-regexp +xref-next-line +xref-prev-line xref-query-replace-in-results +save-some-buffers +project-switch-to-buffer	Starting replacement after the first hit preserves it on a shared line, skips the CLI, and leaves unrelated settings unchanged.
+batch/session-project-rollback	project-query-replace-regexp +save-some-buffers +project-switch-to-buffer +undo +save-buffer +project-find-regexp	Undoing the rename in the CLI leaves the other files saved and a fresh search lists only the restored setting.
+batch/session-project-interrupted	+project-find-file +project-find-regexp +xref-query-replace-in-results +save-buffer +xref-goto-xref	Stopping a results replacement after one change allows separate edits and a search finds the single migrated setting.
+
+# Shared filenames and recovery after restarting
+batch/session-visit-decline	+find-file-other-window +other-window write-file +y-or-n-p-insert-n	Declining the second visit after confirming an overwrite keeps both edited buffers and both originals.
+batch/session-visit-rename	+find-file-other-window +other-window +set-visited-file-name +y-or-n-p-insert-y	Confirming a second visit gives the renamed draft a unique buffer name without writing either file.
+batch/session-visit-write	+find-file-other-window +other-window +write-file +y-or-n-p-insert-y	After confirming the overwrite and second visit, the newly named buffer saves the revised draft.
+workflow/recovery_split_window_handoff	+find-file-other-window +other-window +kill-line +yank +recover-this-file +undo +save-buffer	After moving a task between windows, recovering and saving the agenda leaves the postponed inbox recoverable on a second restart. Undo restores its accidentally deleted line.
+workflow/recovery_reassign_visited_file	+recover-this-file +set-visited-file-name +switch-to-buffer +save-buffer	Saving the recovered release under a new name leaves the next draft at the original path recoverable after an abrupt exit.
+workflow/recovery_conflict_and_save_as	+recover-this-file write-file +make-directory +save-buffer	After declining an overwrite, a failed write to a missing directory preserves both drafts. Creating the directory and retrying saves the alternative and leaves the external revision intact.
+workflow/recovery_renamed_notes	+recover-this-file +rename-buffer +rename-uniquely +kill-line +yank +write-file	A recovered draft follows both buffer renames through a restart. Moving one idea into the pitch and saving the rest separately preserves both files.
+workflow/recovery_two_visits_to_one_file	write-file +set-visited-file-name +save-buffer +recover-this-file	After two buffers visit the same file, saving the second draft leaves the first draft recoverable after restart.

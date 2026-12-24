@@ -1,0 +1,25 @@
+{
+  "buffer": "queue.txt",
+  "text": "Équipe\nTODO review the café menu\nTODO sync the 東京 index later\nTODO update the guide\n",
+  "point": 63,
+  "mark": 1,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "TODO"
+  ],
+  "message": null,
+  "buffers": [
+    "queue.txt",
+    "notes.txt",
+    "log.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "log.txt": "Sent\nHandoff\nDONE sync the 東京 index\nPending\n",
+    "notes.txt": "Handoff\nDONE sync the 東京 index\nPending\n",
+    "queue.txt": "Équipe\nTODO review the café menu\nDONE sync the 東京 index\nTODO update the guide\n"
+  },
+  "minibuffer": null
+}

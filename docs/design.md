@@ -3130,8 +3130,10 @@ of states (search string, point, success, wrapped) that `DEL` pops.
 - `RET` exits at the match. Any other command key exits and then runs
   (§11.5).
 - Exiting leaves the mark at the starting point ("Mark saved where search
-  started"). The current match uses the `isearch` face. Other visible
-  matches get `lazy-highlight` after a short idle delay (0.25 s).
+  started"). Every window showing the searched buffer displays `Isearch`
+  in its mode line and the current match in the `isearch` face. Other
+  visible matches get `lazy-highlight` in the search window alone after
+  a short idle delay (0.25 s).
 - A failed search followed by `C-s` wraps around the buffer.
 
 **query-replace** (`M-%`) and **query-replace-regexp** (`C-M-%`):
@@ -3168,7 +3170,12 @@ Also in the search set: `replace-string`, `replace-regexp`, `how-many`,
   the project root and displays matching lines in `*xref*`. With a prefix
   it asks for a starting directory and filename patterns. The worker
   checks cancellation between files and matches. Both result buffers
-  support `next-error`.
+  support `next-error`. In a project or Dired search, `n` and `p` can
+  step between matches on the same line. `r` reuses the search regexp
+  and requests a replacement for the remaining matches after point.
+  It checks the match positions in each live buffer before editing it,
+  including any narrowing, and stops if the positions have changed.
+  This operation leaves a suspended `fileloop-continue` available.
 
 ## 17. Files
 
@@ -3244,6 +3251,12 @@ minibuffer, so `ESC y` is `M-y`. `query-replace-map`'s answers that mean
 nothing here (`e`, `^`, `U`) say `Type C-h for help` for a second. Each
 answer is shown after the question. The terminal's `<escape>` key isn't
 an answer, as noel can't tell it from the `ESC` of a Meta key.
+
+`C-x C-w` asks before overwriting an existing file. If another buffer
+visits the destination, both `C-x C-w` and `set-visited-file-name` ask
+separately before sharing that file. Declining leaves the names and
+files untouched. Confirming keeps the buffers distinct, for example
+`notes.txt` and `notes.txt<2>`, with independent recovery copies.
 
 `M-x diff-buffer-with-file` runs `diff -u` on a buffer's file and a copy
 of the buffer, showing the command, the diff and `Diff finished` in
@@ -3331,7 +3344,14 @@ the path's bytes. The project trust store uses the same naming rule.
 Each auto-save replaces the previous copy by renaming a private temporary
 file after the write succeeds.
 
-Only this session's copy is deleted on save, revert or killing a buffer.
+When two buffers visit the same file, the editor uses another private
+session directory for the second copy. Each buffer keeps its own path
+through subsequent auto-saves. Renaming a file or a draft without a
+file moves its recovery copy to the new name. A failed `write-file`
+after changing the visited name also moves the recovery copy. The
+editor writes the new copy before removing the old one.
+
+Only the buffer's own copy is deleted on save, revert or killing it.
 Opening and closing a file leaves other sessions' copies alone.
 Opening a file with a newer auto-save, including a file never saved to
 disk, shows `x has auto save data; consider M-x recover-this-file`.
@@ -3923,7 +3943,7 @@ and screen rows against the accessible range.
 Random keys also find where noel differs from Emacs, which the
 hand-written oracle cases find only where someone thought to look.
 `just oracle-fuzz` makes batch oracle cases (§24.4) at random across
-selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|config|varied|workflows`):
+selectable profiles (`NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all|expanded|languages|config|varied|workflows|sessions`):
 a short buffer (in text mode or one of the tree-sitter language modes,
 or in the one mode `NOEL_FUZZ_MODE` names, `lua-ts-mode`),
 point somewhere in it, and a random sequence of editing, motion,
@@ -3938,7 +3958,11 @@ and the reduction are verified with a fresh Emacs on a discrepancy.
 A TSV under `target/oracle-fuzz` records every seed, its mode and whether
 it matched, reproduced an exact reviewed difference, differed unexpectedly,
 or had no recording. The expanded profile adds multi-buffer workflows
-and covers the modes available in the oracle. The separate `config`
+and covers the modes available in the oracle. The `sessions` profile
+transfers a task into a handoff, revisits edits in both files after
+undo and prompt cancellation, writes a third file and returns to an
+earlier buffer. These cases also exercise saved window configurations
+and position registers. The separate `config`
 profile varies the starting documents for `go.mod`, YAML and Dockerfile.
 The `varied` profile adds Makefiles, Elixir and `go.work` to those
 documents. For the [supported language filters](../tests/oracle/README.md),

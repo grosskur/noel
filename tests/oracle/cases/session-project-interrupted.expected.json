@@ -1,0 +1,30 @@
+{
+  "buffer": "api.txt",
+  "text": "Client config\nhost=beta\njob=alpha\nhost=alpha legacy\n",
+  "point": 15,
+  "mark": 35,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "api.txt",
+    "*xref*",
+    "cli.txt",
+    "README.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    ".gitignore": "build/\n",
+    "README.txt": "Release guide\nCheck the service name.\n",
+    "build/cache.txt": "host=alpha\n",
+    "docs/api.txt": "Client config\nhost=beta\njob=alpha\nhost=alpha legacy\n",
+    "docs/cli.txt": "Using alpha locally\nhost=alpha supported\n",
+    "examples/demo.txt": "demo config\nhost=alpha\nnote=alpha\n"
+  },
+  "minibuffer": null
+}

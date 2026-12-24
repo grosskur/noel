@@ -408,6 +408,7 @@ mod fuzz {
         Config,
         Varied,
         Workflows,
+        Sessions,
         Text,
         Modes,
         Minibuffer,
@@ -430,6 +431,7 @@ mod fuzz {
                 "config" => Profile::Config,
                 "varied" => Profile::Varied,
                 "workflows" => Profile::Workflows,
+                "sessions" => Profile::Sessions,
                 other => panic!("NOEL_FUZZ_PROFILE: unknown profile {other:?}"),
             }
         }
@@ -1633,6 +1635,71 @@ mod fuzz {
     }
 
     impl Random {
+        /// Prepare a handoff from a task list. Keep choices at command
+        /// boundaries so a prompt always gets its answer and a later step
+        /// can revisit an earlier edit in another buffer.
+        fn session(rng: &mut Rng) -> Self {
+            let text = rng.pick(&[
+                "Queue\nTODO sync the calendar\nTODO update the guide\n",
+                "Équipe\nTODO review the café menu\nTODO sync the 東京 index\n",
+                "Week 3\nTODO fix the timer\nTODO sync the cache\nTODO call Jo\n",
+            ]);
+            let (copy, insert) = match rng.below(3) {
+                0 => ("M-w", "C-y"),
+                1 => ("C-x r s t", "C-x r i t"),
+                _ => ("C-w C-y", "C-y"),
+            };
+            let keys = vec![
+                rng.pick(&["C-s sync RET", "M-> C-r sync RET"]),
+                "C-a C-x r SPC p C-SPC C-n",
+                copy,
+                rng.pick(&[
+                    "C-x 4 f notes.txt RET",
+                    "C-x 3 C-x o C-x C-f notes.txt RET",
+                    "C-x 2 C-x o C-x C-f notes.txt RET",
+                ]),
+                rng.pick(&["M->", "C-n", "C-s Pending RET C-a"]),
+                insert,
+                "C-x r w w M-<",
+                rng.pick(&[
+                    "M-% TODO RET DONE RET !",
+                    "C-s TODO RET M-b M-l",
+                    "C-s sync RET C-e !",
+                ]),
+                "C-x C-s",
+                rng.pick(&["C-/", "C-/ C-?", "C-/ C-a - SPC", "M-< C-e SPC today"]),
+                rng.pick(&["C-x C-f draft C-g", "C-s typo C-g C-g", "M-% TODO RET C-g"]),
+                rng.pick(&["C-x o", "C-x r j p", "C-x b queue.txt RET"]),
+                "M-< C-s sync RET C-a",
+                rng.pick(&[
+                    "M-% TODO RET DONE RET .",
+                    "C-SPC C-n C-w",
+                    "C-e SPC ok",
+                    "- SPC",
+                ]),
+                "C-x C-s",
+                rng.pick(&["C-/ C-?", "C-/ C-e SPC later", "C-/", "M-<"]),
+                "C-x 1 C-x C-f log.txt RET",
+                rng.pick(&["C-x x i notes.txt RET", "C-x x i queue.txt RET"]),
+                "M-< Sent RET C-x C-s",
+                rng.pick(&[
+                    "C-x r j w M-< C-s sync RET",
+                    "C-x r j p",
+                    "C-x b queue.txt RET M-< C-s TODO RET",
+                ]),
+                rng.pick(&["C-u C-x s", "C-x C-s", "C-/", "C-x r j w"]),
+            ];
+            Self {
+                profile: Profile::Sessions,
+                filename: "queue.txt",
+                mode: None,
+                text,
+                second_file: Some(("notes.txt", "Handoff\nPending\n")),
+                point: 0,
+                keys,
+            }
+        }
+
         fn workflow(rng: &mut Rng) -> Self {
             // Start on a real character boundary, including EOF.
             let text = rng.pick(TEXTS);
@@ -1703,6 +1770,7 @@ mod fuzz {
             let (filename, mode, text, second_file, skip_indent_region, skip_fill) = match effective
             {
                 Profile::Workflows => return Self::workflow(&mut rng),
+                Profile::Sessions => return Self::session(&mut rng),
                 Profile::Modes | Profile::Languages | Profile::Config | Profile::Varied => {
                     let (base, extra) = match effective {
                         Profile::Config => (CONFIG_FIXTURES, &[][..]),
@@ -2255,6 +2323,36 @@ mod fuzz {
         }
         let case = Case::parse("workflow", &Random::new(87, Profile::Workflows).source()).unwrap();
         assert_eq!(case.files.len(), 2);
+    }
+
+    // A matched session can still be meaningless if an earlier prompt
+    // swallowed the remaining keys. Check the handoff without Emacs too.
+    #[test]
+    fn generated_sessions_write_the_log_and_return_to_an_edited_file() {
+        for seed in 0..32 {
+            let input = Random::new(seed, Profile::Sessions);
+            let case = Case::parse("handoff", &input.source()).unwrap();
+            let result = run_case(&case);
+            assert!(result.minibuffer.is_none(), "seed {seed}");
+            let restored_split = input.keys.iter().any(|k| k.starts_with("C-x r j w"));
+            let selected = if restored_split {
+                "notes.txt"
+            } else {
+                "queue.txt"
+            };
+            assert_eq!(result.buffer, selected, "seed {seed}");
+            assert_eq!(result.files.len(), 3, "seed {seed}");
+            assert!(result.files["notes.txt"].contains("sync"), "seed {seed}");
+            let log = result.files["log.txt"].strip_prefix("Sent\n").unwrap();
+            if input.keys.contains(&"C-x x i notes.txt RET") {
+                assert!(
+                    log.starts_with("Handoff") && log.contains("sync"),
+                    "seed {seed}"
+                );
+            } else {
+                assert_eq!(log.lines().next(), input.text.lines().next(), "seed {seed}");
+            }
+        }
     }
 
     // The author's hcl-end-of-defun can loop at point-max when it

@@ -504,6 +504,15 @@ pub fn next_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     Ok(())
 }
 
+fn rename_current(ed: &mut Editor, name: String) {
+    let buf = ed.cur_mut();
+    buf.name = name;
+    buf.uniquify = false;
+    if buf.file.is_none() {
+        crate::files::relocate_auto_save(ed, ed.current);
+    }
+}
+
 pub fn rename_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let cur_name = ed.cur().name.clone();
     let name = ed.read_string(
@@ -523,14 +532,11 @@ pub fn rename_buffer(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     } else {
         name
     };
-    let cur = ed.current;
-    ed.buf_mut(cur).name = name;
-    ed.buf_mut(cur).uniquify = false;
+    rename_current(ed, name);
     Ok(())
 }
 
 pub fn rename_uniquely(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
-    let cur = ed.current;
     let name = ed.cur().name.clone();
     // A `<N>` at the end goes, unless the file's name has it.
     let numbered = name.strip_suffix('>').and_then(|s| {
@@ -552,8 +558,7 @@ pub fn rename_uniquely(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user("Empty string is invalid as a buffer name"));
     }
     let new = ed.generate_new_buffer_name(base);
-    ed.buf_mut(cur).name = new;
-    ed.buf_mut(cur).uniquify = false;
+    rename_current(ed, new);
     Ok(())
 }
 

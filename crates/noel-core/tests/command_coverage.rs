@@ -101,10 +101,9 @@ fn behaviors(out: &mut String, traces: &Traces, exceptions: &Set) {
         }
         writeln!(table, "| {outcome} | {} |", link(case, traces)).unwrap();
     }
-    for case in traces
-        .keys()
-        .filter(|s| s.starts_with("workflow/") || s.contains("/workflow-"))
-    {
+    for case in traces.keys().filter(|s| {
+        s.starts_with("workflow/") || s.contains("/workflow-") || s.contains("/session-")
+    }) {
         assert!(seen.contains(case), "add a behavior entry for {case}");
     }
     writeln!(

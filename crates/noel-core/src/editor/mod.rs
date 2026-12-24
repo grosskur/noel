@@ -197,8 +197,9 @@ pub struct Editor {
     pub dired_root: Option<PathBuf>,
     /// getcwd may resolve a symlink in $HOME (e.g. /var on macOS).
     pub(crate) home_truename: Option<PathBuf>,
-    /// Allocated only on the first auto-save in this editor.
-    pub(crate) recovery: std::cell::OnceCell<crate::files::Session>,
+    /// Normally one directory. Buffers visiting the same file need
+    /// separate copies with the same recovery key.
+    pub(crate) recovery: std::cell::RefCell<Vec<crate::files::Session>>,
     pub clock: Clock,
 
     // Command loop state.

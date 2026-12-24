@@ -57,6 +57,87 @@ pub fn replace(ed: &mut Editor, from: String, to: String, files: Vec<PathBuf>) -
     fileloop_continue(ed, PrefixArg::None)
 }
 
+/// The xref listing's query does not take over an interrupted fileloop.
+/// Use actual matches in the live buffers, never disk offsets as text
+/// positions. Refuse a changed sequence before replacing unlisted hits.
+pub(crate) fn replace_search_results(
+    ed: &mut Editor,
+    from: String,
+    to: String,
+    start: usize,
+) -> CmdResult {
+    let Some(crate::lsp::Listing::Xref(results)) = &ed.cur().lsp_listing else {
+        return Err(CmdError::user("No xref results"));
+    };
+    if start >= results.items.len() {
+        ed.set_point(ed.point_min());
+        return Err(CmdError::user(
+            "Cannot perform global renaming of symbols using find-definition results",
+        ));
+    }
+    let groups: Vec<_> = results.items[start..]
+        .chunk_by(|a, b| a.path == b.path)
+        .map(|group| {
+            (
+                group[0].path.clone(),
+                group
+                    .iter()
+                    .map(|it| (it.line - 1, it.matched.start))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    let mut all = false;
+    for (i, (path, expected)) in groups.iter().enumerate() {
+        ed.check_quit()?;
+        let b = files::find_file_noselect(ed, path)?;
+        // Xref visits the first match in the next file while finding
+        // the extent of this one, even if the user stops here.
+        if let Some((next, hits)) = groups.get(i + 1) {
+            let next = files::find_file_noselect(ed, next)?;
+            let t = &ed.buf(next).text;
+            let (line, col) = hits[0];
+            if line < t.line_count() {
+                let start = t.clip(t.line_start(line));
+                let end = t.clip(t.line_end(line));
+                let re = super::replace::line_regex_in(ed, next, &from)?;
+                if let Some(hit) = t.search_forward(&re, start, end)
+                    && hit.start() == t.line_start(line) + col
+                {
+                    ed.buf_mut(next).text.set_point(hit.start());
+                }
+            }
+        }
+        let re = super::replace::line_regex_in(ed, b, &from)?;
+        let t = &ed.buf(b).text;
+        let first = expected[0].0;
+        let last = expected.last().unwrap().0;
+        let changed = || CmdError::user(format!("Search results changed for {}", path.display()));
+        if last >= t.line_count() {
+            return Err(changed());
+        }
+        let start = t.clip(t.line_start(first));
+        let end = t.clip(t.line_end(last));
+        let hits = super::occur::live_matches(ed, b, &re, start..end)?;
+        let position = |m: &noel_text::Match| {
+            let line = t.line_of(m.start());
+            (line, m.start() - t.line_start(line))
+        };
+        let hits = &hits[hits.partition_point(|m| position(m) < expected[0])..];
+        if !hits.iter().map(position).eq(expected.iter().copied()) {
+            return Err(changed());
+        }
+        let range = hits[0].start()..hits.last().unwrap().end();
+        let mark = hits.last().unwrap().start();
+        let outcome = replace_buffer(ed, b, &from, &to, range, Some(mark), all)?;
+        all |= outcome.all;
+        if !outcome.go_on {
+            return Ok(());
+        }
+    }
+    Err(CmdError::user("All results processed"))
+}
+
 pub(super) fn replace_matches(ed: &mut Editor, from: String, to: String, re: &Regex) -> CmdResult {
     // Dired Q visits all files with results before the first question.
     // Search each live buffer, not the byte offsets from the disk scan.
@@ -117,15 +198,16 @@ pub fn fileloop_continue(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
 fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
     let fold = ed.get::<s::CaseFoldSearch>() && noel_text::regex::no_upper_case(&l.from, true);
     let re = Regex::new(&l.from, fold).map_err(|e| CmdError::user(e.message))?;
-    // The current buffer is done with, and needn't be looked at again.
-    let mut finished = false;
+    // Only resume at point on entry. Skipping a nonmatching path must
+    // not restart the search in a file we have already processed.
+    let mut resume = !l.fresh;
     let mut messaged = false;
     // `Y` was answered: the rest is replaced unasked.
     let mut all = false;
     loop {
         let mut mark = None;
         let (b, start) = loop {
-            if !l.fresh && !finished {
+            if std::mem::take(&mut resume) {
                 let (t, pt) = (&ed.cur().text, ed.point());
                 if let Some(m) = t.search_forward(&re, pt, t.len()) {
                     // The mark goes where the scan leaves point.
@@ -133,7 +215,6 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                     break (ed.current, m.start());
                 }
             }
-            finished = false;
             let Some(path) = l.files.pop_front() else {
                 return Err(CmdError::user(if l.results.is_some() {
                     "All results processed"
@@ -199,31 +280,46 @@ fn run(ed: &mut Editor, l: &mut FileLoop) -> CmdResult {
                 }
             }
         };
-        if l.results.is_some() && ed.cur().mode == Mode::Xref {
-            let w = super::windows::pop_to_buffer_other_window(ed, b);
-            ed.select_window(w);
-        } else {
-            buffers::switch_to_buffer_in_selected(ed, b);
-        }
-        let end = ed.cur().len();
-        let outcome = ed.perform_replace_with_mark(
-            Replace {
-                from: l.from.clone(),
-                to: l.to.clone(),
-                query: !all,
-                regexp: true,
-                delimited: None,
-                region: Some(start.min(end)..end),
-                backward: false,
-                case_fold: None,
-                multi: true,
-            },
-            mark,
-        )?;
+        let end = ed.buf(b).text.point_max();
+        let outcome = replace_buffer(ed, b, &l.from, &l.to, start.min(end)..end, mark, all)?;
         all |= outcome.all;
         if !outcome.go_on {
             return Ok(());
         }
-        finished = true;
     }
+}
+
+fn replace_buffer(
+    ed: &mut Editor,
+    b: BufferId,
+    from: &str,
+    to: &str,
+    region: std::ops::Range<usize>,
+    mut mark: Option<usize>,
+    all: bool,
+) -> Result<crate::replace::ReplaceOutcome, CmdError> {
+    if mark.is_some() && ed.cur().mode == Mode::Xref {
+        let preview = !ed.windows_showing(b).is_empty();
+        let w = super::windows::pop_to_buffer_other_window(ed, b);
+        ed.select_window(w);
+        if preview {
+            mark = Some(ed.point());
+        }
+    } else {
+        buffers::switch_to_buffer_in_selected(ed, b);
+    }
+    ed.perform_replace_with_mark(
+        Replace {
+            from: from.to_owned(),
+            to: to.to_owned(),
+            query: !all,
+            regexp: true,
+            delimited: None,
+            region: Some(region),
+            backward: false,
+            case_fold: None,
+            multi: true,
+        },
+        mark,
+    )
 }

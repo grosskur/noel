@@ -1,0 +1,12 @@
+# Restoring the split after writing a log shows Isearch only in the handoff window.
+--- file queue.txt
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+--- file notes.txt
+Handoff
+Pending
+--- keys
+C-s sync RET C-a C-x r SPC p C-SPC C-n C-x r s t C-x 3 C-x o C-x C-f notes.txt RET C-n C-x r i t C-x r w w M-< M-% TODO RET DONE RET ! C-x C-s C-/ M-x undo-redo RET C-s typo C-g C-g C-x o M-< C-s sync RET C-a M-d DONE C-x C-s C-/ C-/ C-e SPC later C-x 1 C-x C-f log.txt RET C-x x i notes.txt RET M-< Sent RET C-x C-s C-x r j w M-< C-s sync
+--- size 200x50

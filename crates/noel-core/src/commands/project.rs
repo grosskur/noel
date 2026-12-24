@@ -548,7 +548,7 @@ pub(super) fn search_files(
     if items.is_empty() {
         return Err(CmdError::user(format!("No matches for: {pattern}")));
     }
-    crate::lsp::xref::show_project_matches(ed, items)
+    crate::lsp::xref::show_project_matches(ed, items, pattern)
 }
 
 /// `project-query-replace-regexp`: `C-M-%` in each of the project's files

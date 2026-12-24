@@ -1,12 +1,49 @@
 # Terminal Emacs compatibility after the review
 
+## Longer editing sessions
+
+Twelve batch recordings, twelve terminal recordings and six traced
+Rust sessions exercise edits across files, windows and editor restarts.
+The [coverage report](command-coverage.md) now includes 5,365 cases and
+421 checked outcomes. All 2,500 generated handoffs matched the pinned
+Emacs. The [testing guide](testing-coverage.md#longer-editing-sessions)
+gives the command and seed for repeating the comparison.
+
+- **Recovery.** Renaming a recovered draft and then reusing its old
+  name could let a save delete the wrong copy. Recovery now follows
+  renames and failed writes to a new path. If another buffer visits
+  the destination, Noel asks for confirmation and keeps independent
+  copies. [Restart tests](../crates/noel-core/src/files/recovery.rs)
+  verify which text survives after saving one version.
+- **Project search.** A replacement can resume after a skipped file
+  without revisiting a completed one. In search results, `r` uses the
+  original regexp and starts after the current result, even when
+  [two hits share a line](../tests/oracle/cases/session-project-selective.case).
+- **Window state.** After restoring a split, `Isearch` and the current
+  match appear in every view of the searched buffer. Only the search
+  window highlights the remaining matches. All 210 portable terminal
+  recordings matched both executables, including sessions that end
+  during a search, a replacement or a write prompt.
+- **Refactoring.** The recordings check a declined and retried
+  [cross-file rename](../tests/oracle/cases/session-dev-rename.case)
+  and [extracting and formatting a helper](../tests/oracle/cases/session-dev-extract.case).
+  A scripted server also checks a failed two-file fix, the retry and
+  independent undo and save in both buffers.
+
+**When matches move, Noel stops.** In a probe with edits between the
+search and replacement, the pinned Emacs changed unrelated text at
+an old position. Noel checks the live match positions before editing
+each file. The [Dired regression test](../crates/noel-core/tests/project_commands.rs)
+covers a multibyte insertion and a buffer restriction. The reviewed
+batch and terminal exception lists are unchanged.
+
 ## Successful returns in two distinct cases
 
 All 18 commands with just one successful case now have at least two.
-The [report](command-coverage.md) counts 554 such commands across
-5,335 cases. The other two, `keyboard-quit` and `isearch-cancel`, signal
-a quit by design. The [checklist](../crates/noel-core/tests/support/behaviors.tsv)
-now covers 391 outcomes. A `+` before a command requires a successful
+That pass counted 554 such commands across 5,335 cases. The other two,
+`keyboard-quit` and `isearch-cancel`, signal a quit by design. The
+[checklist](../crates/noel-core/tests/support/behaviors.tsv) reached
+391 outcomes. A `+` before a command requires a successful
 return in that particular case.
 
 This pass added 40 batch recordings, 18 terminal recordings and two
@@ -44,7 +81,7 @@ Separate assertions check their text and cursor positions.
 
 The [live comparison](testing-coverage.md#release-terminal-comparison)
 ran the release editor and the pinned Emacs against the same 198 portable
-screens. The headless suite checks all 278, including fixtures that
+screens. The headless suite checked all 278, including fixtures that
 require special startup state or a scripted language server.
 
 ## A second case for every command

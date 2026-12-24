@@ -1,0 +1,31 @@
+# Reviewing a skipped job and resuming the rename updates the API and demo but skips the CLI and ignored build output.
+--- file README.txt
+Release guide
+Check the service name.
+--- file docs/api.txt
+Client config
+host=alpha
+job=alpha
+host=alpha
+--- file docs/cli.txt
+Using alpha locally
+host=alpha
+--- file examples/demo.txt
+demo config
+host=alpha
+note=alpha
+--- file .gitignore
+build/
+--- file build/cache.txt
+host=alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f api TAB RET C-s job RET C-e SPC local C-x C-s M-<
+C-x p r alpha RET beta RET y n C-g C-x C-s C-r job RET C-e
+M-x fileloop-continue RET y N ! C-u C-x s
+C-x p b api.txt RET M-< C-s beta RET

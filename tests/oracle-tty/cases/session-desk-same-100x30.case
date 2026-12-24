@@ -1,0 +1,12 @@
+# Both views highlight the current match after undo. Only the active view highlights the other matches.
+--- file queue.txt
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+--- file notes.txt
+Handoff
+Pending
+--- keys
+C-s guide RET C-x 2 C-x o M-< C-s sync RET C-a C-k C-x C-s C-x o C-e ! C-x o C-/ C-/ C-x o C-r TODO
+--- size 100x30

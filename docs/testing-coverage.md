@@ -41,6 +41,34 @@ cargo run --locked -p noel-oracle --bin oracle-tty -- \
     --portable --program target/release/noel --raw target/coverage-work/pty -j 4
 ```
 
+## Longer editing sessions
+
+The `session-*` recordings check the effects of earlier commands after
+switching files or windows, cancelling a prompt, or undoing a saved
+change. Some sessions end while a prompt is open. Check the current
+buffer and all files on disk when reviewing a batch recording. Check
+the cursor, highlights and mode lines in both views for a terminal
+recording. Each session needs a [checklist entry](#behavioral-checks).
+
+The [recovery tests](../crates/noel-core/src/files/recovery.rs) restart
+the headless editor on the same state directory. They verify the draft
+that remains after saving another buffer, including when both buffers
+visit the same file. The [language server tests](../crates/noel-core/tests/lsp.rs)
+check both sides of a failed edit and a successful retry.
+
+For a randomized comparison with the pinned Emacs, run
+
+```sh
+NOEL_FUZZ_PROFILE=sessions just oracle-fuzz 2500 2029720000
+```
+
+The [sessions profile](../tests/oracle/README.md#random-cases) varies the
+steps of a three-file handoff. Its archive includes the input and both
+final states for each seed. The regular test suite also runs 32 seeds
+without Emacs and checks that the editor saved the log and returned to
+the intended buffer. This catches a prompt consuming later keys even
+if both editors agreed.
+
 ## Dispatch coverage
 
 `just command-coverage` runs all recorded batch cases, all recorded terminal

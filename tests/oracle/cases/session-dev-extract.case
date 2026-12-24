@@ -1,0 +1,32 @@
+# Extract a subtotal, check the call site, revise the order and format the helper before saving.
+--- file main.go
+package main
+
+func discounted(price, count int) int {
+	return (<point>price * count)-1
+}
+
+func main() {
+	println(discounted(20, 2))
+}
+--- mode go-ts-mode
+--- server
+{"capabilities": {"codeActionProvider": true, "referencesProvider": true,
+                  "definitionProvider": true, "documentFormattingProvider": true},
+ "responses": {
+   "textDocument/codeAction": [{"title": "Extract subtotal", "kind": "refactor.extract.variable",
+     "edit": {"changes": {"${uri}": [
+        {"range": {"start": {"line": 3, "character": 0}, "end": {"line": 3, "character": 0}}, "newText": "\tsubtotal := price * count\n"},
+        {"range": {"start": {"line": 3, "character": 8}, "end": {"line": 3, "character": 23}}, "newText": "subtotal"}]}}}],
+   "textDocument/references": [
+     {"uri": "${uri}", "range": {"start": {"line": 2, "character": 5}, "end": {"line": 2, "character": 15}}},
+     {"uri": "${uri}", "range": {"start": {"line": 8, "character": 9}, "end": {"line": 8, "character": 19}}}],
+   "textDocument/definition": {"uri": "${uri}", "range": {"start": {"line": 2, "character": 5}, "end": {"line": 2, "character": 15}}},
+   "textDocument/formatting": [
+     {"range": {"start": {"line": 4, "character": 16}, "end": {"line": 4, "character": 17}}, "newText": " - "}]}}
+--- keys
+C-e DEL 5 C-a C-s price RET M-b C-SPC M-1 M-3 C-f
+M-x refactor-extract RET C-/ C-?
+M-< C-s discounted RET M-b M-? n n TAB
+C-e C-b C-b DEL 3 C-a C-s discounted RET M-b M-.
+M-x eglot-format-buffer RET C-/ C-? C-x C-s M-,

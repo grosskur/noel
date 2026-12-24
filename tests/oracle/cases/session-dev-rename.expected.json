@@ -1,0 +1,23 @@
+{
+  "buffer": "main.go",
+  "text": "package main\n\nfunc main() {\n\tprintln(add(2, 5))\n}\n",
+  "point": 48,
+  "mark": 38,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "main.go",
+    "maths.go",
+    "*scratch*",
+    "*Messages*",
+    "*EGLOT (<dir-name>/fake-lsp) events*"
+  ],
+  "files": {
+    "main.go": "package main\n\nfunc main() {\n\tprintln(add(2, 5))\n}\n",
+    "maths.go": "package main\n\n// add returns the sum.\nfunc add(a, b int) int {\n\treturn a + b\n}\n"
+  },
+  "minibuffer": null,
+  "server_text": "package main\n\nfunc main() {\n\tprintln(add(2, 5))\n}\n"
+}

@@ -1,0 +1,30 @@
+# Stopping a results replacement after one change allows separate edits and a search finds the single migrated setting.
+--- file README.txt
+Release guide
+Check the service name.
+--- file docs/api.txt
+Client config
+host=alpha
+job=alpha
+host=alpha
+--- file docs/cli.txt
+Using alpha locally
+host=alpha
+--- file examples/demo.txt
+demo config
+host=alpha
+note=alpha
+--- file .gitignore
+build/
+--- file build/cache.txt
+host=alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f api TAB C-g C-x p g host=alpha RET r host=beta RET y q
+C-e SPC legacy C-x C-s C-x p f cli TAB RET C-s alpha RET C-e SPC supported C-x C-s
+C-x p g host=beta RET n RET

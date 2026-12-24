@@ -1,0 +1,11 @@
+# A new revision in the source leaves the cancelled write and the unsaved handoff out of the log.
+--- file queue.txt
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+--- file notes.txt
+Handoff
+Pending
+--- keys
+C-s sync RET C-a C-x r SPC p C-SPC C-n C-x r s t C-x 3 C-x o C-x C-f notes.txt RET C-n C-x r i t C-x r w w M-< M-% TODO RET DONE RET ! C-x C-s C-/ M-x undo-redo RET C-s typo C-g C-g C-/ C-x C-w new.txt C-g C-x o M-< M-% TODO RET DONE RET n y q C-x C-s C-x 1 C-x C-f log.txt RET C-x x i queue.txt RET C-x C-s C-x r j w

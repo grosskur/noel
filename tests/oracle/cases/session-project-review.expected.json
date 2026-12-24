@@ -1,0 +1,30 @@
+{
+  "buffer": "cli.txt",
+  "text": "Using alpha locally\nhost=alpha reviewed\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "cli.txt",
+    "*xref*",
+    "README.txt",
+    "api.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    ".gitignore": "build/\n",
+    "README.txt": "Release guide\nCheck the service name.\n",
+    "build/cache.txt": "host=alpha\n",
+    "docs/api.txt": "Client config\nhost=alpha primary\njob=alpha\nhost=alpha\n",
+    "docs/cli.txt": "Using alpha locally\nhost=alpha reviewed\n",
+    "examples/demo.txt": "demo config\nhost=alpha\nnote=alpha\n"
+  },
+  "minibuffer": null
+}

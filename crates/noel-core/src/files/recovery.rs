@@ -37,10 +37,7 @@ fn root(ed: &Editor) -> Option<PathBuf> {
     Some(ed.options.paths.state_dir.as_ref()?.join("auto-save"))
 }
 
-fn session<'a>(ed: &'a Editor, root: &Path) -> io::Result<&'a Session> {
-    if let Some(session) = ed.recovery.get() {
-        return Ok(session);
-    }
+fn new_session(root: &Path) -> io::Result<Session> {
     create_private_dir(root)?;
     let dir = tempfile::Builder::new()
         .prefix("session-")
@@ -48,10 +45,10 @@ fn session<'a>(ed: &'a Editor, root: &Path) -> io::Result<&'a Session> {
     create_private_dir(dir.path())?;
     let lease = fs::File::open(dir.path())?;
     let _ = lease.try_lock();
-    Ok(ed.recovery.get_or_init(|| Session {
+    Ok(Session {
         dir: dir.keep(),
         _lease: lease,
-    }))
+    })
 }
 
 /// Scratch and user-created text buffers have no file name. Only include
@@ -80,7 +77,29 @@ pub(super) fn destination(ed: &Editor, b: BufferId) -> io::Result<Option<PathBuf
     if !eligible(buf) {
         return Ok(None);
     }
-    Ok(Some(session(ed, &root)?.dir.join(key(buf))))
+    // The user can confirm a second visit to a file. Each buffer must
+    // retain its own copy even if the other is saved or killed first.
+    let name = key(buf);
+    if let Some(path) = &buf.auto_save.file
+        && path.file_name() == Some(name.as_ref())
+    {
+        return Ok(Some(path.clone()));
+    }
+    let mut sessions = ed.recovery.borrow_mut();
+    for session in sessions.iter() {
+        let path = session.dir.join(&name);
+        if !ed
+            .buffers
+            .values()
+            .any(|b| b.auto_save.file.as_ref() == Some(&path))
+        {
+            return Ok(Some(path));
+        }
+    }
+    let session = new_session(&root)?;
+    let path = session.dir.join(name);
+    sessions.push(session);
+    Ok(Some(path))
 }
 
 fn info_path(path: &Path) -> PathBuf {
@@ -398,5 +417,257 @@ mod tests {
         assert_eq!(h.text(), "scratch");
         h.type_keys("C-x b notes RET M-x recover-this-file RET yes RET");
         assert_eq!(h.text(), "draft");
+    }
+
+    // These sessions share durable state with a restarted editor. The
+    // single-process Emacs fixtures cannot exercise Noel's recovery store.
+    #[test]
+    fn recovery_split_window_handoff() {
+        #[cfg(debug_assertions)]
+        let _trace =
+            crate::testing::CommandTrace::start("workflow", "recovery_split_window_handoff");
+        let mut h = Harness::new()
+            .file("inbox.txt", "Review estimates\nBook room\n")
+            .file("agenda.txt", "Team meeting\n");
+        // Move a task into the agenda in the other window.
+        h.type_keys("C-n C-a C-k C-k C-x 4 f agenda.txt RET M-> C-y");
+        h.type_keys("C-x o M-> Confirm SPC budget RET C-x o M-> Lunch RET");
+        let inbox = h.ed.find_buffer("inbox.txt").unwrap();
+        let agenda = h.ed.current;
+        assert_eq!(
+            h.ed.buf(inbox).contents(),
+            "Review estimates\nConfirm budget\n"
+        );
+        assert_eq!(h.text(), "Team meeting\nBook room\nLunch\n");
+        emergency_auto_save(&mut h.ed);
+        let old_inbox = h.ed.buf(inbox).auto_save.file.clone().unwrap();
+        let old_agenda = h.ed.buf(agenda).auto_save.file.clone().unwrap();
+
+        // Restart and take just the agenda. Postpone the other recovery.
+        let mut h = h.restart();
+        h.type_keys("C-x C-f inbox.txt RET M-x recover-this-file RET no RET");
+        let inbox = h.ed.current;
+        assert_eq!(h.text(), "Review estimates\nBook room\n");
+        assert!(!h.ed.cur().is_modified());
+        h.type_keys("C-x 4 f agenda.txt RET M-x recover-this-file RET yes RET");
+        assert_eq!(h.text(), "Team meeting\nBook room\nLunch\n");
+        let private = h.ed.cur().auto_save.file.clone().unwrap();
+        assert_ne!(private.parent(), old_agenda.parent());
+        assert!(private.exists());
+        assert!(!old_agenda.exists());
+        h.type_keys("M-> Followup RET C-x C-s");
+        assert!(!private.exists());
+        assert!(!h.ed.buf(inbox).is_modified());
+        assert_eq!(
+            fs::read_to_string(&old_inbox).unwrap(),
+            "Review estimates\nConfirm budget\n"
+        );
+
+        // The postponed copy must survive another restart. Resume it,
+        // undo an accidental line deletion and save independently.
+        let mut h = h.restart();
+        h.type_keys("C-x C-f inbox.txt RET M-x recover-this-file RET yes RET");
+        assert!(!old_inbox.exists());
+        h.type_keys("C-k");
+        assert_eq!(h.text(), "\nConfirm budget\n");
+        h.type_keys("C-/ C-x C-s C-x C-f agenda.txt RET");
+        assert_eq!(h.text(), "Team meeting\nBook room\nLunch\nFollowup\n");
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("inbox.txt")).unwrap(),
+            "Review estimates\nConfirm budget\n"
+        );
+        assert!(copies(&h.ed, h.ed.current).is_empty());
+    }
+
+    #[test]
+    fn recovery_reassign_visited_file() {
+        #[cfg(debug_assertions)]
+        let _trace =
+            crate::testing::CommandTrace::start("workflow", "recovery_reassign_visited_file");
+        let mut h = Harness::new().file("draft.txt", "Release notes\n");
+        h.type_keys("M-> Add SPC search RET Fix SPC export RET");
+        emergency_auto_save(&mut h.ed);
+
+        // Publish the recovered version under another name while
+        // drafting the next version in the original file.
+        let mut h = h.restart().set("auto-save-interval", "5");
+        h.type_keys("C-x C-f draft.txt RET M-x recover-this-file RET yes RET");
+        let release = h.ed.current;
+        h.type_keys("M-x set-visited-file-name RET release.txt RET");
+        assert_eq!(h.ed.cur().name, "release.txt");
+        h.type_keys("C-x C-f draft.txt RET M-> Update SPC manual RET");
+        let draft = h.ed.current;
+        assert_ne!(draft, release);
+        h.type_keys("C-x b release.txt RET");
+        let draft_copy = h.ed.buf(draft).auto_save.file.clone().unwrap();
+        assert_eq!(
+            fs::read_to_string(&draft_copy).unwrap(),
+            "Release notes\nUpdate manual\n"
+        );
+        h.type_keys("C-x C-s");
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("release.txt")).unwrap(),
+            "Release notes\nAdd search\nFix export\n"
+        );
+        assert!(h.ed.buf(draft).is_modified());
+        assert!(
+            draft_copy.exists(),
+            "saving the release removed the next draft"
+        );
+        // Abrupt exit between periodic auto-saves, without one last write.
+        let mut h = h.restart();
+        h.type_keys("C-x C-f draft.txt RET M-x recover-this-file RET yes RET");
+        assert_eq!(h.text(), "Release notes\nUpdate manual\n");
+        h.type_keys("M-> Review RET C-x C-s");
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("draft.txt")).unwrap(),
+            "Release notes\nUpdate manual\nReview\n"
+        );
+    }
+
+    #[test]
+    fn recovery_two_visits_to_one_file() {
+        #[cfg(debug_assertions)]
+        let _trace =
+            crate::testing::CommandTrace::start("workflow", "recovery_two_visits_to_one_file");
+        let mut h = Harness::new()
+            .file("draft.txt", "Launch notes\n")
+            .file("final.txt", "Published notes\n");
+        let draft = h.ed.current;
+        h.type_keys("C-x 4 f final.txt RET M-> Pending SPC changes RET");
+        let published = h.ed.current;
+        h.type_keys("C-x o M-> New SPC features RET");
+        emergency_auto_save(&mut h.ed);
+        let original = h.ed.buf(published).auto_save.file.clone().unwrap();
+        let old = h.ed.buf(draft).auto_save.file.clone().unwrap();
+        h.type_keys("C-x C-w final.txt RET y n");
+        assert_eq!(h.ed.cur().name, "draft.txt");
+        assert!(old.exists() && original.exists());
+
+        h.type_keys("M-x set-visited-file-name RET final.txt RET y");
+        assert_eq!(h.ed.cur().name, "final.txt<2>");
+        let second = h.ed.cur().auto_save.file.clone().unwrap();
+        assert!(!old.exists());
+        assert_ne!(original, second);
+        h.type_keys("C-x o M-> Proofread RET C-x o M-> Reviewed RET");
+        emergency_auto_save(&mut h.ed);
+        assert_eq!(copies(&h.ed, draft).len(), 2);
+        assert_eq!(
+            fs::read_to_string(&original).unwrap(),
+            h.ed.buf(published).contents()
+        );
+        assert_eq!(fs::read_to_string(&second).unwrap(), h.text());
+
+        // The new visit has no saved modification time yet.
+        h.type_keys("C-x C-s yes RET");
+        assert!(!second.exists());
+        assert!(original.exists());
+        let mut h = h.restart();
+        h.type_keys("C-x C-f final.txt RET M-x recover-this-file RET yes RET");
+        assert_eq!(h.text(), "Published notes\nPending changes\nProofread\n");
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("final.txt")).unwrap(),
+            "Launch notes\nNew features\nReviewed\n"
+        );
+    }
+
+    #[test]
+    fn recovery_conflict_and_save_as() {
+        #[cfg(debug_assertions)]
+        let _trace =
+            crate::testing::CommandTrace::start("workflow", "recovery_conflict_and_save_as");
+        let mut h = Harness::new().file("proposal.txt", "Plan\n");
+        h.type_keys("M-> Allow SPC guests RET C-x C-f risks.txt RET Check SPC capacity RET");
+        emergency_auto_save(&mut h.ed);
+        let proposal = h.dir.path().join("proposal.txt");
+        let risks = h.dir.path().join("risks.txt");
+        assert!(!risks.exists());
+
+        let mut h = h.restart();
+        h.type_keys("C-x C-f proposal.txt RET M-x recover-this-file RET yes RET");
+        let local = h.ed.current;
+        let proposal_copy = h.ed.cur().auto_save.file.clone().unwrap();
+        h.type_keys("C-x C-f risks.txt RET M-x recover-this-file RET yes RET");
+        let risks_copy = h.ed.cur().auto_save.file.clone().unwrap();
+        assert_eq!(h.text(), "Check capacity\n");
+        assert!(h.ed.buf(local).is_modified());
+
+        // A concurrent writer updates the proposal after recovery.
+        fs::write(&proposal, "Revised by the team\n").unwrap();
+        h.type_keys("C-x b proposal.txt RET C-x C-s no RET");
+        assert_eq!(h.message().as_deref(), Some("Save not confirmed"));
+        assert_eq!(h.text(), "Plan\nAllow guests\n");
+        assert!(h.ed.cur().is_modified());
+        assert!(proposal_copy.exists() && risks_copy.exists());
+        // Write the local version separately. The first write fails
+        // because the reviews directory has not been created yet.
+        let alternative = h.dir.path().join("reviews/alternative.txt");
+        h.type_keys("C-x C-w reviews/alternative.txt RET");
+        assert!(!alternative.exists());
+        assert!(h.ed.cur().is_modified());
+        let new_copy = h.ed.cur().auto_save.file.clone().unwrap();
+        assert_eq!(
+            fs::read_to_string(&new_copy).unwrap(),
+            "Plan\nAllow guests\n"
+        );
+        assert_eq!(copies(&h.ed, h.ed.current)[0].path, new_copy);
+        assert!(!proposal_copy.exists());
+        h.type_keys("M-x make-directory RET RET C-x C-s");
+        assert_eq!(
+            fs::read_to_string(&alternative).unwrap(),
+            "Plan\nAllow guests\n"
+        );
+        assert!(!new_copy.exists());
+        assert!(risks_copy.exists());
+        h.type_keys("C-x b risks.txt RET M-> Ask SPC venue RET C-x C-s");
+        assert_eq!(
+            fs::read_to_string(&risks).unwrap(),
+            "Check capacity\nAsk venue\n"
+        );
+        assert!(!risks_copy.exists());
+        h.type_keys("C-x C-f proposal.txt RET");
+        assert_eq!(h.text(), "Revised by the team\n");
+        assert!(!h.ed.cur().is_modified());
+        assert!(copies(&h.ed, h.ed.current).is_empty());
+    }
+
+    #[test]
+    fn recovery_renamed_notes() {
+        #[cfg(debug_assertions)]
+        let _trace = crate::testing::CommandTrace::start("workflow", "recovery_renamed_notes");
+        let mut h = Harness::new().file("pitch.txt", "Scope\n");
+        h.type_keys(
+            "M-> First SPC release RET C-x b notes RET Offline SPC mode RET Better SPC search RET",
+        );
+        emergency_auto_save(&mut h.ed);
+
+        let mut h = h.restart();
+        h.type_keys("C-x C-f pitch.txt RET M-x recover-this-file RET yes RET");
+        h.type_keys("C-x b notes RET M-x recover-this-file RET yes RET");
+        let old = h.ed.cur().auto_save.file.clone().unwrap();
+        h.type_keys("M-x rename-buffer RET roadmap RET M-x rename-uniquely RET");
+        let name = h.ed.cur().name.clone();
+        assert_eq!(name, "roadmap<2>");
+        assert!(!old.exists());
+        assert_eq!(copies(&h.ed, h.ed.current).len(), 1);
+
+        // Neither rename changes the text. Even without another
+        // emergency save the previous draft should follow the new name.
+        let mut h = h.restart();
+        h.type_keys(&format!(
+            "C-x b {name} RET M-x recover-this-file RET yes RET"
+        ));
+        assert_eq!(h.text(), "Offline mode\nBetter search\n");
+        h.type_keys("C-k C-k C-x C-f pitch.txt RET M-x recover-this-file RET yes RET");
+        h.type_keys("M-> C-y C-x C-s");
+        h.type_keys(&format!("C-x b {name} RET C-x C-w later.txt RET"));
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("pitch.txt")).unwrap(),
+            "Scope\nFirst release\nOffline mode\n"
+        );
+        assert_eq!(
+            fs::read_to_string(h.dir.path().join("later.txt")).unwrap(),
+            "Better search\n"
+        );
     }
 }

@@ -1,0 +1,12 @@
+# A cancelled search in one window leaves the other ready to write a copy under a different name.
+--- file queue.txt
+Équipe
+TODO review the café menu
+TODO sync the 東京 index
+TODO update the guide
+--- file notes.txt
+Handoff
+Pending
+--- keys
+C-s sync RET C-a C-SPC C-n M-w C-x 4 f notes.txt RET C-n C-y C-x C-s C-x o M-< M-% TODO RET DONE RET n y q C-s missing C-g C-g C-x o C-x C-w draft
+--- size 200x50

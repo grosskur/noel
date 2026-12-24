@@ -1,0 +1,31 @@
+{
+  "buffer": "*xref*",
+  "text": "docs/cli.txt\n2:host=alpha\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*xref*",
+    "cli.txt",
+    "demo.txt",
+    "api.txt",
+    "README.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    ".gitignore": "build/\n",
+    "README.txt": "Release guide\nCheck the service name.\n",
+    "build/cache.txt": "host=alpha\n",
+    "docs/api.txt": "Client config\nhost=beta\njob=alpha\nhost=beta\n",
+    "docs/cli.txt": "Using alpha locally only\nhost=alpha\n",
+    "examples/demo.txt": "demo config\nhost=beta\nnote=alpha\n"
+  },
+  "minibuffer": null
+}

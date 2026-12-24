@@ -1,0 +1,30 @@
+# Undoing the rename in the CLI leaves the other files saved and a fresh search lists only the restored setting.
+--- file README.txt
+Release guide
+Check the service name.
+--- file docs/api.txt
+Client config
+host=alpha
+job=alpha
+host=alpha
+--- file docs/cli.txt
+Using alpha locally
+host=alpha
+--- file examples/demo.txt
+demo config
+host=alpha
+note=alpha
+--- file .gitignore
+build/
+--- file build/cache.txt
+host=alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p r host=alpha RET host=beta RET Y C-u C-x s
+C-x p b cli.txt RET C-/ M-< C-s locally RET C-e SPC only C-x C-s
+C-x p g host=alpha RET

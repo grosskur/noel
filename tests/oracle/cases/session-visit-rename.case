@@ -1,0 +1,7 @@
+# Confirming a second visit gives the renamed draft a unique buffer name without writing either file.
+--- file draft.txt
+Launch notes
+--- file final.txt
+Published notes
+--- keys
+C-x 4 f final.txt RET M-> Pending SPC changes RET C-x o M-> New SPC features RET M-x set-visited-file-name RET final.txt RET y

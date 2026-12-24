@@ -233,7 +233,8 @@ config-diff:
 
 # Type random keys at noel and at the oracle Emacs, and report where they
 # differ (design §24.9): `just oracle-fuzz 2000`, or `just oracle-fuzz 1 SEED`.
-# Optional profile: `NOEL_FUZZ_PROFILE=text|modes|minibuffer|windows|all`.
+# Use NOEL_FUZZ_PROFILE=sessions for longer edits across three files.
+# See tests/oracle/README.md for all profiles.
 oracle-fuzz cases="500" seed="": _oracle-emacs _emacs-grammars
     #!/usr/bin/env bash
     set -euo pipefail

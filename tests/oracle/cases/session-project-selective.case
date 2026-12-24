@@ -1,0 +1,29 @@
+# Starting replacement after the first hit preserves it on a shared line, skips the CLI, and leaves unrelated settings unchanged.
+--- file README.txt
+Release guide
+Check the service name.
+--- file docs/api.txt
+Client config
+host=alpha backup-host=alpha
+job=alpha
+--- file docs/cli.txt
+Using alpha locally
+host=alpha
+--- file examples/demo.txt
+demo config
+host=alpha
+note=alpha
+--- file .gitignore
+build/
+--- file build/cache.txt
+host=alpha
+--- file .git/HEAD
+ref: refs/heads/main
+--- file .git/objects/.keep
+<eof>
+--- file .git/refs/.keep
+<eof>
+--- keys
+C-x p f api TAB RET C-s alpha RET C-x p g host=alpha RET
+n n p r host=beta RET y N ! C-u C-x s
+C-x p b api.txt RET M-< C-s job RET C-e SPC unchanged C-x C-s

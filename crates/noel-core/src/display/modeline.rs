@@ -159,7 +159,7 @@ fn minor_mode_lighters(ed: &Editor, b: crate::buffer::BufferId) -> Vec<&'static 
     if buf.next_error_follow {
         v.push(" Fol");
     }
-    if ed.isearch.is_some() {
+    if ed.isearch.as_ref().is_some_and(|search| search.buffer == b) {
         v.push(" Isearch");
     }
     if buf.overwrite {

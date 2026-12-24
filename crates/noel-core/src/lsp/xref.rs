@@ -34,6 +34,12 @@ pub struct Item {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Results {
     pub items: Vec<Item>,
+    /// A project or Dired search already supplies the regexp for `r`.
+    regexp: Option<String>,
+    /// Start of each project/Dired hit in the listing, including shared rows.
+    positions: Vec<usize>,
+    /// A writable listing may have invalidated those byte offsets.
+    tick: u64,
     /// The item on each line of the buffer.
     pub lines: Vec<Option<usize>>,
     /// The item `next-error` visited last.
@@ -435,16 +441,21 @@ fn goto_item(ed: &mut Editor, it: &Item, how: Display, unit: ColumnUnit) -> CmdR
 
 /// Project searches use byte columns and always present a listing,
 /// including for a single occurrence.
-pub(crate) fn show_project_matches(ed: &mut Editor, items: Vec<Item>) -> CmdResult {
+pub(crate) fn show_project_matches(ed: &mut Editor, items: Vec<Item>, pattern: &str) -> CmdResult {
     push_marker(ed);
-    show_buffer(ed, items, ColumnUnit::Utf8)?;
+    show_buffer(ed, items, ColumnUnit::Utf8, Some(pattern))?;
     ed.next_error_last_buffer = Some(ed.current);
     Ok(())
 }
 
 /// Shows several items in `*xref*`, grouped by file, as
 /// `xref--show-xref-buffer` does, and selects its window.
-fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult {
+fn show_buffer(
+    ed: &mut Editor,
+    items: Vec<Item>,
+    unit: ColumnUnit,
+    regexp: Option<&str>,
+) -> CmdResult {
     // `xref-file-name-display`'s `project-relative`: relative to the
     // `project-current`'s root, if there is a project; else absolute.
     let dir = ed.cur().default_directory.clone();
@@ -452,6 +463,7 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
     let xb = ed.get_buffer_create("*xref*", BufferKind::Special, Mode::Xref);
     let mut text = String::new();
     let mut lines: Vec<Option<usize>> = Vec::new();
+    let mut positions = Vec::new();
     let mut props: Vec<(std::ops::Range<usize>, crate::buffer::FaceList)> = Vec::new();
     // Groups in order of first appearance, as xref--alistify keeps them.
     let mut groups: Vec<(PathBuf, Vec<usize>)> = Vec::new();
@@ -478,6 +490,13 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
         let mut base = 0;
         for &i in idx {
             let it = &items[i];
+            if regexp.is_some() {
+                positions.push(if prev == Some(it.line) {
+                    base + it.matched.start
+                } else {
+                    text.len()
+                });
+            }
             // Several matches on one line go together on it.
             if prev == Some(it.line) {
                 if !it.matched.is_empty() && it.matched.end <= it.summary.len() {
@@ -521,6 +540,9 @@ fn show_buffer(ed: &mut Editor, items: Vec<Item>, unit: ColumnUnit) -> CmdResult
         ];
         buf.lsp_listing = Some(Listing::Xref(Results {
             items,
+            regexp: regexp.map(str::to_owned),
+            positions,
+            tick: buf.text.tick(),
             lines,
             current: None,
             unit: ColumnUnitDef(Some(unit)),
@@ -566,7 +588,7 @@ fn show_definitions(
     if found.len() == 1 {
         goto_item(ed, &found[0], how, unit)
     } else {
-        show_buffer(ed, found, unit)
+        show_buffer(ed, found, unit, None)
     }
 }
 
@@ -695,7 +717,7 @@ pub fn find_references(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user(format!("No references found for: {id}")));
     }
     push_marker(ed);
-    show_buffer(ed, found, unit)
+    show_buffer(ed, found, unit, None)
 }
 
 pub fn find_apropos(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -720,7 +742,7 @@ pub fn find_apropos(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         return Err(CmdError::user(format!("No apropos found for: {pattern}")));
     }
     push_marker(ed);
-    show_buffer(ed, found, unit)
+    show_buffer(ed, found, unit, None)
 }
 
 pub fn find_by_kind(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
@@ -768,7 +790,7 @@ pub fn find_by_kind(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     if found.len() == 1 {
         goto_item(ed, &found[0], Display::Selected, unit)
     } else {
-        show_buffer(ed, found, unit)
+        show_buffer(ed, found, unit, None)
     }
 }
 
@@ -831,7 +853,15 @@ fn results(ed: &Editor, b: BufferId) -> Option<&Results> {
 fn item_at(ed: &Editor, b: BufferId, pos: usize) -> Option<usize> {
     let r = results(ed, b)?;
     let line = ed.buf(b).text.line_of(pos);
-    r.lines.get(line).copied().flatten()
+    let first = r.lines.get(line).copied().flatten()?;
+    Some(if r.regexp.is_some() {
+        if r.tick != ed.buf(b).text.tick() {
+            return None;
+        }
+        r.positions.partition_point(|&p| p <= pos).saturating_sub(1)
+    } else {
+        first
+    })
 }
 
 fn unit_in(ed: &Editor, b: BufferId) -> ColumnUnit {
@@ -857,6 +887,23 @@ fn move_lines(ed: &mut Editor, n: i64, group: bool) -> CmdResult {
         })
     };
     let first_item_after = |h: usize| (h + 1..lines.len()).find(|&l| lines[l].is_some());
+    if r.regexp.is_some() && r.tick != ed.cur().text.tick() {
+        return Err(CmdError::user("Search results changed"));
+    }
+    if !group && r.regexp.is_some() {
+        let pt = ed.point();
+        let i = if n > 0 {
+            r.positions.partition_point(|&p| p <= pt)
+        } else {
+            r.positions
+                .partition_point(|&p| p < pt)
+                .checked_sub(1)
+                .ok_or_else(none)?
+        };
+        let pos = *r.positions.get(i).ok_or_else(none)?;
+        ed.set_point(pos);
+        return show_location_at_point(ed, PrefixArg::None);
+    }
     let target = if group {
         let headers: Vec<usize> = (0..lines.len()).filter(|&l| lines[l].is_none()).collect();
         let h = if n > 0 {
@@ -1008,6 +1055,20 @@ pub fn next_error(ed: &mut Editor, xb: BufferId, n: i64, reset: bool, select: bo
 /// `r` in `*xref*`: run `query-replace-regexp` across the files listed in
 /// the current `*xref*` buffer (design §27.11).
 pub fn query_replace_in_results(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
+    if let Some(r) = results(ed, ed.current)
+        && let Some(from) = r.regexp.clone()
+    {
+        if r.tick != ed.cur().text.tick() {
+            return Err(CmdError::user("Search results changed"));
+        }
+        let start = r.positions.partition_point(|&p| p <= ed.point());
+        let to = ed.read_string(
+            "Query-replace all matches with: ",
+            None,
+            HistKind::QueryReplace,
+        )?;
+        return crate::commands::fileloop::replace_search_results(ed, from, to, start);
+    }
     let files: Vec<PathBuf> = match &ed.cur().lsp_listing {
         Some(Listing::Xref(r)) => {
             let mut seen = Vec::new();

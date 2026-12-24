@@ -258,8 +258,13 @@ fn save_as(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
     {
         return Err(CmdError::user("Canceled"));
     }
-    set_visited(ed, b, path)?;
-    format_and_write(ed, b, path, stamp)
+    confirm_visit(ed, b, path)?;
+    let result = format_and_write(ed, b, path, stamp);
+    // A failed write leaves the buffer visiting the new name.
+    if result.is_err() {
+        files::relocate_auto_save(ed, b);
+    }
+    result
 }
 
 /// `require-final-newline`: before the formatter runs, a buffer that
@@ -343,8 +348,23 @@ pub fn save_buffer(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     save_buffer_impl(ed, b)
 }
 
+/// Overwriting a file and sharing its name with another live buffer
+/// are separate decisions. Ask both questions before changing anything.
+fn confirm_visit(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+    let shared = files::find_file_buffer(ed, path).is_some_and(|other| other != b);
+    if shared
+        && !ed.y_or_n_p(&format!(
+            "A buffer is visiting {}; proceed?",
+            path.display()
+        ))?
+    {
+        return Err(CmdError::user("Aborted"));
+    }
+    set_visited(ed, b, path, shared)
+}
+
 /// Makes `b` visit `path` and renames it after the file.
-fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
+fn set_visited(ed: &mut Editor, b: BufferId, path: &Path, shared: bool) -> CmdResult {
     if ed.buf(b).mode == Mode::Dired {
         return Err(CmdError::user("Cannot make a Dired buffer visit a file"));
     }
@@ -376,7 +396,8 @@ fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
             ascii_only: false,
         });
         buf.kind = crate::buffer::BufferKind::File;
-        buf.uniquify = true;
+        // Directory suffixes cannot distinguish two visits to one path.
+        buf.uniquify = !shared;
         buf.default_directory = path
             .parent()
             .map(Path::to_path_buf)
@@ -403,7 +424,7 @@ fn set_visited(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
 pub(super) fn renamed(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
     let modified = ed.buf(b).is_modified();
     let old = ed.buf(b).file.clone().unwrap();
-    set_visited(ed, b, path)?;
+    set_visited(ed, b, path, false)?;
     let buf = ed.buf_mut(b);
     buf.text.set_modified(modified);
     let file = buf.file.as_mut().unwrap();
@@ -417,12 +438,13 @@ pub(super) fn renamed(ed: &mut Editor, b: BufferId, path: &Path) -> CmdResult {
 pub fn set_visited_file_name(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
     let path = ed.read_file_name("Set visited file name: ", None, None, false, None)?;
     let b = ed.current;
-    set_visited(ed, b, &path)?;
+    confirm_visit(ed, b, &path)?;
     // Undo can still restore the old contents, but the previous save
     // generation says nothing about the file we now have to write.
     let text = &mut ed.buf_mut(b).text;
     text.mark_saved();
     text.set_modified(true);
+    files::relocate_auto_save(ed, b);
     Ok(())
 }
 

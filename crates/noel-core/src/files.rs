@@ -938,12 +938,17 @@ pub fn auto_save_buffer(ed: &mut Editor, b: BufferId) -> std::io::Result<()> {
     Ok(())
 }
 
-/// A Dired rename changes the recovery key even when the text hasn't
-/// changed. Keep the old copy until its replacement has been written.
+/// Renaming changes the recovery key even when the text hasn't changed.
+/// Another buffer can immediately reuse the old name, so relinquish the
+/// path even on failure. Keep its data until a new copy is durable.
 pub(crate) fn relocate_auto_save(ed: &mut Editor, b: BufferId) {
-    if let Some(old) = ed.buf(b).auto_save.file.clone()
-        && auto_save_buffer(ed, b).is_ok()
-        && ed.buf(b).auto_save.file.as_ref() != Some(&old)
+    let Some(old) = ed.buf_mut(b).auto_save.file.take() else {
+        return;
+    };
+    ed.buf_mut(b).auto_save.saved_tick = 0;
+    if auto_save_buffer(ed, b).is_ok()
+        && let Some(path) = &ed.buf(b).auto_save.file
+        && *path != old
     {
         recovery::remove(&old);
     }

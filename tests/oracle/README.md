@@ -64,6 +64,7 @@ determines its starting text, point and keys. Replay it with the same
 | `config` | Three starting documents each for `go-mod-ts-mode`, `yaml-ts-mode` and `dockerfile-ts-mode`. Set `NOEL_FUZZ_MODE` to pick a mode. This profile leaves prior seed streams unchanged. |
 | `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick one mode. Three additional documents each for `tsx-ts-mode`, `php-ts-mode`, `ruby-ts-mode`, `heex-ts-mode`, `bash-ts-mode`, `sql-mode`, `diff-mode`, `go-ts-mode`, `c++-ts-mode`, `csharp-ts-mode`, `js-ts-mode`, `c-ts-mode`, `lua-ts-mode`, `css-ts-mode`, `html-ts-mode`, `python-ts-mode`, `rust-ts-mode`, `mhtml-ts-mode`, `hcl-mode`, `cmake-ts-mode`, `java-ts-mode`, `typescript-ts-mode`, `json-ts-mode`, `bazel-mode`, `protobuf-ts-mode` and `markdown-ts-mode` are available only with that filter, preserving the original seed stream. |
 | `workflows` | Visit two files, transfer a region, sentence or rectangle, edit with commands such as macros, register operations, search, query replace, narrowing and undo, then save both files and switch buffers. |
+| `sessions` | Move a task from a queue into handoff notes via the kill ring or a register. Revisit saved edits, cancel a prompt, write a log from one of the buffers, then return by name, position or saved window configuration. |
 | `expanded` | 35% languages, 25% workflows, 20% text, 10% minibuffer and 10% windows. |
 
 The language pool adds TSX, YAML, SQL, Protobuf, Terraform, HCL,
@@ -230,8 +231,10 @@ Name a case `GROUP-WHAT.case`, where the group is one of `motion`,
 `insert`, `delete`, `kill`, `yank`, `mark`, `undo`, `case`, `transpose`,
 `indent`, `arg`, `macro`, `info`, `minibuf`, `complete`, `file`, `buffer`,
 `goto`, `help`, `isearch`, `replace`, `shell`, `lsp`, `fill`, `narrow`,
-`register`, `window`, `occur`, `dired`, `workflow`, `fuzz` or `misc`. Keep each
-case small and about one thing.
+`register`, `window`, `occur`, `dired`, `workflow`, `session`, `fuzz` or `misc`.
+Keep each case focused on one outcome. Use `session-` when the result
+depends on earlier edits, prompts or switches between buffers. Record
+the outcome in the [behavior checklist](../../docs/testing-coverage.md#behavioral-checks).
 
 The Rust parser is `Case::parse` in `crates/noel-oracle`; harness.el has
 its own copy. `crates/noel-oracle/tests/cases.rs` parses every case and

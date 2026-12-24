@@ -1,0 +1,31 @@
+{
+  "buffer": "api.txt",
+  "text": "Client config\nhost=alpha backup-host=beta\njob=alpha unchanged\n",
+  "point": 62,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrote <dir>/docs/api.txt",
+  "buffers": [
+    "api.txt",
+    "demo.txt",
+    "cli.txt",
+    "*xref*",
+    "README.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/.keep": "",
+    ".git/refs/.keep": "",
+    ".gitignore": "build/\n",
+    "README.txt": "Release guide\nCheck the service name.\n",
+    "build/cache.txt": "host=alpha\n",
+    "docs/api.txt": "Client config\nhost=alpha backup-host=beta\njob=alpha unchanged\n",
+    "docs/cli.txt": "Using alpha locally\nhost=alpha\n",
+    "examples/demo.txt": "demo config\nhost=beta\nnote=alpha\n"
+  },
+  "minibuffer": null
+}

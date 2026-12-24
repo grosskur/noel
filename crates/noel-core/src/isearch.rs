@@ -1108,15 +1108,16 @@ impl Editor {
             .into_iter()
             .map(|r| (r, "lazy-highlight"))
             .collect();
-        let pt = self.window_point(w);
         let Some(is) = &self.isearch else {
             return out;
         };
-        // A failing search still shows the last match it found.
-        if is.window != w {
+        // The current match is visible in every view of the buffer,
+        // even after a failed search. Lazy matches are window-local.
+        if is.buffer != self.win(w).buffer {
             return out;
         }
         if let Some(oe) = is.other_end {
+            let pt = self.buf(is.buffer).point();
             out.push((oe.min(pt)..oe.max(pt), "isearch"));
             if is.regexp
                 && let Some(m) = &is.match_data

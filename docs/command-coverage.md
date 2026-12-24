@@ -12,10 +12,10 @@ least once. A command with a global binding may have run through `M-x`.
 
 | Suite | Cases | Dispatched | Returned | Returned in at least two cases | Globally bound and dispatched |
 |---|---:|---:|---:|---:|---:|
-| Batch | 4999 | 509 | 506 | 478 | 221 |
-| Terminal | 278 | 124 | 120 | 80 | 83 |
-| Intermediate states | 58 | 149 | 142 | 77 | 49 |
-| Combined | 5335 | 556 | 554 | 554 | 236 |
+| Batch | 5011 | 510 | 507 | 478 | 221 |
+| Terminal | 290 | 134 | 129 | 95 | 92 |
+| Intermediate states | 64 | 159 | 153 | 86 | 57 |
+| Combined | 5365 | 556 | 554 | 554 | 236 |
 
 Every registered command ran in at least two distinct cases.
 
@@ -28,7 +28,7 @@ Every registered command ran in at least two distinct cases.
 
 ## Behavioral checks
 
-391 selected outcomes passed. Each row links to an assertion or exact oracle
+421 selected outcomes passed. Each row links to an assertion or exact oracle
 comparison. The checklist makes no estimate of total Emacs behavior.
 
 | Outcome | Witness |
@@ -424,3 +424,33 @@ comparison. The checklist makes no estimate of total Emacs behavior.
 | A counted View scroll counts display rows in a file with tabs and wide characters. | [`tty/workflow-success-session-view-wrap-80x24`](../tests/oracle-tty/cases/workflow-success-session-view-wrap-80x24.case) |
 | A yank pop during search highlights the previous kill and updates the echo area. | [`tty/workflow-success-session-yank-highlight-80x24`](../tests/oracle-tty/cases/workflow-success-session-yank-highlight-80x24.case) |
 | Opening kill history from a search puts the cursor before the recalled word. | [`tty/workflow-success-session-yank-minibuffer-80x24`](../tests/oracle-tty/cases/workflow-success-session-yank-minibuffer-80x24.case) |
+| Saving the handoff and a log keeps a later revision local to the queue after undo. | [`batch/session-desk-handoff`](../tests/oracle/cases/session-desk-handoff.case) |
+| A new revision in the source leaves the cancelled write and the unsaved handoff out of the log. | [`batch/session-desk-revise`](../tests/oracle/cases/session-desk-revise.case) |
+| A cancelled search in one window leaves the other ready to write a copy under a different name. | [`tty/session-desk-prompt-100x30`](../tests/oracle-tty/cases/session-desk-prompt-100x30.case) |
+| A cancelled search in one window leaves the other ready to write a copy under a different name. | [`tty/session-desk-prompt-200x50`](../tests/oracle-tty/cases/session-desk-prompt-200x50.case) |
+| A cancelled search in one window leaves the other ready to write a copy under a different name. | [`tty/session-desk-prompt-80x24`](../tests/oracle-tty/cases/session-desk-prompt-80x24.case) |
+| Skipping one TODO and replacing the next highlights the final candidate in the queue. | [`tty/session-desk-query-100x30`](../tests/oracle-tty/cases/session-desk-query-100x30.case) |
+| Skipping one TODO and replacing the next highlights the final candidate in the queue. | [`tty/session-desk-query-200x50`](../tests/oracle-tty/cases/session-desk-query-200x50.case) |
+| Skipping one TODO and replacing the next highlights the final candidate in the queue. | [`tty/session-desk-query-80x24`](../tests/oracle-tty/cases/session-desk-query-80x24.case) |
+| Both views highlight the current match after undo. Only the active view highlights the other matches. | [`tty/session-desk-same-100x30`](../tests/oracle-tty/cases/session-desk-same-100x30.case) |
+| Both views highlight the current match after undo. Only the active view highlights the other matches. | [`tty/session-desk-same-200x50`](../tests/oracle-tty/cases/session-desk-same-200x50.case) |
+| Both views highlight the current match after undo. Only the active view highlights the other matches. | [`tty/session-desk-same-80x24`](../tests/oracle-tty/cases/session-desk-same-80x24.case) |
+| Restoring the split after writing a log shows Isearch only in the handoff window. | [`tty/session-desk-search-100x30`](../tests/oracle-tty/cases/session-desk-search-100x30.case) |
+| Restoring the split after writing a log shows Isearch only in the handoff window. | [`tty/session-desk-search-200x50`](../tests/oracle-tty/cases/session-desk-search-200x50.case) |
+| Restoring the split after writing a log shows Isearch only in the handoff window. | [`tty/session-desk-search-80x24`](../tests/oracle-tty/cases/session-desk-search-80x24.case) |
+| After extracting a subtotal and revising the order at a reference, formatting and saving the helper preserves both changes and xref returns to the caller. | [`batch/session-dev-extract`](../tests/oracle/cases/session-dev-extract.case) |
+| Retrying a declined rename updates the edited caller and the newly documented definition on disk. | [`batch/session-dev-rename`](../tests/oracle/cases/session-dev-rename.case) |
+| A protected definition blocks a two-file fix. After retrying, undo and save stay independent in both files and the server sees both final texts. | [`workflow/session_dev_retry_workspace_fix`](../crates/noel-core/tests/lsp.rs) |
+| Reviewing a skipped job and resuming the rename updates the API and demo but skips the CLI and ignored build output. | [`batch/session-project-pause`](../tests/oracle/cases/session-project-pause.case) |
+| Reviewing two files through search results saves annotations and a fresh search returns to the reviewed CLI line. | [`batch/session-project-review`](../tests/oracle/cases/session-project-review.case) |
+| Starting replacement after the first hit preserves it on a shared line, skips the CLI, and leaves unrelated settings unchanged. | [`batch/session-project-selective`](../tests/oracle/cases/session-project-selective.case) |
+| Undoing the rename in the CLI leaves the other files saved and a fresh search lists only the restored setting. | [`batch/session-project-rollback`](../tests/oracle/cases/session-project-rollback.case) |
+| Stopping a results replacement after one change allows separate edits and a search finds the single migrated setting. | [`batch/session-project-interrupted`](../tests/oracle/cases/session-project-interrupted.case) |
+| Declining the second visit after confirming an overwrite keeps both edited buffers and both originals. | [`batch/session-visit-decline`](../tests/oracle/cases/session-visit-decline.case) |
+| Confirming a second visit gives the renamed draft a unique buffer name without writing either file. | [`batch/session-visit-rename`](../tests/oracle/cases/session-visit-rename.case) |
+| After confirming the overwrite and second visit, the newly named buffer saves the revised draft. | [`batch/session-visit-write`](../tests/oracle/cases/session-visit-write.case) |
+| After moving a task between windows, recovering and saving the agenda leaves the postponed inbox recoverable on a second restart. Undo restores its accidentally deleted line. | [`workflow/recovery_split_window_handoff`](../crates/noel-core/src/files/recovery.rs) |
+| Saving the recovered release under a new name leaves the next draft at the original path recoverable after an abrupt exit. | [`workflow/recovery_reassign_visited_file`](../crates/noel-core/src/files/recovery.rs) |
+| After declining an overwrite, a failed write to a missing directory preserves both drafts. Creating the directory and retrying saves the alternative and leaves the external revision intact. | [`workflow/recovery_conflict_and_save_as`](../crates/noel-core/src/files/recovery.rs) |
+| A recovered draft follows both buffer renames through a restart. Moving one idea into the pitch and saving the rest separately preserves both files. | [`workflow/recovery_renamed_notes`](../crates/noel-core/src/files/recovery.rs) |
+| After two buffers visit the same file, saving the second draft leaves the first draft recoverable after restart. | [`workflow/recovery_two_visits_to_one_file`](../crates/noel-core/src/files/recovery.rs) |
