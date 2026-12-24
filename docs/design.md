@@ -2071,15 +2071,18 @@ Notes:
   tree-sitter call, including embedded trees and background work.
   Restore the previous locale on return. If none of the supported
   UTF-8 locales is installed, keep the thread's existing locale.
-- Each parse has a time budget through the progress callback. The first
+- Each parse checks its time budget at the progress callback and every
+  32 input reads, including repeated scans inside a token. The first
   parse gets 500 ms. After an edit, files over 1 MiB get 1 ms. Rust, Go,
   JavaScript, TypeScript, TSX, C and C++ files from 64 KiB through 1 MiB
   get 200 µs. Other edits get 50 ms.
   - If it runs out, keep the edited old tree, which stays positionally
     valid, and highlight with it.
-  - Resume the parser on a worker thread with an O(1) rope clone. When the worker
-    finishes, apply any edits made since the snapshot to its tree, and use
-    that tree as the old tree for the next incremental parse.
+  - A worker takes an O(1) rope clone and resumes a suspended parse.
+    If a scanner stopped on an input read, discard the partial result
+    and restart from the edited old tree. When the worker finishes,
+    apply any edits made since the snapshot to its tree and use that
+    tree for the next incremental parse.
   - In Go, Rust, JavaScript, TypeScript and TSX a new closing delimiter
     at the start of a line may be missing from the edited tree. While a
     worker runs, indentation gives the surrounding top-level item a fresh

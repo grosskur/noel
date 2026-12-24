@@ -3532,15 +3532,10 @@ impl<'a> Structure<'a> {
             };
         };
         // A script or style element cut off at point extends up to it.
-        let embedded = self.lang.filter(|l| l.is_page()).and_then(|l| {
-            mhtml::parse_page(l, &tree, self.text.rope(), None, &mut |_| {
-                if expired() {
-                    std::ops::ControlFlow::Break(())
-                } else {
-                    std::ops::ControlFlow::Continue(())
-                }
-            })
-        });
+        let embedded = self
+            .lang
+            .filter(|l| l.is_page())
+            .and_then(|l| mhtml::parse_page(l, &tree, self.text.rope(), None, &expired));
         if expired() {
             return None;
         }

@@ -1,10 +1,10 @@
 //! Embedded trees in HTML, PHP, ERB, Vue and Svelte. Script and style
 //! parsers share the page's byte offsets, as in Emacs's mhtml-ts-mode.
 
-use std::ops::{ControlFlow, Range};
+use std::ops::Range;
 
 use noel_text::{Rope, Text};
-use tree_sitter::{InputEdit, ParseOptions, ParseState, Parser, Tree};
+use tree_sitter::{InputEdit, Parser, Tree};
 
 use crate::highlight::{Span, overlay};
 use crate::parse::{SyntaxState, parse_rope};
@@ -281,14 +281,6 @@ fn touch(a: &Range<usize>, b: &Range<usize>) -> bool {
     a.start <= b.end && b.start <= a.end
 }
 
-/// A parse's progress callback: `Break` stops it.
-pub(crate) type Progress<'a> = &'a mut dyn FnMut(&ParseState) -> ControlFlow<()>;
-
-/// A progress callback that lets a parse finish.
-pub(crate) fn to_the_end(_: &ParseState) -> ControlFlow<()> {
-    ControlFlow::Continue(())
-}
-
 /// Why an embedded parse has no tree to give.
 enum Failed {
     /// The progress callback stopped it.
@@ -305,10 +297,10 @@ pub(crate) fn parse_page(
     tree: &Tree,
     rope: &Rope,
     old: Option<(&Tree, &MhtmlTrees)>,
-    progress: Progress,
+    expired: &dyn Fn() -> bool,
 ) -> Option<MhtmlTrees> {
     if lang == Lang::Mhtml {
-        return parse_embedded(tree, rope, old, progress);
+        return parse_embedded(tree, rope, old, expired);
     }
     let old = old.map(|(_, m)| m);
     if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Astro | Lang::Heex) {
@@ -317,13 +309,13 @@ pub(crate) fn parse_page(
         } else {
             find_elements(tree, None, Some((lang, rope)))
         };
-        let mut page = parse_both(&found.js, &found.css, rope, old, progress).ok()?;
+        let mut page = parse_both(&found.js, &found.css, rope, old, expired).ok()?;
         page.elixir = parse_ranges(
             Lang::Elixir,
             &found.directives,
             rope,
             old.and_then(|m| m.elixir.as_ref()),
-            progress,
+            expired,
         )
         .ok()?;
         page.ts = parse_ranges(
@@ -331,7 +323,7 @@ pub(crate) fn parse_page(
             &found.ts,
             rope,
             old.and_then(|m| m.ts.as_ref()),
-            progress,
+            expired,
         )
         .ok()?;
         page.ts_ranges = byte_ranges(&found.ts);
@@ -340,7 +332,7 @@ pub(crate) fn parse_page(
             &found.scss,
             rope,
             old.and_then(|m| m.scss.as_ref()),
-            progress,
+            expired,
         )
         .ok()?;
         page.scss_ranges = byte_ranges(&found.scss);
@@ -370,13 +362,13 @@ pub(crate) fn parse_page(
         }
         while !cursor.goto_next_sibling() {
             if !cursor.goto_parent() {
-                let mut page = parse_markup(&ranges, rope, old, progress)?;
+                let mut page = parse_markup(&ranges, rope, old, expired)?;
                 page.ruby = parse_ranges(
                     Lang::Ruby,
                     &ruby,
                     rope,
                     old.and_then(|m| m.ruby.as_ref()),
-                    progress,
+                    expired,
                 )
                 .ok()?;
                 page.ruby_ranges = byte_ranges(&ruby);
@@ -390,7 +382,7 @@ fn parse_markup(
     ranges: &[tree_sitter::Range],
     rope: &Rope,
     old: Option<&MhtmlTrees>,
-    progress: Progress,
+    expired: &dyn Fn() -> bool,
 ) -> Option<MhtmlTrees> {
     if ranges.is_empty() {
         return Some(MhtmlTrees::default());
@@ -400,7 +392,7 @@ fn parse_markup(
         ranges,
         rope,
         old.and_then(|m| m.html.as_ref()),
-        progress,
+        expired,
     )
     .ok()??;
     let found = find_elements(&html, None, None);
@@ -424,14 +416,14 @@ fn parse_markup(
         }
         out
     };
-    let mut page = parse_both(&inside(found.js), &inside(found.css), rope, old, progress).ok()?;
+    let mut page = parse_both(&inside(found.js), &inside(found.css), rope, old, expired).ok()?;
     page.html = Some(html);
     page.html_ranges = byte_ranges(ranges);
     Some(page)
 }
 
 /// The embedded trees for `html`, a parse of `rope`, or `None` if
-/// `progress` stops a parse.
+/// the budget expires.
 ///
 /// `old` has the tree `html` was parsed from and that tree's embedded
 /// ones, all edited to match `rope`. With it, only what changed is done
@@ -443,7 +435,7 @@ pub(crate) fn parse_embedded(
     html: &Tree,
     rope: &Rope,
     old: Option<(&Tree, &MhtmlTrees)>,
-    progress: Progress,
+    expired: &dyn Fn() -> bool,
 ) -> Option<MhtmlTrees> {
     if let Some((old_html, old)) = old {
         let mut zone = byte_ranges(&old_html.changed_ranges(html).collect::<Vec<_>>());
@@ -461,7 +453,7 @@ pub(crate) fn parse_embedded(
         };
         let js = with_kept(found.js, &old.js);
         let css = with_kept(found.css, &old.css);
-        match parse_both(&js, &css, rope, Some(old), progress) {
+        match parse_both(&js, &css, rope, Some(old), expired) {
             Ok(mut trees) => {
                 trees.scanned = old.scanned.clone();
                 return Some(trees);
@@ -472,7 +464,7 @@ pub(crate) fn parse_embedded(
         }
     }
     let found = find_elements(html, None, None);
-    parse_both(&found.js, &found.css, rope, None, progress).ok()
+    parse_both(&found.js, &found.css, rope, None, expired).ok()
 }
 
 fn parse_both(
@@ -480,15 +472,15 @@ fn parse_both(
     css: &[tree_sitter::Range],
     rope: &Rope,
     old: Option<&MhtmlTrees>,
-    progress: Progress,
+    expired: &dyn Fn() -> bool,
 ) -> Result<MhtmlTrees, Failed> {
     let (old_js, old_css) = (
         old.and_then(|o| o.js.as_ref()),
         old.and_then(|o| o.css.as_ref()),
     );
     Ok(MhtmlTrees {
-        js: parse_ranges(crate::Lang::JavaScript, js, rope, old_js, progress)?,
-        css: parse_ranges(crate::Lang::Css, css, rope, old_css, progress)?,
+        js: parse_ranges(crate::Lang::JavaScript, js, rope, old_js, expired)?,
+        css: parse_ranges(crate::Lang::Css, css, rope, old_css, expired)?,
         js_ranges: byte_ranges(js),
         css_ranges: byte_ranges(css),
         ..MhtmlTrees::default()
@@ -607,7 +599,7 @@ fn heex_elements(tree: &Tree, rope: &Rope) -> Found {
 /// A command operating on a temporary tree has no cached page.
 pub(crate) fn heex_directives(tree: &Tree, rope: &Rope) -> Option<Tree> {
     let found = heex_elements(tree, rope);
-    parse_ranges(Lang::Elixir, &found.directives, rope, None, &mut to_the_end).ok()?
+    parse_ranges(Lang::Elixir, &found.directives, rope, None, &|| false).ok()?
 }
 
 /// The `<script>`, `<style>`, and Astro frontmatter blocks of `html`: all
@@ -724,7 +716,7 @@ fn parse_ranges(
     ranges: &[tree_sitter::Range],
     rope: &Rope,
     old: Option<&Tree>,
-    progress: Progress,
+    expired: &dyn Fn() -> bool,
 ) -> Result<Option<Tree>, Failed> {
     if ranges.is_empty() {
         return Ok(None);
@@ -740,15 +732,9 @@ fn parse_ranges(
     parser
         .set_included_ranges(ranges)
         .map_err(|_| Failed::Ranges)?;
-    let mut progress = |state: &ParseState| progress(state);
-    parse_rope(
-        &mut parser,
-        rope,
-        old,
-        Some(ParseOptions::new().progress_callback(&mut progress)),
-    )
-    .map(Some)
-    .ok_or(Failed::Stopped)
+    parse_rope(&mut parser, rope, old, expired)
+        .map(Some)
+        .ok_or(Failed::Stopped)
 }
 
 /// Highlight `range` of an `mhtml-ts-mode` buffer.
@@ -1077,7 +1063,7 @@ mod tests {
                 (Lang::JavaScript, &m.js, &all.js),
                 (Lang::Css, &m.css, &all.css),
             ] {
-                let fresh = parse_ranges(lang, ranges, text.rope(), None, &mut to_the_end)
+                let fresh = parse_ranges(lang, ranges, text.rope(), None, &|| false)
                     .ok()
                     .unwrap();
                 assert_eq!(tree.is_some(), fresh.is_some(), "round {round}");

@@ -260,7 +260,7 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
         if let Some(t) = ranked::parse_node(&mut parser, text, node) {
             let r = node.start_byte().max(range.start)..node.end_byte().min(range.end);
             let page = if lang.is_page() {
-                crate::mhtml::parse_page(lang, &t, text.rope(), None, &mut crate::mhtml::to_the_end)
+                crate::mhtml::parse_page(lang, &t, text.rope(), None, &|| false)
             } else {
                 None
             };

@@ -8,12 +8,12 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::ops::{ControlFlow, Range};
+use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use noel_text::Text;
 use streaming_iterator::StreamingIterator;
-use tree_sitter::{Language, Node, ParseOptions, ParseState, Parser, QueryCursor, Tree};
+use tree_sitter::{Language, Node, Parser, QueryCursor, Tree};
 
 use crate::highlight::Span;
 use crate::queries::HighlightQuery;
@@ -464,21 +464,8 @@ pub(crate) fn parse_range(
         return None;
     }
     let expired = node_timeout(r.len());
-    let mut ran_out = false;
-    let mut progress = |_: &ParseState| {
-        if expired() {
-            ran_out = true;
-            return ControlFlow::Break(());
-        }
-        ControlFlow::Continue(())
-    };
-    let tree = crate::parse::parse_rope(
-        parser,
-        rope,
-        None,
-        Some(ParseOptions::new().progress_callback(&mut progress)),
-    );
-    if ran_out {
+    let tree = crate::parse::parse_rope(parser, rope, None, &expired);
+    if tree.is_none() && expired() {
         SLOW.with_borrow_mut(|slow| {
             if slow.len() == SLOW_KEPT {
                 slow.pop_front();

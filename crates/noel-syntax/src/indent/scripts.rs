@@ -717,13 +717,7 @@ pub fn php(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentation {
     let page = match page {
         Some(m) => Some(m),
         None => {
-            parsed = crate::mhtml::parse_page(
-                Lang::Php,
-                tree,
-                cx.text.rope(),
-                None,
-                &mut crate::mhtml::to_the_end,
-            );
+            parsed = crate::mhtml::parse_page(Lang::Php, tree, cx.text.rope(), None, &|| false);
             parsed.as_ref()
         }
     };

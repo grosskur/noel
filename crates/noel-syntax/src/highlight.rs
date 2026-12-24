@@ -372,8 +372,7 @@ fn template_spans(
                 highlight_with(&q, &t, text, part.clone())
             };
             if lang == Lang::Elixir {
-                let page =
-                    mhtml::parse_page(Lang::Heex, &t, text.rope(), None, &mut mhtml::to_the_end);
+                let page = mhtml::parse_page(Lang::Heex, &t, text.rope(), None, &|| false);
                 embedded = overlay(
                     embedded,
                     template_spans(Lang::Heex, &t, text, &part, page.as_ref()),

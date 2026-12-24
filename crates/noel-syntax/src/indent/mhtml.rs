@@ -15,7 +15,7 @@ use tree_sitter::{Node, Tree};
 
 use super::{Cx, Indentation, TagRelativeIndent, css, html, js, scss};
 use crate::Lang;
-use crate::mhtml::{MhtmlTrees, parse_page, to_the_end};
+use crate::mhtml::{MhtmlTrees, parse_page};
 
 /// The indentation of `cx`'s line. `embedded` has the buffer's embedded
 /// trees; without them the embedded code is parsed for this one line,
@@ -46,7 +46,7 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     let parsed;
     let embedded = match embedded {
         Some(m) => m,
-        None => match parse_page(cx.lang, tree, cx.text.rope(), None, &mut to_the_end) {
+        None => match parse_page(cx.lang, tree, cx.text.rope(), None, &|| false) {
             Some(m) => {
                 parsed = m;
                 &parsed
@@ -179,7 +179,7 @@ pub(crate) fn erb(tree: &Tree, cx: &Cx, page: Option<&MhtmlTrees>) -> Indentatio
     let page = match page {
         Some(p) => p,
         None => {
-            parsed = parse_page(Lang::Erb, tree, cx.text.rope(), None, &mut to_the_end);
+            parsed = parse_page(Lang::Erb, tree, cx.text.rope(), None, &|| false);
             let Some(p) = &parsed else {
                 return Indentation::Keep;
             };
@@ -236,7 +236,7 @@ pub(super) fn template_indent(
     let page = match page {
         Some(p) => p,
         None => {
-            parsed = parse_page(cx.lang, tree, cx.text.rope(), None, &mut to_the_end)?;
+            parsed = parse_page(cx.lang, tree, cx.text.rope(), None, &|| false)?;
             &parsed
         }
     };

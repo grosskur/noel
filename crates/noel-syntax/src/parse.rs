@@ -383,27 +383,15 @@ impl SyntaxState {
     /// else starts a worker.
     fn parse(&mut self, text: &Text, budget: Duration) {
         let deadline = Instant::now() + budget;
-        let mut progress = |_: &ParseState| {
-            if Instant::now() >= deadline {
-                ControlFlow::Break(())
-            } else {
-                ControlFlow::Continue(())
-            }
-        };
+        let expired = || Instant::now() >= deadline;
         let rope = text.rope();
-        let tree = parse_rope(
-            &mut self.parser,
-            rope,
-            self.tree.as_ref(),
-            Some(ParseOptions::new().progress_callback(&mut progress)),
-        );
+        let tree = parse_rope(&mut self.parser, rope, self.tree.as_ref(), expired);
         // The embedded trees are part of the parse, within the same
         // budget.
         let parsed = match tree {
             Some(tree) if self.lang.is_page() => {
                 let old = self.tree.as_ref().zip(self.mhtml.as_ref());
-                mhtml::parse_page(self.lang, &tree, rope, old, &mut progress)
-                    .map(|m| (tree, Some(m)))
+                mhtml::parse_page(self.lang, &tree, rope, old, &expired).map(|m| (tree, Some(m)))
             }
             tree => tree.map(|tree| (tree, None)),
         };
@@ -442,23 +430,12 @@ impl SyntaxState {
                 if let Some(gate) = gate {
                     let _ = gate.recv();
                 }
-                let mut progress = |_: &ParseState| {
-                    if stop.load(Ordering::Relaxed) {
-                        ControlFlow::Break(())
-                    } else {
-                        ControlFlow::Continue(())
-                    }
-                };
-                let tree = parse_rope(
-                    &mut parser,
-                    &rope,
-                    old.as_ref(),
-                    Some(ParseOptions::new().progress_callback(&mut progress)),
-                );
+                let expired = || stop.load(Ordering::Relaxed);
+                let tree = parse_rope(&mut parser, &rope, old.as_ref(), expired);
                 let parsed = match tree {
                     Some(tree) if lang.is_page() => {
                         let old = old.as_ref().zip(old_mhtml.as_ref());
-                        mhtml::parse_page(lang, &tree, &rope, old, &mut progress)
+                        mhtml::parse_page(lang, &tree, &rope, old, &expired)
                             .map(|m| (tree, Some(m)))
                     }
                     tree => tree.map(|tree| (tree, None)),
@@ -610,19 +587,7 @@ pub(crate) fn parse_range(
             end_point: point(text.point_at(range.end)),
         }])
         .ok()?;
-    let mut progress = |_: &ParseState| {
-        if expired() {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    };
-    parse_rope(
-        &mut parser,
-        text.rope(),
-        old,
-        Some(ParseOptions::new().progress_callback(&mut progress)),
-    )
+    parse_rope(&mut parser, text.rope(), old, expired)
 }
 
 /// Use the same scanner character classes for whole buffers, worker
@@ -631,11 +596,39 @@ pub(crate) fn parse_rope(
     parser: &mut Parser,
     rope: &Rope,
     old: Option<&Tree>,
-    options: Option<ParseOptions<'_>>,
+    expired: impl Fn() -> bool,
 ) -> Option<Tree> {
-    crate::ctype::with_utf8(|| {
-        parser.parse_with_options(&mut |byte, _| read(rope, byte), old, options)
-    })
+    let mut progress = |_: &ParseState| {
+        if expired() {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    };
+    // A lexer can rescan a long suffix many times before tree-sitter
+    // calls the progress callback again. Check the same budget every
+    // few chunks even within one token (Gleam error recovery).
+    let mut reads = 0u32;
+    let mut stopped = false;
+    let mut input = |byte, _| {
+        reads = reads.wrapping_add(1);
+        if stopped || (reads.is_multiple_of(32) && expired()) {
+            stopped = true;
+            return &[][..];
+        }
+        read(rope, byte)
+    };
+    let tree = crate::ctype::with_utf8(|| {
+        let options = ParseOptions::new().progress_callback(&mut progress);
+        parser.parse_with_options(&mut input, old, Some(options))
+    });
+    if stopped {
+        // The lexer saw a false EOF. Neither the tree nor a suspended
+        // parser can be reused. The worker must start at the old tree.
+        parser.reset();
+        return None;
+    }
+    tree
 }
 
 /// The text from `byte` to the end of its rope chunk.
@@ -726,7 +719,19 @@ mod tests {
     const LONG: Duration = Duration::from_secs(30);
 
     fn fresh(lang: Lang, text: &Text) -> Tree {
-        parse_rope(&mut new_parser(lang), text.rope(), None, None).unwrap()
+        parse_rope(&mut new_parser(lang), text.rope(), None, || false).unwrap()
+    }
+
+    // A single large string can keep the scanner reading without a
+    // parser progress callback. There is no parse budget in the oracle.
+    #[test]
+    fn cancel_during_a_token_discards_the_partial_parse() {
+        let text = Text::from_str(&format!("pub fn f() {{ \"{}\" }}\n", "a".repeat(128 << 10)));
+        let mut parser = new_parser(Lang::Gleam);
+        assert!(parse_rope(&mut parser, text.rope(), None, || true).is_none());
+        let tree = parse_rope(&mut parser, text.rope(), None, || false).unwrap();
+        assert!(!tree.root_node().has_error());
+        assert_eq!(tree.root_node().end_byte(), text.len());
     }
 
     fn sexp(state: &SyntaxState) -> String {
