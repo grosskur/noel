@@ -368,6 +368,14 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
     {
         ed.set_point(oe);
     }
+    // Count the entire match as part of the active region whichever
+    // side of it the mark lies on, including at either end of the match.
+    let region = ed
+        .cur()
+        .region()
+        .filter(|_| ed.get::<s::TransientMarkMode>())
+        .map(|r| r.start.min(pt)..r.end.max(pt))
+        .filter(|r| !r.is_empty());
     // FROM keeps the search's words or symbols, as Emacs's
     // `isearch-string-propertize` does for a search that isn't for a
     // regexp.
@@ -384,7 +392,6 @@ fn isearch_replace(ed: &mut Editor, arg: PrefixArg, regexp_flag: bool) -> CmdRes
     if backward {
         prompt.push_str(" backward");
     }
-    let region = use_region(ed);
     if region.is_some() {
         prompt.push_str(" in region");
     }

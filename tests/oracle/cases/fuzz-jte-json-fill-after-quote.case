@@ -1,0 +1,8 @@
+# Apparent comment text inside an unfinished string fills as prose.
+--- file a.json
+[": 1, "name": "café"},<point>
+  {"id": 2, "name": null}
+]
+--- mode json-ts-mode
+--- keys
+M-; M-q

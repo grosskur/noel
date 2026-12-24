@@ -1,0 +1,5 @@
+# C-r enters a recursive edit without the replacement prompt.
+--- file t.txt
+<point>foo bar
+--- keys
+M-% o RET O RET C-r

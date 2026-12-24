@@ -464,13 +464,13 @@ pub fn pop_to_buffer_other_window(ed: &mut Editor, b: BufferId) -> WindowId {
         ed.win_mut(w).quit_restore = Some(QuitRestore::Delete);
         return w;
     }
-    // 3. The least recently used other window.
-    let w = ed
-        .tree
-        .leaves()
-        .into_iter()
-        .filter(|&w| w != sel)
-        .min_by_key(|&w| ed.win(w).use_time)
+    // 3. Prefer a window that used to display this buffer. Otherwise
+    // get-lru-window prefers a full-width window among the candidates.
+    let others = ed.tree.leaves().into_iter().filter(|&w| w != sel);
+    let w = others
+        .clone()
+        .find(|&w| ed.win(w).prev_buffers.iter().any(|p| p.buffer == b))
+        .or_else(|| others.min_by_key(|&w| (!ed.tree.is_full_width(w), ed.win(w).use_time)))
         .unwrap_or(sel);
     ed.set_window_buffer_fresh(w, b);
     ed.win_mut(w).quit_restore = Some(QuitRestore::PreviousBuffer);

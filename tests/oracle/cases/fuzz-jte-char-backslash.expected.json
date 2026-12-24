@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: \\ (displayed as \\) (codepoint 92, #o134, #x5c)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x5C\n               script: latin\n               syntax: . \twhich means: punctuation\n             category: .:Base, a:ASCII, l:Latin\n             to input: type \"C-x 8 RET 5c\" or \"C-x 8 RET REVERSE SOLIDUS\"\n          buffer code: #x5C\n            file code: #x5C (encoded by coding system undecided-unix)\n              display: terminal code #x5C\n\nCharacter code properties: customize what to show\n  name: REVERSE SOLIDUS\n  old-name: BACKSLASH\n  general-category: Po (Punctuation, Other)\n  decomposition: (92) ('\\')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a\\b\n"
+  },
+  "minibuffer": null
+}

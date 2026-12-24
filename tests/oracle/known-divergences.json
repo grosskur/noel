@@ -5,16 +5,6 @@
       "noel": true
     }
   },
-  "fuzz-session-2026122053": {
-    "point": {
-      "emacs": 96,
-      "noel": 92
-    },
-    "text": {
-      "emacs": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\n    Hi #{\nname\n}\")\n  end\nend\n",
-      "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{\nname\n}\")\n  end\nend\n"
-    }
-  },
   "indent-css-ret-unclosed-block": {
     "point": {
       "emacs": 67,
@@ -33,16 +23,6 @@
     "text": {
       "emacs": "@media (min-width: 600px) {\n.card {\ncolor: red;\n}\n.b {\n}\n}\n",
       "noel": "@media (min-width: 600px) {\n    .card {\n\tcolor: red;\n    }\n    .b {\n    }\n}\n"
-    }
-  },
-  "indent-elixir-string": {
-    "point": {
-      "emacs": 83,
-      "noel": 79
-    },
-    "text": {
-      "emacs": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\n    Hi #{name}\")\n  end\nend\n",
-      "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{name}\")\n  end\nend\n"
     }
   },
   "indent-go-later-name": {

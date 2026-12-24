@@ -291,38 +291,28 @@ fn elixir_line(cx: &Cx) -> Indentation {
     if parent.kind() == "source" {
         return Column(0);
     }
-    if matches!(
-        parent.kind(),
-        "string" | "charlist" | "sigil" | "quoted_content"
-    ) {
-        // Elixir removes the closing delimiter's indentation from
-        // heredoc lines. Only supply that prefix, leaving literal
-        // whitespace and ordinary strings untouched.
-        let string = if parent.kind() == "quoted_content" {
-            owner
+    // A break inside a run of literal text uses the line on which
+    // that run began, retaining any whitespace already present.
+    // Escapes and interpolations split the text into separate runs.
+    if parent.kind() == "quoted_content" {
+        return Column(if cx.current() == 0 {
+            base
         } else {
-            parent
-        };
-        let start = if string.is_error() {
-            parent.start_byte().saturating_sub(3)
-        } else {
-            string.start_byte()
-        };
-        if cx.has_at(start, "\"\"\"") || cx.has_at(start, "'''") {
-            let indent = string
-                .child(string.child_count().saturating_sub(1))
-                .filter(|n| matches!(n.kind(), "\"\"\"" | "'''"))
-                .map_or_else(|| cx.bol_column(start), |n| cx.bol_column(n.start_byte()));
-            return Column(if cx.current() == 0 {
-                indent
-            } else {
-                cx.current()
-            });
-        }
-        return Keep;
+            cx.current()
+        });
+    }
+    // A string's closing quote and interpolations belong to the
+    // string itself. This includes a heredoc's closing delimiter.
+    if parent.kind() == "string" || (kind == "\"\"\"" && !parent.is_error()) {
+        return Column(base);
     }
     if matches!(kind, "|>" | "|") {
         return Column(base);
+    }
+    // An unfinished string can leave an interpolation with no
+    // enclosing expression to anchor its closing brace.
+    if kind == "}" && parent.kind() == "interpolation" && owner.is_error() {
+        return Keep;
     }
     if matches!(kind, ")" | "]" | "}" | ">>") {
         return Column(elixir_expression(cx, parent));
@@ -364,9 +354,9 @@ fn elixir_line(cx: &Cx) -> Indentation {
         }
         "map_content" | "keywords" => Column(base),
         "map" => Column(elixir_expression(cx, parent) + level),
-        "binary_operator" if owner.kind() == "body" && parent.has_error() => {
-            // In a damaged clause the parser can reinterpret its
-            // arrow as a binary operator. Align it to the body.
+        // An operator starting the line uses the enclosing expression
+        // as its anchor, unlike the operand following a line break.
+        "binary_operator" if site.node.is_some_and(|n| !n.is_named()) => {
             Column(cx.column(owner.start_byte()))
         }
         "binary_operator" => {
@@ -376,10 +366,14 @@ fn elixir_line(cx: &Cx) -> Indentation {
                 .unwrap_or(parent);
             Column(cx.column(outer.start_byte()) + level)
         }
+        "dot" if cx.blank && parent.has_error() => {
+            Column(cx.bol_column(owner.start_byte()) + level)
+        }
         "dot" if cx.blank => Column(base),
-        "call" if cx.blank && cx.line + 1 < cx.text.line_count() => {
-            // The next token can belong to a different expression
-            // after a break in an incomplete function head.
+        "interpolation" if kind == "binary_operator" => Column(base),
+        "call" | "interpolation" if cx.blank && cx.line + 1 < cx.text.line_count() => {
+            // A blank before an interpolated expression or part of
+            // a function head takes its anchor from the next token.
             let next = cx.first_nonblank(cx.line + 1);
             let at = cx.smallest_at(next);
             Column(at.parent().map_or(base, |p| cx.column(p.start_byte())))
@@ -484,6 +478,7 @@ pub fn indent(cx: &Cx) -> Indentation {
         && leaf.kind() == "do"
         && leaf
             .parent()
+            .filter(|p| !cx.opts.major_mode || p.kind() == "do_block")
             .and_then(|n| n.parent())
             .is_some_and(|p| p.start_byte() < cx.start)
     {
@@ -496,6 +491,7 @@ pub fn indent(cx: &Cx) -> Indentation {
         && leaf
             .parent()
             .is_some_and(|p| p.kind() == "dot" && p.start_byte() < cx.start)
+        && (!cx.opts.major_mode || !matches!(leaf.kind(), "ERROR" | "comment"))
     {
         return Indentation::Keep;
     }

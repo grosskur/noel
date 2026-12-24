@@ -1,0 +1,10 @@
+# A trailing backslash inside a line comment leaves the next line separate.
+--- file a.json
+{
+  "x": "word",
+  // note\
+<point>  "next": 1
+}
+--- mode json-ts-mode
+--- keys
+C-M-b

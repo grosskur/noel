@@ -7,14 +7,14 @@
 
 use std::ops::Range;
 
-use noel_text::Text;
+use noel_text::{Insertion, MarkerId, Text};
 
 use crate::buffer::{BufferId, Mode};
 use crate::cmd;
 use crate::command::{CmdError, CmdFlags, CmdResult, CommandSpec, PrefixArg};
 use crate::commands::sexp::symbol_constituent_in;
 use crate::editor::Editor;
-use crate::replace::{apply_case, case_action};
+use crate::replace::{CaseAction, apply_case, case_action};
 use crate::settings::s;
 
 pub fn commands() -> Vec<CommandSpec> {
@@ -60,6 +60,100 @@ pub struct Dabbrev {
     scanning: Option<Source>,
     /// Other sources not searched yet.
     others: Vec<Source>,
+    /// An expansion followed by a space can be continued word by word.
+    /// The two ends move with edits, including undoing the expansion.
+    ends: Option<(MarkerId, BufferId, MarkerId)>,
+    /// Uniform case requested by the original abbreviation, if any.
+    upper: Option<bool>,
+}
+
+impl Dabbrev {
+    pub(crate) fn markers(&self, buffer: BufferId) -> impl Iterator<Item = MarkerId> {
+        self.ends.into_iter().flat_map(move |(dst, src, end)| {
+            [
+                (buffer == self.buffer).then_some(dst),
+                (buffer == src).then_some(end),
+            ]
+            .into_iter()
+            .flatten()
+        })
+    }
+
+    /// Release both markers before looking for another expansion, even
+    /// when that search fails or either buffer has been killed.
+    fn take_ends(&mut self, ed: &mut Editor) -> Option<(usize, BufferId, usize)> {
+        let (dst, src, end) = self.ends.take()?;
+        let mut take = |b, marker| {
+            let t = &mut ed.buffers.get_mut(b)?.text;
+            let pos = t.marker(marker);
+            t.remove_marker(marker);
+            pos
+        };
+        let pos = take(self.buffer, dst);
+        let end = take(src, end);
+        Some((pos?, src, end?))
+    }
+
+    fn remember_ends(&mut self, ed: &mut Editor, expansion: &str) {
+        let src = match self.scanning {
+            Some(Source::FileName(_)) => return,
+            Some(Source::Buffer(b)) => b,
+            None => self.buffer,
+        };
+        let Some(loc) = self.location else { return };
+        // A backward search records the beginning of the match.
+        let end = if self.direction < 0 {
+            loc
+        } else {
+            loc + expansion.len()
+        };
+        let Some(end) = end.checked_sub(prompt(ed, src).len()) else {
+            return;
+        };
+        if ed
+            .buffers
+            .get(src)
+            .is_none_or(|b| !b.text.is_valid_pos(end))
+        {
+            return;
+        }
+        let pt = ed.point();
+        let dst = ed.cur_mut().text.add_marker(pt, Insertion::StayBefore);
+        let end = ed.buf_mut(src).text.add_marker(end, Insertion::StayBefore);
+        self.ends = Some((dst, src, end));
+    }
+}
+
+/// Copy the next word from the previous match. Keep the source's
+/// punctuation, but join across indentation and line breaks.
+fn next_word(ed: &Editor, st: &mut Dabbrev, src: BufferId, end: usize) -> Result<String, CmdError> {
+    let buf = ed.buf(src);
+    let t = &buf.text;
+    let sym = constituent(buf.mode);
+    let start = t
+        .chars_from(end)
+        .find(|&(_, c)| sym(c))
+        .map(|(p, _)| p)
+        .ok_or_else(|| CmdError::user(r#"Search failed: "\\(?:\\sw\\|\\s_\\)+""#))?;
+    let next = symbol_end(t, start, &sym);
+    let mut out = String::new();
+    for c in t.slice_string(end..start).chars() {
+        if !c.is_whitespace() {
+            out.push(c);
+        } else if !out.ends_with(' ') {
+            out.push(' ');
+        }
+    }
+    let word = t.slice_string(start..next);
+    out.push_str(&match st.upper {
+        Some(true) => word.to_uppercase(),
+        Some(false) => word.to_lowercase(),
+        None => word,
+    });
+    st.abbrev = " ".into();
+    st.location = Some(next + prompt(ed, src).len());
+    st.direction = -1;
+    Ok(out)
 }
 
 pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
@@ -69,10 +163,28 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     ed.barf_if_read_only()?;
     let ignore_case = ed.get::<s::CaseFoldSearch>();
     let again = arg.is_none() && ed.last_command == Some("dabbrev-expand");
-    let (mut st, old, direction) = match ed.dabbrev.take() {
-        Some(st) if again && st.buffer == ed.current => {
+    let mut previous = ed.dabbrev.take();
+    let ends = previous.as_mut().and_then(|st| st.take_ends(ed));
+    let mut continued = None;
+    let (mut st, old, direction) = match (previous, ends) {
+        (Some(st), _) if again && st.buffer == ed.current => {
             let (old, direction) = (st.expansion.clone(), st.direction);
             (st, Some(old), direction)
+        }
+        (Some(mut st), Some((pos, src, end)))
+            if st.buffer == ed.current
+                && pos + 1 == ed.point()
+                && ed.cur().text.char_before(ed.point()) == Some(' ') =>
+        {
+            match next_word(ed, &mut st, src, end) {
+                Ok(word) => continued = Some(word),
+                Err(err) => {
+                    // A repeated M-/ can still cycle the last expansion.
+                    ed.dabbrev = Some(st);
+                    return Err(err);
+                }
+            }
+            (st, None, -1)
         }
         _ => {
             let st = Dabbrev {
@@ -84,12 +196,16 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 seen: Vec::new(),
                 scanning: None,
                 others: Vec::new(),
+                ends: None,
+                upper: None,
             };
             let direction = if arg.is_none() { 0 } else { arg.count() };
             (st, None, direction)
         }
     };
-    let Some(expansion) = find_expansion(ed, &mut st, direction, ignore_case) else {
+    let same_source = continued.is_some();
+    let Some(expansion) = continued.or_else(|| find_expansion(ed, &mut st, direction, ignore_case))
+    else {
         if let Some(old) = &old {
             // Put the abbreviation back.
             let pt = ed.point();
@@ -109,7 +225,7 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         None => ed.clear_message(),
         // Found here after the other buffer being scanned was killed, or
         // in the file name's buffer, which is: Emacs has no name to give.
-        Some(Source::Buffer(b)) if !ed.buffers.contains_key(*b) => {}
+        Some(Source::Buffer(b)) if same_source || !ed.buffers.contains_key(*b) => {}
         Some(Source::FileName(_)) => {}
         Some(Source::Buffer(b)) => {
             let name = ed.buf(*b).name.clone();
@@ -117,7 +233,7 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
         }
     }
     let pt = ed.point() + prompt(ed, st.buffer).len();
-    let (replaced, new) = substitute(ed, old.as_deref(), &st.abbrev, &expansion, ignore_case)?;
+    let (replaced, new) = substitute(ed, old.as_deref(), &mut st, &expansion, ignore_case)?;
     // A search forward in this buffer goes on after the text replaced.
     if st.scanning.is_none()
         && let Some(loc) = st.location
@@ -125,6 +241,7 @@ pub fn dabbrev_expand(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     {
         st.location = Some(loc - replaced.len() + new.len());
     }
+    st.remember_ends(ed, &expansion);
     st.expansion = new;
     ed.dabbrev = Some(st);
     Ok(())
@@ -522,10 +639,11 @@ fn replaced_range(ed: &Editor, s: &str) -> Result<Range<usize>, CmdError> {
 fn substitute(
     ed: &mut Editor,
     old: Option<&str>,
-    abbrev: &str,
+    st: &mut Dabbrev,
     expansion: &str,
     ic: bool,
 ) -> Result<(Range<usize>, String), CmdError> {
+    let abbrev = st.abbrev.as_str();
     let lower = |s: &str| s.to_lowercase();
     let upper = |s: &str| s.to_uppercase();
     let mut case_replace = ic && ed.get::<s::CaseReplace>();
@@ -553,10 +671,8 @@ fn substitute(
     }
     let range = replaced_range(ed, old.unwrap_or(abbrev))?;
     // Downcased, then cased like the text it replaces (`replace-match`).
-    let new = if case_replace {
-        let punct = ed.word_punct();
-        let action = case_action(&ed.slice(range.clone()), punct);
-        apply_case(&lower(expansion), action, punct)
+    let mut new = if case_replace {
+        lower(expansion)
     } else {
         expansion.to_string()
     };
@@ -564,7 +680,22 @@ fn substitute(
     // Undo in a region starting just after the expansion can select
     // the position without selecting any of the replaced text.
     ed.cur_mut().text.record_undo_point();
+    let action = case_replace.then(|| case_action(&ed.slice(range.clone()), ed.word_punct()));
     ed.replace(range.clone(), &new)?;
+    if let Some(action) = action {
+        st.upper = match action {
+            CaseAction::AllCaps => Some(true),
+            CaseAction::NoChange if abbrev_lower => Some(false),
+            _ => None,
+        };
+        if action != CaseAction::NoChange {
+            // Case conversion is a separate change. Undoing it puts
+            // the expansion marker before the restored abbreviation.
+            let end = range.start + new.len();
+            new = apply_case(&new, action, ed.word_punct());
+            ed.replace_in_place(range.start..end, &new)?;
+        }
+    }
     ed.set_point(range.start + new.len());
     Ok((range, new))
 }

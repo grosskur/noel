@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n  \"x\": \"word\",\n  // note\\\n  \"next\": 1\n}\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  \"x\": \"word\",\n  // note\\\n  \"next\": 1\n}\n"
+  },
+  "minibuffer": null
+}

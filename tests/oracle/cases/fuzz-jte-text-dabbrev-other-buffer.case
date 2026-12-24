@@ -1,0 +1,7 @@
+# Continue the expansion in its original source buffer.
+--- file t.txt
+ab<point>
+--- file b.txt
+abc,   def more
+--- keys
+C-x C-f b.txt RET C-x b t.txt RET M-/ SPC M-/ SPC M-/

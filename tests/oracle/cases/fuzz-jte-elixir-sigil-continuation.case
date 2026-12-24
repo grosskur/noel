@@ -1,0 +1,8 @@
+# Once outside a sigil, a comment continues at the code indentation.
+--- file a.ex
+def f do
+  x = ~s(alpha #{name}!)<point>
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

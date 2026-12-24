@@ -1,0 +1,9 @@
+# A string delimiter aligns with its opening line.
+--- file a.ex
+def f do
+  x = "abc
+       <point>"
+end
+--- mode elixir-ts-mode
+--- keys
+TAB

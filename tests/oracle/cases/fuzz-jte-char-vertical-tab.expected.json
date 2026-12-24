@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 1 of 5 (0%), column: 0\n            character: C-k (displayed as C-k) (codepoint 11, #o13, #xb)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x0B\n               script: latin\n               syntax: . \twhich means: punctuation\n             to input: type \"C-x 8 RET b\" or \"C-x 8 RET LINE TABULATION\"\n          buffer code: #x0B\n            file code: #x0B (encoded by coding system undecided-unix)\n              display: terminal code #x0B\n       hardcoded face: escape-glyph\n\nCharacter code properties: customize what to show\n  old-name: LINE TABULATION\n  general-category: Cc (Other, Control)\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

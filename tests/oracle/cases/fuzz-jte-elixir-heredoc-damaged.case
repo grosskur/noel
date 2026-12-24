@@ -1,0 +1,8 @@
+# A broken heredoc opener indents as a separate expression.
+--- file a.ex
+defmodule M do
+  @doc<point> """
+  hi.
+--- mode elixir-ts-mode
+--- keys
+RET

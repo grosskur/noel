@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "word abc\nnext line\n",
+  "point": 6,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [
+    "word "
+  ],
+  "message": "Undo",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "word abc\nnext line\n"
+  },
+  "minibuffer": null
+}

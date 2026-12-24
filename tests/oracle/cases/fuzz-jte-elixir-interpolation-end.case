@@ -1,0 +1,8 @@
+# A missing closing quote leaves the interpolation brace without an anchor.
+--- file a.ex
+def f(name) do
+  IO.puts("Hi #{name<point>}
+end
+--- mode elixir-ts-mode
+--- keys
+RET

@@ -1,0 +1,21 @@
+{
+  "buffer": "a.sql",
+  "text": "-- first\nSELECT *\n users;\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "FROM"
+  ],
+  "message": null,
+  "buffers": [
+    "a.sql",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sql": "-- first\nSELECT *\nFROM users;\n"
+  },
+  "minibuffer": null
+}

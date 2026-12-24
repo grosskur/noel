@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: ' (displayed as ') (codepoint 39, #o47, #x27)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x27\n               script: latin\n               syntax: w p\twhich means: word,\n\t  is a prefix character for ‘backward-prefix-chars’\n             category: .:Base, a:ASCII, l:Latin, r:Roman\n             to input: type \"C-x 8 RET 27\" or \"C-x 8 RET APOSTROPHE\"\n          buffer code: #x27\n            file code: #x27 (encoded by coding system undecided-unix)\n              display: terminal code #x27\n\nCharacter code properties: customize what to show\n  name: APOSTROPHE\n  old-name: APOSTROPHE-QUOTE\n  general-category: Po (Punctuation, Other)\n  decomposition: (39) (''')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a'b\n"
+  },
+  "minibuffer": null
+}

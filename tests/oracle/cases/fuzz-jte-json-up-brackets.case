@@ -1,0 +1,6 @@
+# Up-list can leave the inner parentheses before leaving the string.
+--- file a.json
+{"text": "a (x<point>yz) test"}
+--- mode json-ts-mode
+--- keys
+M-- C-M-u

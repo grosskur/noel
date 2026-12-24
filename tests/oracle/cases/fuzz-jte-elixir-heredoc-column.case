@@ -1,0 +1,10 @@
+# Align the new comment with one after a closing heredoc delimiter.
+--- file a.ex
+defmodule M do
+  @doc """
+  hello.
+  """ # text
+end<point>
+--- mode elixir-ts-mode
+--- keys
+M-;

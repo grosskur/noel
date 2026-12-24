@@ -1,0 +1,8 @@
+# An alignment search ignores interpolation in a normal string.
+--- file a.ex
+def f do
+  IO.puts("#{name}")
+end<point>
+--- mode elixir-ts-mode
+--- keys
+M-;

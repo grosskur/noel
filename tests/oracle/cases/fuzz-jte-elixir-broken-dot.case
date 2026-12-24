@@ -1,0 +1,13 @@
+# A split inside an error in a dotted expression keeps its indentation.
+--- file a.ex
+defmodule Welcome do
+  @doc
+ " ""
+  Say
+<point>hello.
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+RET

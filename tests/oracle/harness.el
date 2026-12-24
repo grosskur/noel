@@ -51,6 +51,7 @@
 
 (defvar harness--case-file nil "The case file being run.")
 (defvar harness--out-file nil "Where to write the JSON result.")
+(defvar harness--root nil "The private parent of the case directory.")
 (defvar harness--dir nil "The case's temporary directory, without a final slash.")
 (defvar harness--state-dir nil
   "A temporary directory for files Emacs keeps between sessions, such as
@@ -95,10 +96,10 @@ user's.")
     (kill-emacs 3)))
 
 (defun harness--cleanup (&optional keep-state)
-  (when (and harness--dir (file-directory-p harness--dir)
+  (when (and harness--root (file-directory-p harness--root)
              (not (getenv "NOEL_ORACLE_KEEP")))
-    (ignore-errors (delete-directory harness--dir t)))
-  (setq harness--dir nil)
+    (ignore-errors (delete-directory harness--root t)))
+  (setq harness--root nil harness--dir nil)
   (unless keep-state
     (when (and harness--state-dir (file-directory-p harness--state-dir))
       (ignore-errors (delete-directory harness--state-dir t)))
@@ -883,6 +884,11 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
                     (string-prefix-p " " name))
           (with-current-buffer b (set-buffer-modified-p nil))
           (ignore-errors (kill-buffer b)))))
+    ;; A previous file with non-ASCII text can leave a copy in this
+    ;; hidden buffer, where dabbrev can still find its words.
+    (when-let* ((work (get-buffer " *code-conversion-work*")))
+      (with-current-buffer work
+        (let ((inhibit-read-only t)) (erase-buffer))))
     (setq kill-ring nil
           kill-ring-yank-pointer nil
           global-mark-ring nil
@@ -929,8 +935,11 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
     (let* ((case (harness--parse-case (harness--read-file abs-case)))
          (files (plist-get case :files))
          (temporary-file-directory "/tmp/"))
-    (setq harness--dir (directory-file-name
-                        (file-truename (make-temp-file "noel-oracle-" t))))
+    ;; Keep the basename in sync with run_case.  Dabbrev can insert
+    ;; this name, and subsequent edits can leave just a fragment.
+    (setq harness--root (file-truename (make-temp-file "tmp-" t))
+          harness--dir (expand-file-name "noel-oracle-buffer" harness--root))
+    (make-directory harness--dir)
     (dolist (f files)
       (let ((path (expand-file-name (car f) harness--dir))
             (coding-system-for-write 'utf-8-unix))
@@ -981,7 +990,10 @@ loop (an unfinished key sequence or an unanswered prompt), in: %s"
           harness--echo nil
           harness--printing nil
           harness--key-cleared nil
-          harness--started t))))
+          harness--started t)
+    ;; A regexp match from parsing the keys can move the first SQL
+    ;; statement boundary.  Start each case with fresh match data.
+    (set-match-data nil))))
 
 (defun harness--serve-next ()
   "Read the next `CASE\\tOUT' line from stdin and queue its keys."

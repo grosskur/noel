@@ -1,0 +1,9 @@
+# Keep repeated JSON fills together across a change of line breaks.
+--- file a.json
+{
+  "<point>a": 1,
+  "b": 2
+}
+--- mode json-ts-mode
+--- keys
+M-q M-q C-/

@@ -445,12 +445,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let block_close =
         (fills_padding && suffix.starts_with("*/")).then(|| p.range.end - suffix.len());
     let padded = block_close.is_some() && suffix.len() < p.suffix.len();
-    // Filling with successive M-q commands can join their undo
-    // groups, even if the last fill makes no net change. In C#,
-    // removing the closing padding starts a separate undo group.
-    if !padded || ed.cur().mode.lang() != Some(Lang::CSharp) {
-        ed.undo_auto_amalgamate();
-    }
+    let text_mode = ed.cur().mode == crate::buffer::Mode::Text;
+    // JSON also fills non-comment paragraphs as prose. Keep its
+    // successive fills in one undo group, but remove continuation
+    // indentation before joining breaks, as in text-mode.
+    let prose =
+        text_mode || (ed.cur().mode.lang() == Some(Lang::Json) && p.rest_prefix.trim().is_empty());
     let fill = (ed.get::<s::FillColumn>().max(1) as usize)
         .saturating_sub(reserve)
         .max(1);
@@ -501,6 +501,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     } else {
         new.push_str(&p.suffix);
     }
+    // Successive fills can amalgamate, even when the last fill makes
+    // no net change. Wrapping text across multiple lines or restoring
+    // the closing padding in C# starts a separate undo group.
+    if !(text_mode && new.contains('\n') || padded && ed.cur().mode.lang() == Some(Lang::CSharp)) {
+        ed.undo_auto_amalgamate();
+    }
+    let t = &ed.cur().text;
     let old = t.slice_string(p.range.clone());
     // Each comment line is joined before wrapping, even if all
     // the breaks will be put back.
@@ -531,7 +538,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             | Lang::TypeScript
             | Lang::JavaScript,
         ) => p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t"),
-        _ => ed.cur().mode == crate::buffer::Mode::Text,
+        _ => prose && !old.contains("\n ") && !old.contains("\n\t"),
     };
     let first_break = joins_first
         .then(|| old.find('\n'))
@@ -555,7 +562,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 ed.set_point(end);
             }
             Some((pt, end))
-        } else if (joins_comment || (ed.cur().mode.lang() == Some(Lang::Ruby) && !joins_first))
+        } else if (joins_comment
+            || ((prose || ed.cur().mode.lang() == Some(Lang::Ruby)) && !joins_first))
             && let Some(last) = old.rfind('\n')
         {
             Some((pt, p.range.start + last + 1))
@@ -641,13 +649,44 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         .collect();
     let mut retained_space = None;
     if !old_spans.is_empty() {
+        // In plain text the indentation on continuation lines comes
+        // off before joining or trimming the tail. Keeping that order
+        // lets undo restore markers there and makes redo of a reversed
+        // undo return to the first indented line.
+        let separator = |from: usize, to: usize| {
+            let gap = &old[from..to];
+            if prose
+                && let Some((_, indent)) = gap.rsplit_once('\n')
+                && indent.bytes().all(|b| matches!(b, b' ' | b'\t'))
+            {
+                &gap[..gap.len() - indent.len()]
+            } else {
+                gap
+            }
+        };
+        let mut removed = 0;
+        if prose && !joins_first {
+            let mut prev = 0;
+            for span in &old_spans {
+                let end = prev + separator(prev, span.start).len();
+                if end < span.start {
+                    ed.delete_region(start + end - removed..start + span.start - removed)?;
+                    removed += span.start - end;
+                }
+                prev = span.end;
+            }
+        }
         // Trim trailing blanks before breaking lines. Redo leaves point
         // at the last break, even if filling also trimmed the tail.
         let last_old = old_spans.last().unwrap().end;
         let last_new = new_spans.last().unwrap().end;
         let old_tail = &old[last_old..];
         let new_tail = &new[last_new..];
-        if old_tail != new_tail {
+        let trim_after_join = prose
+            && new_tail.is_empty()
+            && !old_tail.is_empty()
+            && old_tail.bytes().all(|b| matches!(b, b' ' | b'\t'));
+        if !trim_after_join && old_tail != new_tail {
             let tail_suf = old_tail
                 .chars()
                 .rev()
@@ -655,8 +694,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 .take_while(|(a, b)| a == b)
                 .map(|(a, _)| a.len_utf8())
                 .sum::<usize>();
-            let s = start + last_old;
-            let e = start + old.len() - tail_suf;
+            let s = start + last_old - removed;
+            let e = start + old.len() - tail_suf - removed;
             let wanted = &new_tail[..new_tail.len() - tail_suf];
             if wanted.is_empty()
                 && let Some(nl) = old_tail[..e - s].find('\n')
@@ -683,11 +722,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         let justify_css =
             ed.cur().mode.lang() == Some(Lang::Css) && !ed.current_prefix_arg.is_none();
         let mut normalized_tab = None;
-        let mut shift: isize = 0;
         let mut prev_old = 0usize;
         let mut prev_new = 0usize;
         for (ow, nw) in old_spans.iter().zip(&new_spans) {
-            let old_gap = &old[prev_old..ow.start];
+            let old_gap = separator(prev_old, ow.start);
             let new_gap = &new[prev_new..nw.start];
             // Keep point between the two sentence spaces even when
             // the rest of the gap (such as a line break) disappears.
@@ -704,7 +742,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             {
                 retained_space = Some(start + prev_new + 1);
             }
-            if old_gap != new_gap {
+            if prose && new_gap.starts_with('\n') && new_gap.len() > 1 && !old_gap.is_empty() {
+                // Rewrap before removing the old separator, even when the
+                // line still breaks at the same word. Markers within the
+                // whitespace follow the new line's entire indentation.
+                let s = start + prev_new;
+                ed.insert_at(s, new_gap)?;
+                let end = s + new_gap.len();
+                ed.delete_region(end..end + old_gap.len())?;
+            } else if old_gap != new_gap {
                 if old_gap.contains('\n') {
                     join = Some(nw.start - usize::from(new_gap.ends_with(' ')));
                     // A retained blank before the break leaves two
@@ -713,6 +759,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     if (ed.cur().mode.lang() == Some(Lang::Dockerfile)
                         && old_gap.starts_with([' ', '\t'])
                         && new_gap == " ")
+                        || (prose
+                            && matches!(new_gap, " " | "  ")
+                            && old_gap
+                                .bytes()
+                                .take_while(|b| matches!(b, b' ' | b'\t'))
+                                .count()
+                                >= new_gap.len())
                         || (joins_comment
                             && matches!(new_gap, " " | "  ")
                             && old_gap.starts_with(new_gap))
@@ -739,10 +792,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 for (a, b) in old_gap.chars().zip(new_gap.chars()) {
                     if a == '\t' && b == ' ' {
                         let pos = start + prev_new + gp;
-                        ed.replace(pos..pos + 1, " ")?;
+                        if !prose {
+                            ed.replace(pos..pos + 1, " ")?;
+                        }
                         // Tab normalization follows joining lines and
                         // can be the last edit seen on redo.
-                        if normalize_tabs {
+                        if prose || normalize_tabs {
                             normalized_tab = Some(pos - start);
                         }
                     } else if a != b {
@@ -759,8 +814,8 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 {
                     retained_space = Some(start + prev_new + gp);
                 }
-                let s = (start as isize + (prev_old + gp) as isize + shift) as usize;
-                let e = (start as isize + ow.start as isize + shift) as usize;
+                let s = start + prev_new + gp;
+                let e = start + prev_new + old_gap.len();
                 // On joining lines, drop the next line's prefix
                 // first. Markers there then follow the newline as it
                 // turns into a space.
@@ -779,11 +834,19 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 if let Some(prefix) = new_gap[gp..].strip_prefix('\n') {
                     ed.insert_at(s, "\n")?;
                     ed.replace(s + 1..end + 1, prefix)?;
-                } else if old_gap[gp..].starts_with('\n') && new_gap == " " {
+                } else if old_gap[gp..].starts_with('\n')
+                    && (new_gap == " " || (prose && new_gap == "  "))
+                {
                     // Substitute for the newline in place. This keeps
                     // markers still and lets a region ending before
                     // the space exclude both halves of the join.
-                    ed.replace_in_place(s..end, &new_gap[gp..])?;
+                    let extra = usize::from(&new_gap[gp..] == "  ");
+                    if extra != 0 {
+                        // Insert the extra sentence space before the
+                        // break. Undo leaves new marks at the join.
+                        ed.insert_at(s, " ")?;
+                    }
+                    ed.replace_in_place(s + extra..end + extra, &new_gap[gp + extra..])?;
                 } else if s < end || gp < new_gap.len() {
                     if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
                         || (keep_space && !padded && !joins_comment))
@@ -794,10 +857,21 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     }
                     ed.replace(s..end, &new_gap[gp..])?;
                 }
-                shift += new_gap.len() as isize - old_gap.len() as isize;
+                // Normalize tabs in prose after joining the lines. Undo
+                // then restores a tab before it reinstates the newline,
+                // preserving a mark between those two characters.
+                if prose {
+                    for (i, _) in old_gap[..gp].match_indices('\t') {
+                        let pos = start + prev_new + i;
+                        ed.replace_in_place(pos..pos + 1, " ")?;
+                    }
+                }
             }
             prev_old = ow.end;
             prev_new = nw.end;
+        }
+        if trim_after_join {
+            ed.delete_region(start + last_new..start + last_new + old_tail.len())?;
         }
         // When a Python statement fits on one line, the last change
         // removes the indentation that preceded its first word.
@@ -811,7 +885,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         }
         // In C-style comments a run of spaces collapses after all tabs have
         // become spaces, even a tab farther along the same line.
-        if ed.cur().mode == crate::buffer::Mode::Text
+        if prose
             || (slash_mode && new.contains('\n'))
             || (fills_padding
                 && !padded
@@ -1616,6 +1690,13 @@ fn comment_starters_at(ed: &mut Editor, pos: usize) -> &'static [&'static str] {
     }
 }
 
+fn elixir_hash(t: &Text, pos: usize) -> Option<usize> {
+    let end = t.line_limit(pos);
+    t.chars_from(t.line_beginning(pos))
+        .take_while(|&(p, _)| p < end)
+        .find_map(|(p, c)| (c == '#').then_some(p))
+}
+
 /// Whether `pos` is in text, as `prog-fill-reindent-defun` asks
 /// (`prog--text-at-point-p`): in a string or a comment, or on a line
 /// whose first comment starter is in one, as the starter of a comment
@@ -1677,6 +1758,11 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             }
         })
     };
+    // Elixir's hash selects filling anywhere on the line, whether it
+    // opens a comment or introduces an interpolation inside a string.
+    if st.lang == Some(Lang::Elixir) && elixir_hash(t, pos).is_some() {
+        return true;
+    }
     if let Some(quoted) = super::comment::elixir_quote_at(&st, pos) {
         return quoted;
     }
@@ -1738,12 +1824,10 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             {
                 return true;
             }
-            // Ruby and Elixir's syntax tables see the interpolation
+            // Ruby's syntax table sees the interpolation
             // introducer inside a string. The tree has already
             // switched to embedded code at the following brace.
-            if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true)
-                || st.fill_quoted(p + s.len())
-            {
+            if st.fill_quoted(p + s.len()) {
                 return true;
             }
             // In unfinished C and C++, a comment starter inside a string
@@ -1877,7 +1961,17 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
             docstring: None,
         }));
     }
-    let (kind, r) = match st.literal_at(pt) {
+    // In an Elixir heredoc or unquoted sigil, a hash introduces a
+    // line comment for filling even if the parser sees interpolation.
+    let literal = if lang == Lang::Elixir
+        && let Some(hash) = elixir_hash(t, pt)
+        && super::comment::elixir_quote_at(&st, hash) == Some(false)
+    {
+        Some((Context::Comment, hash..t.line_limit(pt)))
+    } else {
+        st.literal_at(pt)
+    };
+    let (kind, r) = match literal {
         // The Rust grammar gives the third slash or exclamation mark
         // of a doc comment its own marker node, outside its prose.
         Some((Context::Comment, ref r))
@@ -1948,6 +2042,14 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         }
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
     };
+    // A damaged JSON string can contain what the parser took
+    // for a trailing // comment. Fill it with the surrounding text.
+    if kind == Context::Comment
+        && lang == Lang::Json
+        && st.open_damaged_string(t.point_min()..r.start).is_some()
+    {
+        return None;
+    }
     if kind == Context::Comment && st.fill_quoted(r.start) {
         if lang == Lang::Ruby && !st.ruby_heredoc_code(r.start) {
             // A hash in a multiline string starts no comment paragraph.
@@ -2148,7 +2250,12 @@ fn line_comment(
     let col = column(r.start);
     let line = t.line_of(r.start);
     let code_before = skip_blanks(t, t.bol(r.start)) < r.start;
-    let comment_between = st.comment_lookup();
+    let lookup = st.comment_lookup();
+    let comment_between = |bol, eol| {
+        lookup(bol, eol).or_else(|| {
+            (st.lang == Some(Lang::Elixir) && bol <= r.start && r.start < eol).then(|| r.clone())
+        })
+    };
     // A line with only the comment: where its marker starts and where
     // its text does, which is the line's end when it has none.
     let comment_line = |l: usize| -> Option<(usize, usize)> {
@@ -2318,14 +2425,39 @@ fn line_comment(
             },
             "//!",
         );
-    let text_start = |l: usize| {
-        let (m, at) = if l == line {
+    // An Elixir comment can carry another quotation or list prefix
+    // after its hash. Preserve its padding and repeat it on wraps.
+    // A continuation with a shorter prefix limits what is repeated.
+    let marker_text = |l| {
+        if l == line {
             (start, ts)
         } else {
             member(l).unwrap()
-        };
+        }
+    };
+    let elixir_prefix = (st.lang == Some(Lang::Elixir) && Some(first) != code_top)
+        .then(|| {
+            let marks = |l| {
+                let (_, at) = marker_text(l);
+                let body = t.slice_string(at..t.line_end(l));
+                adaptive_prefix(&body).trim_end().to_owned()
+            };
+            let prefix = marks(first);
+            if first < last {
+                context_prefix(&prefix, Some(&marks(first + 1)), 8)
+            } else {
+                prefix
+            }
+        })
+        .filter(|s| !s.is_empty());
+    let text_start = |l: usize| {
+        let (m, at) = marker_text(l);
         if inner_doc && t.starts_with_at(m, "//!") {
             skip_blanks(t, m + 3)
+        } else if let Some(prefix) = &elixir_prefix
+            && (l != first || !prefix.starts_with('*'))
+        {
+            at + loose_prefix_len(&t.slice_string(at..t.line_end(l)), prefix)
         } else {
             at
         }
@@ -2339,7 +2471,11 @@ fn line_comment(
     if texts[0].is_empty() && texts.len() > 1 {
         first_prefix.push(' ');
     }
-    let rest_prefix = if last > first && st.lang != Some(Lang::Elixir) {
+    let rest_prefix = if let Some(prefix) = &elixir_prefix {
+        let (_, at) = marker_text(first);
+        let end = at + loose_prefix_len(&t.slice_string(at..t.line_end(first)), prefix);
+        t.slice_string(t.line_start(first)..end)
+    } else if last > first && st.lang != Some(Lang::Elixir) {
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {
         // With what follows the marker, which may be nothing.

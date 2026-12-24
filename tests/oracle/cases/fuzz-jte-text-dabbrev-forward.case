@@ -1,0 +1,5 @@
+# A forward match moves with the inserted expansion and the space preceding the next M-/.
+--- file t.txt
+ab<point> xyz abc def
+--- keys
+M-/ SPC M-/

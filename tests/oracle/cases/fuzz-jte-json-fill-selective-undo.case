@@ -1,0 +1,10 @@
+# Selective undo can restore a join independently of indentation beyond the region.
+--- file a.json
+{
+  "<point>message": "say \"hello\"",
+  "path": "a/b",
+  "enabled": false
+}
+--- mode json-ts-mode
+--- keys
+M-q C-M-d C-/ M-t C-M-a C-y M-y C-k M-; C-M-f C-M-k C-x C-x C-M-u C-M-h C-/ C-/ C-/

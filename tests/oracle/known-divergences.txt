@@ -18,6 +18,4 @@ indent-go-ret-after-operator  gofmt keeps a line break after an operator and has
 indent-go-ret-after-comma  As indent-go-ret-after-operator, for the line break gofmt keeps after a comma between expressions.
 indent-go-ret-after-assign  As indent-go-ret-after-operator, for the line break gofmt keeps after the `=` of an assignment.
 indent-go-later-name  gofmt has the names of a field after its first, on a line of their own, at the first's column, and so has noel; go-ts-mode has no rule for them and leaves the line where it is (design §15.5).
-indent-elixir-string  Keep multiline string content verbatim. Inserting the oracle's indentation into this literal would change the string value.
-fuzz-session-2026122053  As indent-elixir-string, including subsequent commands in the original editing session.
 fuzz-config-undo-shift-only  After region undo of a combined comment change, Emacs clears the modified flag even though a later insertion outside the region remains. Noel keeps the buffer modified so that quitting still prompts to save (design §8.4).

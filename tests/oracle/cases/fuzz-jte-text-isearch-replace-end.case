@@ -1,0 +1,5 @@
+# A forward region includes the search match when switching to query-replace.
+--- file t.txt
+<point>abc xyz aaa xyz
+--- keys
+M-@ C-s z M-% Z RET !

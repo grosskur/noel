@@ -1,0 +1,5 @@
+# A backward region includes the current match and the one that follows.
+--- file t.txt
+<point>abc xyz aaa xyz
+--- keys
+C-SPC M-> C-x C-x C-s z M-% Z RET !

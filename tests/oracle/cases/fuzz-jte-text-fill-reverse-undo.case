@@ -1,0 +1,7 @@
+# Reversing the undo sequence and redoing it restores point where the first indentation was removed.
+--- file t.txt
+one two
+three foura
+  third   with   spaces   <point>
+--- keys
+C-a C-p C-p C-x f 1 4 RET M-q C-u 3 DEL ( C-/ C-/ M-> C-/ C-?

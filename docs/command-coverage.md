@@ -12,10 +12,10 @@ least once. A command with a global binding may have run through `M-x`.
 
 | Suite | Cases | Dispatched | Returned | Globally bound and dispatched |
 |---|---:|---:|---:|---:|
-| Batch | 4320 | 458 | 449 | 221 |
+| Batch | 4419 | 458 | 449 | 221 |
 | Terminal | 247 | 98 | 94 | 76 |
 | Intermediate states | 6 | 36 | 36 | 27 |
-| Combined | 4573 | 477 | 468 | 236 |
+| Combined | 4672 | 477 | 468 | 236 |
 
 ## Commands without a dispatch
 
@@ -116,7 +116,7 @@ All globally bound commands were dispatched at least once.
 | `refactor-extract` | [`batch/lsp-code-action-extract-none`](../tests/oracle/cases/lsp-code-action-extract-none.case) |
 | `refactor-inline` | [`batch/lsp-code-action-kind-none`](../tests/oracle/cases/lsp-code-action-kind-none.case) |
 
-## Dispatched in just one case (124)
+## Dispatched in just one case (123)
 
 | Command | First witness |
 |---|---|
@@ -191,7 +191,6 @@ All globally bound commands were dispatched at least once.
 | `isearch-quote-char` | [`batch/isearch-quote`](../tests/oracle/cases/isearch-quote.case) |
 | `isearch-ring-advance` | [`batch/isearch-mn`](../tests/oracle/cases/isearch-mn.case) |
 | `isearch-toggle-symbol` | [`batch/isearch-symbol-toggle`](../tests/oracle/cases/isearch-symbol-toggle.case) |
-| `isearch-yank-pop-only` | [`batch/isearch-my`](../tests/oracle/cases/isearch-my.case) |
 | `isearch-yank-symbol-or-char` | [`batch/isearch-cmw`](../tests/oracle/cases/isearch-cmw.case) |
 | `kill-whole-line` | [`batch/workflow-edit-report`](../tests/oracle/cases/workflow-edit-report.case) |
 | `left-word` | [`batch/workflow-edit-report`](../tests/oracle/cases/workflow-edit-report.case) |

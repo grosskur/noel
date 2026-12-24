@@ -1,0 +1,6 @@
+# The unmatched closer inside the string invokes blink-matching-paren.
+--- file a.json
+{"message": "say \"<point>hello\""}
+--- mode json-ts-mode
+--- keys
+)

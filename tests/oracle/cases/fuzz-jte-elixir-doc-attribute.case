@@ -1,0 +1,6 @@
+# Whitespace before an attribute in damaged syntax can lead to the @ token.
+--- file a.ex
+defmodule Welcome do<point> @doc """ Say hello. """ def hi, do: :ok end<eof>
+--- mode elixir-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,5 @@
+# A skipped match and C-w leave point on the deleted match, with a clear echo area.
+--- file t.txt
+<point>foo bar
+--- keys
+M-% o RET O RET n C-w

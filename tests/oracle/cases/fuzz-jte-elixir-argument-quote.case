@@ -1,0 +1,8 @@
+# Skip a stray quote after an unmatched opening paren.
+--- file a.ex
+def f(name) do
+  IO.puts<point>("Hi #{name}
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,7 @@
+# A mark at the start of a wrapped line follows the new indentation.
+--- file t.txt
+<point>one two
+  three four
+<mark>five six
+--- keys
+C-x f 7 RET M-q

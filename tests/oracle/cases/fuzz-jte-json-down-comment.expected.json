@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\n  // \"options\": {}\n}\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  // \"options\": {}\n}\n"
+  },
+  "minibuffer": null
+}

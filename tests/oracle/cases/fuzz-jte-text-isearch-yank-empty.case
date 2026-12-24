@@ -1,0 +1,5 @@
+# After a failed C-y the empty search has no input item for M-y to retract.
+--- file t.txt
+<point>abc
+--- keys
+C-s z z z C-g C-y M-y

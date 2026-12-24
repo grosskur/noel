@@ -34,8 +34,10 @@ Exit status 0 means OUT.json was written. On failure the harness prints a
 line starting with `harness:` and writes nothing. Set `NOEL_ORACLE_KEEP=1`
 to keep the case's directory under `/tmp`.
 
-Both batch harnesses use `/tmp` so directory names supply the same
-words to dynamic abbreviation. A `/tmp/.git` directory makes unrelated
+Both batch runners create a `noel-oracle-buffer` directory in a private
+parent under `/tmp`. Dynamic abbreviation can insert the directory name.
+A stable name lets both editors agree even if another command removes
+part of it before the snapshot. A `/tmp/.git` directory makes unrelated
 cases look like one project to project search and Eglot. If that
 happens, run the tests with a private `/tmp`. Changing `TMPDIR` alone
 doesn't move the batch cases.
@@ -60,7 +62,7 @@ determines its starting text, point and keys. Replay it with the same
 | `text`, `modes`, `minibuffer`, `windows` | One part of the original generator. Its 18 language fixtures stay in their original order for reproducibility. |
 | `languages` | All 34 language modes available to the pinned oracle with the author's modes installed. Set `NOEL_FUZZ_MODE=tsx-ts-mode`, for example, to exercise one. |
 | `config` | Three starting documents each for `go-mod-ts-mode`, `yaml-ts-mode` and `dockerfile-ts-mode`. Set `NOEL_FUZZ_MODE` to pick a mode. This profile leaves prior seed streams unchanged. |
-| `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick one mode. Three additional documents each for `tsx-ts-mode`, `php-ts-mode`, `ruby-ts-mode`, `heex-ts-mode`, `bash-ts-mode`, `sql-mode`, `diff-mode`, `go-ts-mode`, `c++-ts-mode`, `csharp-ts-mode`, `js-ts-mode`, `c-ts-mode`, `lua-ts-mode`, `css-ts-mode`, `html-ts-mode`, `python-ts-mode`, `rust-ts-mode`, `mhtml-ts-mode`, `hcl-mode`, `cmake-ts-mode`, `java-ts-mode` and `typescript-ts-mode` are available only with that filter, preserving the original seed stream. |
+| `varied` | The `config` documents plus three each for `makefile-gmake-mode`, `elixir-ts-mode` and `go-work-ts-mode`. Set `NOEL_FUZZ_MODE` to pick one mode. Three additional documents each for `tsx-ts-mode`, `php-ts-mode`, `ruby-ts-mode`, `heex-ts-mode`, `bash-ts-mode`, `sql-mode`, `diff-mode`, `go-ts-mode`, `c++-ts-mode`, `csharp-ts-mode`, `js-ts-mode`, `c-ts-mode`, `lua-ts-mode`, `css-ts-mode`, `html-ts-mode`, `python-ts-mode`, `rust-ts-mode`, `mhtml-ts-mode`, `hcl-mode`, `cmake-ts-mode`, `java-ts-mode`, `typescript-ts-mode` and `json-ts-mode` are available only with that filter, preserving the original seed stream. |
 | `workflows` | Visit two files, transfer a region, sentence or rectangle, edit with commands such as macros, register operations, search, query replace, narrowing and undo, then save both files and switch buffers. |
 | `expanded` | 35% languages, 25% workflows, 20% text, 10% minibuffer and 10% windows. |
 
@@ -91,8 +93,9 @@ the [Diff, Go and C++ replay](campaign.md#diff-go-and-c),
 the [C#, JavaScript and C replay](campaign.md#c-javascript-and-c),
 the [Lua, CSS and HTML replay](campaign.md#lua-css-and-html),
 the [Python, Rust and MHTML replay](campaign.md#python-rust-and-mhtml),
-the [Bash, HCL and CMake replay](campaign.md#bash-hcl-and-cmake)
-and the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby).
+the [Bash, HCL and CMake replay](campaign.md#bash-hcl-and-cmake),
+the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby)
+and the [JSON, text and Elixir replay](campaign.md#json-text-and-elixir).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.
@@ -287,6 +290,14 @@ noel both use the system's `strsignal`.
 The line-count case strips `wc`'s platform-dependent leading padding.
 
 ## How the harness works
+
+The harness clears regexp match data once after parsing the keys.
+Otherwise a failed SQL statement search can return a position in the
+key description. Searches made by the keys themselves retain their
+normal effects. Between cases, persistent workers also clear the
+encoding scratch buffer so `M-/` cannot complete from an earlier file.
+Check the latter with
+`cargo test -p noel-core --test oracle -- --ignored worker_does_not_expand_words_from_a_previous_file`.
 
 harness.el sets up the case while it loads, queues the keys in
 `unread-command-events`, and lets Emacs finish starting up with the Lisp

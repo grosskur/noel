@@ -1,0 +1,8 @@
+# The incomplete heredoc body follows the syntax of code.
+--- file a.ex
+defmodule M do
+  @doc """
+  he<point>llo.
+--- mode elixir-ts-mode
+--- keys
+M-q

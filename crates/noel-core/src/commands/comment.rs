@@ -298,6 +298,12 @@ pub(super) fn elixir_quote_at(st: &noel_syntax::Structure, pos: usize) -> Option
     }
     let mut node = st.tree?.root_node().descendant_for_byte_range(pos, pos);
     while let Some(n) = node {
+        // A sigil need not use quotes. A hash can start a comment
+        // inside the contents of an unquoted sigil.
+        if n.kind() == "sigil" && n.start_byte() < pos && pos < n.end_byte() {
+            let delimiter = n.child_by_field_name("quoted_start")?;
+            return Some(matches!(delimiter.kind(), "\"" | "'"));
+        }
         if matches!(n.kind(), "string" | "charlist") && n.start_byte() < pos && pos < n.end_byte() {
             let triple = st.text.starts_with_at(n.start_byte(), "\"\"\"")
                 || st.text.starts_with_at(n.start_byte(), "'''");
@@ -348,10 +354,20 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
             return false;
         }
     }
-    if matches!(st.lang, Some(Lang::Json | Lang::Starlark | Lang::Toml)) {
+    if matches!(st.lang, Some(Lang::Json | Lang::Starlark | Lang::Toml))
+        || (st.lang == Some(Lang::Elixir) && st.tree.is_some())
+    {
         return st.open_damaged_string(st.text.point_min()..pos).is_some();
     }
-    st.open_quote_on_line(pos, quotes).is_some()
+    st.open_quote_on_line(pos, quotes).is_some_and(|start| {
+        // Alignment checks the previous line immediately after an
+        // insertion, before the tree is available again. A closing
+        // heredoc delimiter there does not quote a trailing hash.
+        st.lang != Some(Lang::Elixir)
+            || start < 2
+            || st.text.char_before(start) != st.text.char_at(start)
+            || st.text.char_before(start - 1) != st.text.char_at(start)
+    })
 }
 
 /// `comment-search-forward`: the first comment between `from` and
@@ -1061,7 +1077,9 @@ fn comment_narrowed_lines(
     let min_indent = if min_indent == usize::MAX {
         0
     } else {
-        min_indent
+        // The narrowed point-max bounds the common column. A leading
+        // tab in a short region can span that column.
+        min_indent.min(t.char_index(top) + 1)
     };
     let empty_lines = ed.get::<s::CommentEmptyLines>();
     let mut from = Some(ed.cur().text.marker_pos(lo));
@@ -1251,10 +1269,13 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
             let start = if matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::Make | Lang::Cmake | Lang::Ruby)
+                Some(Lang::Make | Lang::Cmake | Lang::Ruby | Lang::Elixir)
             ) {
                 let p = super::motion::skip_whitespace(t, pos, lim);
                 (p < lim && t.char_at(p) == Some('#')).then_some(p)
+            } else if ed.cur().mode.lang() == Some(Lang::Json) && syn.start.starts_with("//") {
+                let p = super::motion::skip_whitespace(t, pos, lim);
+                (p + 2 <= lim && t.starts_with_at(p, "//")).then_some(p)
             } else {
                 None
             };
@@ -1529,9 +1550,20 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
             pos = t.line_limit(pos);
             continue;
         }
-        // Ruby treats a region starting with a hash as a line comment,
-        // even when the surrounding string makes it an interpolation.
-        if ed.cur().mode.lang() == Some(Lang::Ruby) && t.char_at(pos) == Some('#') {
+        // A hash starting a selected line is a comment, even when
+        // the surrounding string makes it an interpolation.
+        if matches!(ed.cur().mode.lang(), Some(Lang::Ruby | Lang::Elixir))
+            && t.char_at(pos) == Some('#')
+        {
+            pos = t.line_limit(pos);
+            continue;
+        }
+        // Likewise for a selected line in a broken JSON string.
+        if ed.cur().mode.lang() == Some(Lang::Json)
+            && syn.start.starts_with("//")
+            && pos + 2 <= end
+            && t.starts_with_at(pos, "//")
+        {
             pos = t.line_limit(pos);
             continue;
         }
@@ -1662,6 +1694,7 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Go
                 | noel_syntax::Lang::Java
+                | noel_syntax::Lang::Json
                 | noel_syntax::Lang::Lua
                 | noel_syntax::Lang::Elixir
                 | noel_syntax::Lang::TypeScript
@@ -1985,9 +2018,11 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         };
         // Keep text split from a trailing CMake block comment under
         // the starter. An empty continuation or an argument list uses
-        // code indentation. Elixir heredocs and top-level JSON comments
-        // also continue under the starter.
-        let under_starter = elixir_quote_at(&ed.cur().structure(), start) == Some(false)
+        // code indentation. Elixir heredocs also continue under the
+        // starter. Top-level JSON comments stop at comment-column.
+        let elixir = elixir_quote_at(&ed.cur().structure(), start) == Some(false)
+            && elixir_quote_at(&ed.cur().structure(), pt) == Some(false);
+        let under_starter = elixir
             || (matches!(eff, Some(Lang::Json | Lang::Cmake))
                 && ed.cur().structure().tree.is_some_and(|tree| {
                     let root = tree.root_node();
@@ -2005,6 +2040,22 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
                 }));
         let alone_indent = if !alone && end == bol && eff == Some(noel_syntax::Lang::Markdown) {
             Some(0)
+        } else if !alone
+            && elixir
+            && start + 2 <= pt
+            && t.starts_with_at(start, "#{")
+            && ed.cur().structure().tree.is_some_and(|tree| {
+                tree.root_node()
+                    .descendant_for_byte_range(start, start + 2)
+                    .and_then(|n| n.parent())
+                    .is_some_and(|n| n.kind() == "interpolation" && pt < n.end_byte())
+            })
+        {
+            // Splitting the expression itself leaves an unfinished
+            // interpolation. Its continuation takes a code indent.
+            Some(indentation(ed, start) + ed.get::<s::IndentOffset>().max(1) as usize)
+        } else if !alone && under_starter && eff == Some(Lang::Json) {
+            Some(continuation_column())
         } else if !alone && under_starter {
             Some(column(ed, start))
         } else {
@@ -2020,9 +2071,6 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         Some((starter, alone_indent, trailing_indent))
     });
     crate::commands::edit::newline(ed, 1, false)?;
-    if comment.is_none() && super::edit::elixir_margin_after_newline(ed)? {
-        return Ok(());
-    }
     // Delete the whitespace around the break.
     let p = ed.point();
     let t = &ed.cur().text;

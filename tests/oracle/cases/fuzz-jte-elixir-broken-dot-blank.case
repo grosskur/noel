@@ -1,0 +1,14 @@
+# A blank after an incomplete dotted call follows the enclosing indent.
+--- file a.ex
+defmodule M do
+  @doc
+ " ""
+  Say
+
+hello.<point>
+  """
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

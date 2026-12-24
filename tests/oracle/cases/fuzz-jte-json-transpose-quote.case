@@ -1,0 +1,6 @@
+# Transpose across the last escaped quote in a JSON string.
+--- file a.json
+{"message": "say \"hello\<point>""}
+--- mode json-ts-mode
+--- keys
+C-M-t

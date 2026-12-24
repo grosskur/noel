@@ -1,0 +1,19 @@
+{
+  "buffer": "a.json",
+  "text": "{\"name\": \": true\n}\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\"name\": \": true\n}\n"
+  },
+  "minibuffer": null
+}

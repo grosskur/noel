@@ -1,0 +1,7 @@
+# An unmatched quote cannot start a complete expression.
+--- file a.json
+{"name": <point>": true
+}
+--- mode json-ts-mode
+--- keys
+C-M-k

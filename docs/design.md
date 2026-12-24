@@ -225,6 +225,10 @@ the core don't recompile them.
 - Character indices are only computed for the few places Emacs shows them:
   `C-x =` (`point=1234 of 5678`), `M-g c` (`goto-char`), and the oracle
   harness, which converts Emacs's 1-based character positions.
+  With a prefix, `C-u C-x =` opens character help. It shows the position,
+  syntax, buffer and file encodings and terminal representation. Script,
+  name and category details currently cover ASCII. The input hints use
+  Emacs's notation even though `C-x 8 RET` is not implemented yet.
 - A buffer restriction keeps two byte counts, the hidden prefix and
   suffix. Point and edits stay between `point-min` and `point-max`.
   Insertion at either end belongs to the visible text. All windows on
@@ -947,7 +951,9 @@ Simplified from Emacs's `display-buffer`:
       at least `split-height-threshold` (80); else to the right if its width
       is at least `split-width-threshold` (150); else, if it is the only
       window, below anyway.
-   3. Otherwise reuse the least recently used other window.
+   3. For `C-x 4 b`, prefer an available other window that previously
+      displayed the requested buffer. Otherwise prefer a full-width
+      window, choosing the least recently used among peers.
 3. When a newly created `*compilation*` window spans the full width, it is
    resized to `compilation-window-height` (15).
 4. `*Completions*` goes at the bottom, above the minibuffer, sized to fit its
@@ -2509,10 +2515,11 @@ Indentation strategies, per language:
    preserve indentation on unmatched lines. Their corpus
    checks use the standalone formatter.
    Elixir aligns pipelines to their first expression and indents
-   clause bodies under their arrows. Splitting the margin of a closing
-   heredoc delimiter with `RET` or `M-j` moves the margin to the new
-   line. Reindentation preserves both that margin and the contents
-   of multiline string literals, even when Emacs changes their value.
+   clause bodies under their arrows. Inside a run of literal text,
+   an unindented continuation follows the line where that run started.
+   Escapes and interpolations split runs. Indenting a region can also
+   move a closing heredoc delimiter. As in Emacs, splitting or
+   reindenting a string can change the whitespace in its value.
    The editor uses `IndentOptions::for_mode`. In Protobuf it indents
    direct body members one level and aligns closing tokens with their
    parents. Split fields and unmatched lines keep their indentation.
@@ -2640,6 +2647,10 @@ formatter-clean code, reindenting every line must change nothing.
   comment to find its enclosing block. Within the comment, `C-M-f`
   and `C-M-b` recognize quoted expressions. A standalone closing token
   can be its own expression during delimiter matching.
+  In JSON the tree can skip balanced subtrees in complete code. In a
+  literal or after an incomplete edit, motion can pair quotes across
+  token boundaries. An apparent `//` inside a broken string need not
+  start a comment.
   In TSX each tag's angle brackets pair for the character scan.
   The whole JSX element is a list, so `C-M-p` from inside a closing
   tag can reach the previous braced expression. In PHP short arrays
@@ -2855,7 +2866,10 @@ formatter-clean code, reindenting every line must change nothing.
   would look like a sentence's end: the word with the period goes to the
   next line too (`fill-nobreak-p`). A prefix argument justifies all
   but the last line by spreading extra spaces over the gaps between
-  words. Markdown's filling is its own (below).
+  words. In text and ordinary JSON paragraphs the editor removes
+  continuation indentation before joining lines. Undo in a region
+  can therefore select a join without selecting the indentation.
+  Markdown's filling is its own (below).
   In programming modes `M-q` is `prog-fill-reindent-defun`: in a
   comment or string, or on a line whose first comment starter is in one
   (a comment after code, or a starter that a string holds), it fills;
@@ -3681,6 +3695,11 @@ C-k C-k C-y C-y
   ring and the last message. This works (verified).
 - The results are committed as `*.expected.json`, so `cargo test` checks
   noel against them without needing Emacs installed.
+- Both runners use a fixed directory basename in a private parent
+  under `/tmp`. `M-/` can insert the name and subsequent commands can
+  edit it. The Emacs harness clears regexp match data after parsing
+  the input keys. When it reuses a worker it also clears the previous
+  file's encoding scratch buffer before opening the next file.
 - Limits:
   - Batch Emacs has no real window, so window and scrolling commands can't
     be tested here; use §24.5.
@@ -3791,7 +3810,7 @@ and covers the modes available in the oracle. The separate `config`
 profile varies the starting documents for `go.mod`, YAML and Dockerfile.
 The `varied` profile adds Makefiles, Elixir and `go.work` to those
 documents. For the [supported language filters](../tests/oracle/README.md),
-including Java, TypeScript and Ruby, `NOEL_FUZZ_MODE` adds three
+including Java, TypeScript, Ruby and JSON, `NOEL_FUZZ_MODE` adds three
 starting documents for the selected mode. Unfiltered seed streams stay
 unchanged. A JSON Lines archive keeps each input and both outcomes
 for offline replay. The [campaign

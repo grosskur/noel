@@ -1,0 +1,6 @@
+# A short line with a tab uses a character position for the indentation cap.
+--- file a.py
+	<point>é
+--- mode python-ts-mode
+--- keys
+C-x C-;

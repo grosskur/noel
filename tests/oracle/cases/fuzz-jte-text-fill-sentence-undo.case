@@ -1,0 +1,6 @@
+# Undoing a sentence join leaves the new mark before the restored line break.
+--- file t.txt
+one.<point>
+Two
+--- keys
+M-q C-f C-SPC C-g C-/

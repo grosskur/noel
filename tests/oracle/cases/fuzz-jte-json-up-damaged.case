@@ -1,0 +1,10 @@
+# C-M-u leaves the multiline string even after the parser recovered a closing brace.
+--- file a.json
+{
+  "x": "unfinished
+  "ok": true
+}
+<point><eof>
+--- mode json-ts-mode
+--- keys
+C-M-u

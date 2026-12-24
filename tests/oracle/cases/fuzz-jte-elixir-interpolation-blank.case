@@ -1,0 +1,10 @@
+# A blank inside interpolation uses the following expression.
+--- file a.ex
+def f do
+  x = "alpha #{<point>
+  name
+    }"
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

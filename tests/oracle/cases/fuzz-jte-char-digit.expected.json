@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: 3 (displayed as 3) (codepoint 51, #o63, #x33)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x33\n               script: latin\n               syntax: w \twhich means: word\n             category: .:Base, 6:digit, a:ASCII, l:Latin, r:Roman\n             to input: type \"C-x 8 RET 33\" or \"C-x 8 RET DIGIT THREE\"\n          buffer code: #x33\n            file code: #x33 (encoded by coding system undecided-unix)\n              display: terminal code #x33\n\nCharacter code properties: customize what to show\n  name: DIGIT THREE\n  general-category: Nd (Number, Decimal Digit)\n  decomposition: (51) ('3')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a3b\n"
+  },
+  "minibuffer": null
+}

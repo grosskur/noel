@@ -887,6 +887,9 @@ impl Editor {
         owned.extend(buf.folds.iter().flat_map(|f| [f.start, f.end]));
         owned.extend(crate::lsp::xref::markers(self, b));
         owned.extend(crate::commands::register::markers(self, b));
+        if let Some(dabbrev) = &self.dabbrev {
+            owned.extend(dabbrev.markers(b));
+        }
         for results in self.buffers.values().filter_map(|buf| buf.occur.as_ref()) {
             owned.extend(results.markers(b));
         }

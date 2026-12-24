@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: ~ (displayed as ~) (codepoint 126, #o176, #x7e)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x7E\n               script: latin\n               syntax: . \twhich means: punctuation\n             category: .:Base, a:ASCII, l:Latin\n             to input: type \"C-x 8 RET 7e\" or \"C-x 8 RET TILDE\"\n          buffer code: #x7E\n            file code: #x7E (encoded by coding system undecided-unix)\n              display: terminal code #x7E\n\nCharacter code properties: customize what to show\n  name: TILDE\n  general-category: Sm (Symbol, Math)\n  decomposition: (126) ('~')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "a~b\n"
+  },
+  "minibuffer": null
+}

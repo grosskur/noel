@@ -1,0 +1,21 @@
+{
+  "buffer": "a.py",
+  "text": "name = \"a[]b\"\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "é"
+  ],
+  "message": null,
+  "buffers": [
+    "a.py",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.py": "name = \"a[é]b\"\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# A break in sigil text follows the line of the text.
+--- file a.ex
+def f do
+  x = ~r/alpha<point>beta/
+end
+--- mode elixir-ts-mode
+--- keys
+RET

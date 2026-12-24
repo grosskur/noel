@@ -1,0 +1,8 @@
+# Undo restores text before and after an interpolated string break.
+--- file a.ex
+def f do
+  IO.puts("Hi <point>#{name}!")
+end
+--- mode elixir-ts-mode
+--- keys
+RET C-/ C-?

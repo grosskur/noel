@@ -1,0 +1,10 @@
+# The closing triple quote aligns with the opener.
+--- file a.ex
+defmodule M do
+  @doc """
+    one
+     <point>"""
+end
+--- mode elixir-ts-mode
+--- keys
+TAB

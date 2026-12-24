@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Twelve rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Thirteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -19,7 +19,8 @@ The [eighth](#c-javascript-and-c) covered C#, JavaScript and C.
 The [ninth](#lua-css-and-html) covered Lua, CSS and HTML.
 The [tenth](#python-rust-and-mhtml) covered Python, Rust and MHTML.
 The [eleventh](#bash-hcl-and-cmake) covered Bash, HCL and CMake.
-The [twelfth](#java-typescript-and-ruby) covers Java, TypeScript and Ruby.
+The [twelfth](#java-typescript-and-ruby) covered Java, TypeScript and Ruby.
+The [thirteenth](#json-text-and-elixir) covers JSON, text and Elixir.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -537,10 +538,10 @@ The [command inventory](../../docs/command-coverage.md) still has
 
 ### String contents
 
-All 17 remaining disagreements involve the existing
+At the time, all 17 remaining disagreements involved the
 [literal preservation rule](cases/indent-elixir-string.case). Splitting
 an ordinary string in Emacs can introduce spaces into its value. Noel
-keeps the original whitespace. The affected saved seeds are
+then kept the original whitespace. The affected saved seeds are
 2027000580, 2027004754, 2027023058, 2027024596, 2027053827,
 2027058559, 2027063015, 2027066199, 2027070676, 2027072124,
 2027083283, 2027091142 and 2027094248. The fresh `languages` seeds
@@ -548,9 +549,9 @@ are 2027500633, 2027500756 and 2027500825.
 
 In `varied` seed 2027510924, after removing the surrounding module,
 Emacs moves the closing triple quotes to column zero during region
-indentation. The string gains two leading spaces. Noel keeps the
-two-space margin. All 17 sessions still count as differences.
-No new exceptions were added to the oracle.
+indentation. The string gains two leading spaces. Noel then kept
+the two-space margin. All 17 counted as differences until the
+[thirteenth replay](#json-text-and-elixir).
 
 ### General and narrowed editing
 
@@ -1283,6 +1284,102 @@ Both headless runs completed without a panic or hang. Of 2,000
 regular sessions, 57 took `C-g` to finish. None of the 500 narrowed
 sessions needed it. Each session had 150 steps.
 
+## JSON, text and Elixir
+
+The thirteenth replay gained **48 exact matches** over `478acba` on
+104,500 saved inputs. All previous matches held. The original 4,000
+now all match, including the last reviewed result, Elixir seed
+2026122053. The expanded set gained 17 JSON, 16 text, 13 Elixir and
+one Bazel match.
+
+| Saved inputs | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,864 | 127 | 80 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Expanded total | 100,363 | 127 | 80 | 57 |
+
+The 57 missing results are the same HCL and Terraform timeouts.
+The largest groups of differences were SQL (30), MHTML (11), Go
+(10), Bazel (10) and Protobuf (9).
+
+### Editing and movement
+
+| Mode | Saved matches / inputs | First 500 fresh, differences before → now | Next 500 fresh, differences before → now |
+|---|---:|---:|---:|
+| JSON | 1,089 / 1,089 | 5 → 0 | 15 → 0 |
+| Text | 68,194 / 68,195 | 0 → 0 | 0 → 0 |
+| Elixir | 1,079 / 1,079 | 10 → 0 | 13 → 0 |
+
+Saved counts here include the original and expanded sets. Text includes
+any session starting in text mode, including window and minibuffer
+exercises. Fresh profiles were `languages` and `varied` for JSON and
+Elixir, `text` and `workflows` for text. The filtered JSON documents
+exercise arrays containing non-ASCII text, escaped quotes and nested
+structures. Unfiltered seed streams are unchanged.
+
+- JSON motion follows the syntax at point inside strings and after
+  incomplete edits. Apparent line comments inside broken strings can
+  fill as prose. [Selective undo](cases/fuzz-jte-json-fill-selective-undo.case)
+  can reverse a line join independently of the following indentation.
+  Symbol motion recognizes combining marks. Comment alignment respects
+  tabs after multibyte characters.
+- In text, `M-q` keeps track of the order of joins, indentation removal
+  and space normalization for undo and redo. After `M-/ SPC`, another
+  `M-/` can insert the next word from the same source. Query replace
+  started from incremental search includes the current match in a
+  selection that ends inside it.
+- Elixir follows Emacs when indenting literal text, interpolation and
+  heredoc delimiters. **This can change a string's value.** All 17
+  earlier [literal differences](#string-contents) now match. The two
+  related entries were removed from the exception ledger. From a
+  comment opener, forward motion can skip a pipeline operator and
+  reach the following call.
+- `C-x 4 b` remembers windows that displayed the requested buffer and
+  prefers full-width windows among the remaining candidates. All 96
+  split-window probes matched. Switching to the help buffer after
+  `C-u C-x =` matched for all 95 printable ASCII characters in text
+  mode, plus tab, newline and DEL.
+
+The batch suite gained 99 cases. Of these, 82 differed at `478acba`.
+All 776 intermediate states recorded for the differing JSON and
+Elixir sequences matched.
+
+### Reproducible recordings
+
+The batch harness clears match data after parsing the key description.
+Previously a failed SQL statement search could reuse positions in that
+description. Persistent workers also clear the encoding scratch buffer
+between files. A previous file containing `Zoë` could leave an unrelated
+word such as `users` available to `M-/` in the next case.
+
+Rerecording all 2,530 SQL inputs changed exactly the 73 results
+identified in the [SQL investigation](#heex-bash-and-sql). All 2,530
+then matched. Thirty of the original differences are in the expanded
+set and 43 are in earlier supplementary runs. The tables retain the
+original GNU states. Searches during editing can still affect later
+SQL motion.
+
+Text seed 2027098243 used `M-/` to insert a temporary directory name,
+then removed its first two letters. The remaining fragment included a
+random suffix. Both runners now use the same basename under private
+parents. Two fresh recordings agreed on all 46 prefixes checked across
+five text workflows, including this one. The archived text result
+still counts as a difference.
+
+### Other checks
+
+Of 37,000 earlier supplementary inputs, 36,877 matched, 107 differed
+and 16 lacked recordings. Eleven gained matches and none lost one.
+All 500 new `all` sessions matched, up from 499 on the previous build.
+The headless fuzzer finished 2,000 ordinary and 500 narrowed sessions
+of 150 steps with no panic or hang. It used `C-g` to finish 99 ordinary
+sessions and no narrowed sessions.
+
+Further probes found differences when transposing expressions in
+damaged Elixir strings, filling malformed JSON at some positions and
+displaying non-ASCII character properties. Four raw control characters
+also differed in the file encoding reported by character help.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1421,6 +1518,18 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028323000
 just fuzz 2000 2028320000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028322000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028400000; else first=2028410000; fi
+    NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE=json-ts-mode NOEL_FUZZ_REDUCE=0 \
+        just oracle-fuzz 500 "$first"
+    NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE=elixir-ts-mode NOEL_FUZZ_REDUCE=0 \
+        just oracle-fuzz 500 "$((first + 1000))"
+done
+NOEL_FUZZ_PROFILE=text NOEL_FUZZ_REDUCE=0 just oracle-fuzz 500 2028400500
+NOEL_FUZZ_PROFILE=workflows NOEL_FUZZ_REDUCE=0 just oracle-fuzz 500 2028410500
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028423000
+just fuzz 2000 2028420000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028422000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

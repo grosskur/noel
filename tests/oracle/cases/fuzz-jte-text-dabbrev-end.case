@@ -1,0 +1,5 @@
+# A match at end of input has no next word. A repeated M-/ still cycles the abbreviation.
+--- file t.txt
+ab<point> xyz abc
+--- keys
+M-/ SPC M-/ M-/

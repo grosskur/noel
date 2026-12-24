@@ -313,12 +313,16 @@ impl<'a> Structure<'a> {
     /// opening quote left outside the tree's string node. Recover the
     /// quote using the mode's delimiters on the current line.
     pub fn open_quote_on_line(&self, pos: usize, quotes: &str) -> Option<usize> {
+        self.open_quote_in(self.text.bol(pos)..pos, quotes)
+    }
+
+    fn open_quote_in(&self, range: Range<usize>, quotes: &str) -> Option<usize> {
         let mut open = None;
         let mut escaped = false;
         for (p, c) in self
             .text
-            .chars_from(self.text.bol(pos))
-            .take_while(|&(p, _)| p < pos)
+            .chars_from(range.start)
+            .take_while(|&(p, _)| p < range.end)
         {
             if escaped {
                 escaped = false;
@@ -526,6 +530,25 @@ impl<'a> Structure<'a> {
                 '\\' if open.is_some() || matches!(self.lang, Some(Lang::Bash | Lang::GoWork)) => {
                     skip = self.text.next_char_pos(p + 1)
                 }
+                // Elixir's syntax quotes pair inside a heredoc
+                // delimiter. The body is outside that pair, even
+                // when an edit left the parser without a string node.
+                c if self.lang == Some(Lang::Elixir)
+                    && open.is_none()
+                    && quote(c)
+                    && self.text.char_at(p + 1) == Some(c)
+                    && self.text.char_at(p + 2) == Some(c)
+                    && self.tree.is_some_and(|tree| {
+                        tree.root_node()
+                            .descendant_for_byte_range(p, p + 3)
+                            .is_some_and(|n| matches!(n.kind(), "\"\"\"" | "'''"))
+                    }) =>
+                {
+                    if range.end == p + 1 {
+                        return Some(p);
+                    }
+                    skip = p + 3;
+                }
                 c if quote(c) => match open {
                     Some((q, _)) if q == c => open = None,
                     None => open = Some((c, p)),
@@ -572,56 +595,6 @@ impl<'a> Structure<'a> {
             return None;
         }
         Some(quote)
-    }
-
-    /// In broken JSON a quote that closes a multiline string can
-    /// be inside a node the tree calls a comment. Backward motion
-    /// then crosses the quoted value. Without a closing quote, a
-    /// scan arriving from the next line skips the comment instead.
-    fn json_before_comment(&self, pos: usize) -> Option<usize> {
-        let t = self.text;
-        let (end, _) = t
-            .chars_before(pos)
-            .take_while(|&(i, _)| i >= self.floor)
-            .find(|&(_, c)| !c.is_ascii_whitespace())?;
-        let comment = self.comment_at(end)?;
-        let start = comment.start_byte();
-        let open = self.open_damaged_string(self.floor..start)?;
-        let unescaped = |&(i, c): &(usize, char)| {
-            c == '"'
-                && t.chars_before(i)
-                    .take_while(|&(p, c)| p >= self.floor && c == '\\')
-                    .count()
-                    % 2
-                    == 0
-        };
-        let last_word = |from, to| {
-            t.chars_before(to)
-                .take_while(|&(i, _)| i >= from)
-                .skip_while(|&(_, c)| !c.is_alphanumeric())
-                .take_while(|&(_, c)| c.is_alphanumeric())
-                .last()
-                .map(|(i, _)| i)
-        };
-        if let Some((quote, _)) = t
-            .chars_before(pos)
-            .take_while(|&(p, _)| p >= start)
-            .find(unescaped)
-        {
-            // A word after the quote takes precedence.
-            return last_word(quote + 1, pos).or_else(|| self.open_damaged_string(open..quote));
-        }
-        if pos <= comment.end_byte() {
-            return None;
-        }
-        // Scanning backwards, the unmatched quote pairs with
-        // the preceding one if there is no intervening word.
-        last_word(open + 1, start).or_else(|| {
-            t.chars_before(open)
-                .take_while(|&(i, _)| i >= self.floor)
-                .find(unescaped)
-                .map(|(i, _)| i)
-        })
     }
 
     /// The extent of the first comment that starts in `from..to`.
@@ -1112,13 +1085,9 @@ impl<'a> Structure<'a> {
                         continue;
                     }
                     // A list scan cannot end inside a damaged string.
-                    let check_quotes = match self.lang {
-                        Some(Lang::Json) => matches!(self.text.char_at(p), Some('[' | '{')),
-                        Some(Lang::Proto | Lang::Starlark) => !sexp,
-                        _ => false,
-                    };
                     if step > 0
-                        && check_quotes
+                        && !sexp
+                        && matches!(self.lang, Some(Lang::Proto | Lang::Starlark))
                         && let Some(start) = self.open_damaged_string(p..q)
                     {
                         return Err(self.scan_error("Unbalanced parentheses", start, region.hi));
@@ -1249,7 +1218,20 @@ impl<'a> Structure<'a> {
             left -= inc;
         }
         while left != 0 {
-            let region = self.region_at(p);
+            let mut region = self.region_at(p);
+            // Up-list in JSON first looks for a surrounding pair
+            // inside the string. Otherwise escape the string itself,
+            // without pairing its delimiter with an adjacent string's.
+            if self.lang == Some(Lang::Json)
+                && let Some(start) = self.syntax_quote(p)
+            {
+                region.lo = start + 1;
+                if inc > 0
+                    && let Ok(end) = self.forward_sexp_default(start, 1)
+                {
+                    region.hi = end - 1;
+                }
+            }
             if self.lang == Some(Lang::Bash)
                 && let Some(body) = self.shell_heredoc(p, inc)
                 && self.out_of_string(body, -1) < p
@@ -1352,7 +1334,15 @@ impl<'a> Structure<'a> {
             }
             if matches!(
                 self.lang,
-                Some(Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Mhtml | Lang::Css)
+                Some(
+                    Lang::Yaml
+                        | Lang::Toml
+                        | Lang::GoWork
+                        | Lang::Html
+                        | Lang::Mhtml
+                        | Lang::Css
+                        | Lang::Json
+                )
             ) && let Some(start) = self.syntax_quote(p)
             {
                 p = if inc < 0 {

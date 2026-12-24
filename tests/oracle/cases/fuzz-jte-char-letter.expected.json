@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: o (displayed as o) (codepoint 111, #o157, #x6f)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x6F\n               script: latin\n               syntax: w \twhich means: word\n             category: .:Base, L:Strong L2R, a:ASCII, l:Latin, r:Roman\n             to input: type \"C-x 8 RET 6f\" or \"C-x 8 RET LATIN SMALL LETTER O\"\n          buffer code: #x6F\n            file code: #x6F (encoded by coding system undecided-unix)\n              display: terminal code #x6F\n\nCharacter code properties: customize what to show\n  name: LATIN SMALL LETTER O\n  general-category: Ll (Letter, Lowercase)\n  decomposition: (111) ('o')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "aob\n"
+  },
+  "minibuffer": null
+}

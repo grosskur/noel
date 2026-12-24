@@ -1,0 +1,5 @@
+# Display the other buffer in the full-width window below the split.
+--- file t.txt
+A<point>BCDEFG
+--- keys
+C-x 2 C-f C-x 3 C-f C-x 4 b *scratch* RET C-x o

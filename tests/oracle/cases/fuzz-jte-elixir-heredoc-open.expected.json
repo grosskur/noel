@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "defmodule M do\n  @doc \"\"\"\n  hello.\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "defmodule M do\n  @doc \"\"\"\n  hello.\n"
+  },
+  "minibuffer": null
+}

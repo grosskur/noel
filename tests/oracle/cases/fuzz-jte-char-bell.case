@@ -1,0 +1,5 @@
+# The input name for the bell differs from its Unicode old name.
+--- file t.txt
+<point>abc
+--- keys
+C-q C-g C-b C-u C-x = C-x o

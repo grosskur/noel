@@ -888,8 +888,77 @@ fn ascii_name(c: char) -> Option<String> {
     Some(name.to_string())
 }
 
-/// `describe-char`'s text, without what noel doesn't know: the charset,
-/// script, non-ASCII Unicode names and fonts.
+/// Former Unicode names shown by describe-char. Controls use
+/// these names in the absence of a printable character name.
+fn ascii_old_name(c: char) -> Option<&'static str> {
+    const CONTROLS: [&str; 32] = [
+        "NULL",
+        "START OF HEADING",
+        "START OF TEXT",
+        "END OF TEXT",
+        "END OF TRANSMISSION",
+        "ENQUIRY",
+        "ACKNOWLEDGE",
+        "BELL",
+        "BACKSPACE",
+        "CHARACTER TABULATION",
+        "LINE FEED (LF)",
+        "LINE TABULATION",
+        "FORM FEED (FF)",
+        "CARRIAGE RETURN (CR)",
+        "SHIFT OUT",
+        "SHIFT IN",
+        "DATA LINK ESCAPE",
+        "DEVICE CONTROL ONE",
+        "DEVICE CONTROL TWO",
+        "DEVICE CONTROL THREE",
+        "DEVICE CONTROL FOUR",
+        "NEGATIVE ACKNOWLEDGE",
+        "SYNCHRONOUS IDLE",
+        "END OF TRANSMISSION BLOCK",
+        "CANCEL",
+        "END OF MEDIUM",
+        "SUBSTITUTE",
+        "ESCAPE",
+        "INFORMATION SEPARATOR FOUR",
+        "INFORMATION SEPARATOR THREE",
+        "INFORMATION SEPARATOR TWO",
+        "INFORMATION SEPARATOR ONE",
+    ];
+    Some(match c {
+        '\0'..='\x1f' => CONTROLS[c as usize],
+        '\'' => "APOSTROPHE-QUOTE",
+        '(' => "OPENING PARENTHESIS",
+        ')' => "CLOSING PARENTHESIS",
+        '.' => "PERIOD",
+        '/' => "SLASH",
+        '[' => "OPENING SQUARE BRACKET",
+        '\\' => "BACKSLASH",
+        ']' => "CLOSING SQUARE BRACKET",
+        '^' => "SPACING CIRCUMFLEX",
+        '_' => "SPACING UNDERSCORE",
+        '`' => "SPACING GRAVE",
+        '{' => "OPENING CURLY BRACKET",
+        '|' => "VERTICAL BAR",
+        '}' => "CLOSING CURLY BRACKET",
+        '\x7f' => "DELETE",
+        _ => return None,
+    })
+}
+
+fn ascii_categories(c: char) -> Option<&'static str> {
+    match c {
+        'a'..='z' | 'A'..='Z' => Some(".:Base, L:Strong L2R, a:ASCII, l:Latin, r:Roman"),
+        '0'..='9' => Some(".:Base, 6:digit, a:ASCII, l:Latin, r:Roman"),
+        ' ' | '\\' | '~' => Some(".:Base, a:ASCII, l:Latin"),
+        '\x7f' => Some("a:ASCII, l:Latin"),
+        _ if c.is_ascii_graphic() => Some(".:Base, a:ASCII, l:Latin, r:Roman"),
+        _ => None,
+    }
+}
+
+/// Character help on a terminal. Script, category and character
+/// names are currently available for ASCII.
 fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
     let buf = ed.buf(b);
     let scan = (b == ed.minibuffer).then(|| ed.mini_scan()).flatten();
@@ -920,38 +989,78 @@ fn char_help(ed: &Editor, b: BufferId, pos: usize) -> String {
         Some(noel_text::Eol::Dos) => "dos",
         _ => "unix",
     };
-    let items = [
-        (
-            "position",
-            format!("{p} of {total} ({percent}%), column: {col}"),
-        ),
-        (
-            "character",
-            format!("{desc} (displayed as {desc}) (codepoint {n}, #o{n:o}, #x{n:x})"),
-        ),
-        ("syntax", syntax_description(buf.mode, c)),
-        ("buffer code", code.clone()),
-        (
-            "file code",
-            format!("{code} (encoded by coding system utf-8-{eol})"),
-        ),
-    ];
-    let width = items.iter().map(|(l, _)| l.len()).max().unwrap_or(0);
+    let coding = if buf.file.as_ref().is_some_and(|f| f.ascii_only) {
+        "undecided"
+    } else {
+        "utf-8"
+    };
+    let charset = match n {
+        0..=127 => "ascii (ASCII (ISO646 IRV))",
+        128..=0xffff => "unicode-bmp (Unicode Basic Multilingual Plane (U+0000..U+FFFF))",
+        _ => "unicode (Unicode (ISO10646))",
+    };
+    let name = ascii_name(c);
+    let old_name = ascii_old_name(c);
     let mut s = String::new();
-    for (label, value) in items {
-        s.push_str(&format!("{label:>width$}: {value}\n"));
+    let mut field = |label: &str, value: &str| {
+        s.push_str(&format!("{label:>21}: {value}\n"));
+    };
+    field(
+        "position",
+        &format!("{p} of {total} ({percent}%), column: {col}"),
+    );
+    field(
+        "character",
+        &format!("{desc} (displayed as {desc}) (codepoint {n}, #o{n:o}, #x{n:x})"),
+    );
+    field("charset", charset);
+    field("code point in charset", &format!("0x{n:02X}"));
+    if c.is_ascii() {
+        field("script", "latin");
+    }
+    field("syntax", &syntax_description(buf.mode, c));
+    if let Some(categories) = ascii_categories(c) {
+        field("category", categories);
+    }
+    let mut input = format!("type \"C-x 8 RET {n:x}\"");
+    let input_name = match c {
+        '\x07' => Some("BELL (BEL)"),
+        _ => name.as_deref().or(old_name),
+    };
+    if let Some(label) = input_name {
+        input.push_str(&format!(" or \"C-x 8 RET {label}\""));
+    }
+    field("to input", &input);
+    field("buffer code", &code);
+    field(
+        "file code",
+        &format!("{code} (encoded by coding system {coding}-{eol})"),
+    );
+    field("display", &format!("terminal code {code}"));
+    if c < ' ' && !matches!(c, '\t' | '\n') {
+        field("hardcoded face", "escape-glyph");
     }
     let (cat, cat_desc) = noel_text::regex::general_category(c);
-    s.push_str("\nCharacter code properties:\n");
-    if let Some(name) = ascii_name(c) {
+    s.push_str("\nCharacter code properties: customize what to show\n");
+    if let Some(name) = name {
         s.push_str(&format!("  name: {name}\n"));
     }
+    if let Some(old) = old_name {
+        s.push_str(&format!("  old-name: {old}\n"));
+    }
     s.push_str(&format!("  general-category: {cat} ({cat_desc})\n"));
+    if (' '..='\x7f').contains(&c) {
+        s.push_str(&format!("  decomposition: ({n}) ('{c}')\n"));
+    }
     s
 }
 
 /// A character's syntax in `mode`, as `describe-char` says it.
 fn syntax_description(mode: Mode, c: char) -> String {
+    if mode == Mode::Text && c == '\'' {
+        return "w p\twhich means: word,\n\t  is a prefix character for ‘backward-prefix-chars’"
+            .into();
+    }
     let (class, means) = match c {
         '(' | '[' | '{' => {
             let close = match c {
@@ -959,7 +1068,7 @@ fn syntax_description(mode: Mode, c: char) -> String {
                 '[' => ']',
                 _ => '}',
             };
-            return format!("{c}{close}\twhich means: open, matches {close}");
+            return format!("({close}\twhich means: open, matches {close}");
         }
         ')' | ']' | '}' => {
             let open = match c {
@@ -967,9 +1076,9 @@ fn syntax_description(mode: Mode, c: char) -> String {
                 ']' => '[',
                 _ => '{',
             };
-            return format!("{c}{open}\twhich means: close, matches {open}");
+            return format!("){open}\twhich means: close, matches {open}");
         }
-        c if c.is_whitespace() => (' ', "whitespace"),
+        c if c.is_whitespace() && c != '\x0b' => (' ', "whitespace"),
         c if crate::commands::motion::is_word_char_in(c, mode.word_punct()) => ('w', "word"),
         c if crate::commands::sexp::symbol_constituent_in(mode, c) => ('_', "symbol"),
         _ => ('.', "punctuation"),
@@ -1050,8 +1159,8 @@ mod tests {
         assert_eq!(h.text(), super::HELP_COMMANDS);
     }
 
-    // The batch oracle sees the result of expanding words from *Help*
-    // but not the full character property line displayed there.
+    // Sample the names directly as well as through the help buffer
+    // recorded in the batch cases.
     #[test]
     fn describe_char_ascii_names() {
         for (c, name) in [

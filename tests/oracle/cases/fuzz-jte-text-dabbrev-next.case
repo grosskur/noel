@@ -1,0 +1,6 @@
+# M-/ can fetch more words, carrying punctuation across the first space and joining the following line.
+--- file t.txt
+café, green
+  tea ca<point>
+--- keys
+M-/ SPC M-/ SPC M-/

@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 1 of 5 (0%), column: 0\n            character: C-_ (displayed as C-_) (codepoint 31, #o37, #x1f)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x1F\n               script: latin\n               syntax: . \twhich means: punctuation\n             to input: type \"C-x 8 RET 1f\" or \"C-x 8 RET INFORMATION SEPARATOR ONE\"\n          buffer code: #x1F\n            file code: #x1F (encoded by coding system undecided-unix)\n              display: terminal code #x1F\n       hardcoded face: escape-glyph\n\nCharacter code properties: customize what to show\n  old-name: INFORMATION SEPARATOR ONE\n  general-category: Cc (Other, Control)\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

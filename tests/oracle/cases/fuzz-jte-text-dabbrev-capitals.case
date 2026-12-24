@@ -1,0 +1,5 @@
+# The capitalization requested for the first word carries over to later words.
+--- file t.txt
+abc def ghi AB<point>
+--- keys
+M-/ SPC M-/ SPC M-/

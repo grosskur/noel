@@ -1,0 +1,5 @@
+# An abbreviation from the directory name stays reproducible after a partial kill.
+--- file t.txt
+n<point> word
+--- keys
+M-/ M-< M-z o

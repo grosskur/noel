@@ -1,0 +1,9 @@
+# Comment-line treats the line in isolation inside a malformed multiline string.
+--- file a.json
+{
+  "a": "test
+  // <point>text
+}
+--- mode json-ts-mode
+--- keys
+C-x C-;

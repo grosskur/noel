@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "one two\nthree foura\n  third   with   spaces   \n",
+  "point": 21,
+  "mark": 1,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "one two\nthree foura\n  third   with   spaces   \n"
+  },
+  "minibuffer": null
+}

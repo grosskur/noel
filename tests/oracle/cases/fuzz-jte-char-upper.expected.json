@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 2 of 4 (25%), column: 1\n            character: A (displayed as A) (codepoint 65, #o101, #x41)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x41\n               script: latin\n               syntax: w \twhich means: word\n             category: .:Base, L:Strong L2R, a:ASCII, l:Latin, r:Roman\n             to input: type \"C-x 8 RET 41\" or \"C-x 8 RET LATIN CAPITAL LETTER A\"\n          buffer code: #x41\n            file code: #x41 (encoded by coding system undecided-unix)\n              display: terminal code #x41\n\nCharacter code properties: customize what to show\n  name: LATIN CAPITAL LETTER A\n  general-category: Lu (Letter, Uppercase)\n  decomposition: (65) ('A')\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "aAb\n"
+  },
+  "minibuffer": null
+}

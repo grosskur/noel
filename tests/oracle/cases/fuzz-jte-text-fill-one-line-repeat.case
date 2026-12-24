@@ -1,0 +1,6 @@
+# A second fill that has no lines left to wrap still amalgamates.
+--- file t.txt
+word <point>abc
+next line
+--- keys
+C-d M-DEL M-q M-q C-/ C-/

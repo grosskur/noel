@@ -1,0 +1,8 @@
+# A new comment is indented inside the unfinished object.
+--- file a.json
+{
+  "key": 1
+<point>
+--- mode json-ts-mode
+--- keys
+M-;

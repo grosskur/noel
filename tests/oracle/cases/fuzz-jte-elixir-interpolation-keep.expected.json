@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def f do\n  IO.puts(\"#{name}\")\nend\t\t\t\t# \n",
+  "point": 40,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def f do\n  IO.puts(\"#{name}\")\nend\n"
+  },
+  "minibuffer": null
+}

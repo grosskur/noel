@@ -1,0 +1,9 @@
+# Comment line sees an initial hash in a string in isolation.
+--- file a.ex
+def f do
+  x = "alpha
+   #{va<point>lue}"
+end
+--- mode elixir-ts-mode
+--- keys
+C-x C-;

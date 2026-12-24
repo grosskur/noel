@@ -1,0 +1,10 @@
+# After a closing heredoc delimiter a hash starts a comment.
+--- file a.ex
+defmodule M do
+  @doc """
+  hello.
+  """ # <point>text
+)end
+--- mode elixir-ts-mode
+--- keys
+M-j

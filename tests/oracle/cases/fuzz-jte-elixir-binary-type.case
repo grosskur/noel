@@ -1,0 +1,8 @@
+# A type operator anchors to the enclosing arguments.
+--- file a.ex
+defmodule M do
+  @spec f(String.t()) <point>:: integer()
+end
+--- mode elixir-ts-mode
+--- keys
+RET

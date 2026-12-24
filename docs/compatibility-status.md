@@ -1,11 +1,37 @@
 # Terminal Emacs compatibility after the review
 
+## JSON, text and Elixir
+
+The [thirteenth replay](../tests/oracle/campaign.md#json-text-and-elixir)
+gained **48 exact matches** over `478acba` and retained every previous
+match. Of 104,500 saved sessions, 104,363 matched, 80 differed and
+57 lacked an Emacs recording. All 4,000 inputs from the original
+review now match. The batch suite gained 99 cases and retired two
+Elixir exceptions.
+
+**Indenting an Elixir string can change its value.** As in Emacs,
+splitting an ordinary string can insert spaces, and moving a heredoc's
+closing delimiter changes how much leading whitespace gets stripped.
+Undo restores the previous text.
+
+All 3,000 fresh sessions matched. The changes cover JSON motion and
+comments, filling and selective undo, dynamic abbreviation, incremental
+search and replace, window choice and character help. Additional
+probes still found differences in malformed strings and non-ASCII
+character descriptions.
+
+Thirty archived SQL differences and one text difference depend on
+test setup. With the corrected harness, all 2,530 SQL sessions and
+the text sequence matched in fresh recordings. The archived results
+above still count the original differences. The largest other groups
+are MHTML (11), Go (10), Bazel (10) and Protobuf (9).
+
 ## Java, TypeScript and Ruby
 
 The [twelfth replay](../tests/oracle/campaign.md#java-typescript-and-ruby)
 gained **72 exact matches** over `1a4a5bb` with no previous matches lost.
-Of 104,500 saved sessions, 104,315 match, one has a reviewed difference
-in an Elixir string, 127 differ and 57 lack an Emacs recording.
+Of 104,500 saved sessions, 104,315 matched, one had a reviewed difference
+in an Elixir string, 127 differed and 57 lacked an Emacs recording.
 
 All 6,055 Java, TypeScript and Ruby sessions matched, as did all 2,011
 intermediate states checked in the sessions that previously differed.
@@ -165,9 +191,9 @@ to 13. Six HEEx sessions and four Python sessions also now match.
 
 Across the three target modes, 6,085 of 6,102 saved and fresh inputs
 matched GNU Emacs. The remaining 17 all involve Elixir string values.
-Noel preserves whitespace inside string literals and the indentation
-that determines how much whitespace a heredoc strips from each line.
-These results still count as differences.
+At the time Noel preserved whitespace inside string literals and the
+indentation that determines how much whitespace a heredoc strips from
+each line. The [thirteenth replay](#json-text-and-elixir) resolved all 17.
 
 The expanded set had 99,275 matches, 1,168 differences and 57 missing
 GNU recordings. The largest remaining groups were TSX (85), PHP (84)
@@ -308,7 +334,8 @@ all ten intermediate states of the undo and yank sequence.
 At the time of the review follow-up, 40 of the original 57 generated
 differences agreed. The other 17 reproduced reviewed language-mode
 differences. By the [twelfth replay](#java-typescript-and-ruby), only
-the Elixir string exception remained in that range. Generated sessions
+the Elixir string exception remained in that range. The next replay
+resolved it. Generated sessions
 without an expectation are counted separately from the checked-in
 corpus, which requires every expectation.
 

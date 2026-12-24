@@ -1,0 +1,7 @@
+# A nested quote repeated on the following line comes off at the join.
+--- file a.ex
+#  #  h<point>i   there
+#  #  next   line
+--- mode elixir-ts-mode
+--- keys
+M-q

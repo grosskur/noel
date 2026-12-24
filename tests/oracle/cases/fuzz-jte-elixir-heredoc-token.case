@@ -1,0 +1,11 @@
+# An apparent delimiter inside text is not a closing token.
+--- file a.ex
+defmodule Welcome do
+  @doc """lo.
+
+  Say hel("""<point>
+  def hi, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

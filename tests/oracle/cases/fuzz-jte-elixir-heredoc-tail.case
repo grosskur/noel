@@ -1,0 +1,10 @@
+# A lone quote after a broken heredoc opener starts a string.
+--- file a.ex
+defmodule M do
+  @doc """
+  hello.
+  "
+  <point><eof>
+--- mode elixir-ts-mode
+--- keys
+M-q

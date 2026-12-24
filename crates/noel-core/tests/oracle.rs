@@ -132,20 +132,31 @@ fn server_text(
 }
 
 fn run_case(case: &Case) -> Expected {
-    // harness.el uses /tmp too: filename components are dabbrev sources,
-    // so a host's TMPDIR (such as macOS's /var/folders/...) changes cases.
-    let dir = TempDir::new_in("/tmp", "oracle");
+    // Keep the same basename as harness.el inside a private directory.
+    // M-/ can insert the directory name, then editing can leave a
+    // fragment which the path substitution in snapshot cannot recognize.
+    // Reuse the prefix of /tmp, already a source for expansions.
+    let root = tempfile::Builder::new()
+        .prefix("tmp-")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let dir = root
+        .path()
+        .canonicalize()
+        .unwrap()
+        .join("noel-oracle-buffer");
+    std::fs::create_dir(&dir).unwrap();
     // The fake server's script lives outside the case directory, whose
     // files are recorded.
     let scripts = TempDir::new("oracle-server");
     for f in &case.files {
-        let p = dir.path().join(&f.path);
+        let p = dir.join(&f.path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(&p, &f.contents).unwrap();
     }
     let frontend = HeadlessFrontend::new(80, 24);
     let options = Options {
-        cwd: dir.path().to_path_buf(),
+        cwd: dir.clone(),
         no_config: true,
         text_mode_only: true,
         processors: Some(4),
@@ -159,7 +170,7 @@ fn run_case(case: &Case) -> Expected {
     let mut ed = Editor::new(Box::new(frontend.clone()), options);
     let mut started = None;
     for b in ed.buffer_list.clone() {
-        ed.buf_mut(b).default_directory = dir.path().to_path_buf();
+        ed.buf_mut(b).default_directory = dir.clone();
     }
     // The case's settings, as the config's [settings] would set them.
     for (name, value) in &case.settings {
@@ -184,7 +195,7 @@ fn run_case(case: &Case) -> Expected {
             .insert(id, id.parse_emacs(&program).unwrap());
     }
     if let Some(first) = case.files.first() {
-        ed.visit_startup_file(&dir.path().join(&first.path), None)
+        ed.visit_startup_file(&dir.join(&first.path), None)
             .expect("visit");
         ed.clear_message();
         if let Some(m) = case
@@ -224,16 +235,16 @@ fn run_case(case: &Case) -> Expected {
     }
     let captured = std::rc::Rc::new(std::cell::RefCell::new(None));
     let c2 = captured.clone();
-    let dpath = dir.path().to_path_buf();
+    let dpath = dir.clone();
     ed.on_input_closed = Some(Box::new(move |ed: &mut Editor| {
         *c2.borrow_mut() = Some(snapshot(ed, &dpath));
     }));
     ed.input_closed = false;
     ed.run();
     let got = captured.borrow_mut().take();
-    let mut got = got.unwrap_or_else(|| snapshot(&ed, dir.path()));
+    let mut got = got.unwrap_or_else(|| snapshot(&ed, &dir));
     ed.input_closed = false;
-    got.server_text = server_text(&mut ed, dir.path(), case, started);
+    got.server_text = server_text(&mut ed, &dir, case, started);
     got
 }
 
@@ -1286,6 +1297,27 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "a.json",
+            "json-ts-mode",
+            "[\n  {\"id\": 1, \"name\": \"café\"},\n  {\"id\": 2, \"name\": null}\n]\n",
+            false,
+            false,
+        ),
+        (
+            "a.json",
+            "json-ts-mode",
+            "{\n  \"message\": \"say \\\"hello\\\"\",\n  \"path\": \"a/b\",\n  \"enabled\": false\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.json",
+            "json-ts-mode",
+            "{\n  \"matrix\": [\n    [1, 2],\n    [3, 4]\n  ],\n  \"options\": {}\n}\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a
@@ -1856,6 +1888,28 @@ mod fuzz {
         }
     }
 
+    #[test]
+    #[ignore = "requires the oracle Emacs"]
+    fn worker_does_not_expand_words_from_a_previous_file() {
+        let emacs = PathBuf::from(
+            std::env::var("NOEL_ORACLE_EMACS").unwrap_or_else(|_| "/opt/bin/emacs".into()),
+        );
+        let mut worker = EmacsWorker::new(emacs.clone());
+        let dir = TempDir::new("oracle-worker");
+        let path = dir.path().join("trial.case");
+        // Decoding the non-ASCII file can leave a copy in a hidden
+        // buffer, making "users" an expansion in an unrelated case.
+        std::fs::write(
+            &path,
+            "--- file a.txt\nUPDATE users name Zoë\n--- keys\nC-f\n",
+        )
+        .unwrap();
+        worker.record(&path).unwrap();
+        std::fs::write(&path, "--- file b.txt\nus<point>ers\n--- keys\nM-/\n").unwrap();
+        let reused = worker.record(&path).unwrap();
+        assert_eq!(reused, record_oneshot(&emacs, &path).unwrap());
+    }
+
     /// One-shot `harness.el` run used to verify any finding cleanly without
     /// persistent worker state.
     fn record_oneshot(emacs: &Path, path: &Path) -> Option<Expected> {
@@ -1929,7 +1983,7 @@ mod fuzz {
         {
             return;
         }
-        let path = cases_dir().join("indent-elixir-string.case");
+        let path = cases_dir().join("indent-js-method-after-decorator.case");
         let mut case = Case::load(&path).unwrap();
         let mut want: Expected =
             serde_json::from_slice(&std::fs::read(path.with_extension("expected.json")).unwrap())

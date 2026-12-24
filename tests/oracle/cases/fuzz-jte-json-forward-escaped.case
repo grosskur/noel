@@ -1,0 +1,6 @@
+# A quote at the scan origin can open a string even after a backslash.
+--- file a.json
+{"msg": "say \<point>"hello\""}
+--- mode json-ts-mode
+--- keys
+C-M-f

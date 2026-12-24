@@ -1,0 +1,8 @@
+# A failed SQL search must not take a command string match as a statement boundary.
+--- file a.sql
+-- first
+SELECT *
+FROM use<point>rs;
+--- mode sql-mode
+--- keys
+C-M-a C-M-k

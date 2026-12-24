@@ -1,0 +1,8 @@
+# A short commented line can start inside a tab spanning the narrowed point-max.
+--- file a.json
+	<point>{
+  "a": 1
+}
+--- mode json-ts-mode
+--- keys
+C-x C-;

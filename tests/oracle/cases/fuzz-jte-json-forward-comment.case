@@ -1,0 +1,9 @@
+# A quoted path inside a line comment is one expression.
+--- file a.json
+{
+  // <point>: "a/b",
+  "ok": true
+}
+--- mode json-ts-mode
+--- keys
+C-M-f

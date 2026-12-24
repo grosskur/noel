@@ -1,0 +1,7 @@
+# A second M-q reflows the same lines. Undo should stop after reversing just that fill.
+--- file t.txt
+<point>one two
+  three four
+five six
+--- keys
+C-x f 1 4 RET M-q M-q C-/

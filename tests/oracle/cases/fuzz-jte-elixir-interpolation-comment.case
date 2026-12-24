@@ -1,0 +1,10 @@
+# Breaking an interpolation inside a heredoc continues the hash.
+--- file a.ex
+def f do
+  x = """
+     hi #{<point>name}.
+     """
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

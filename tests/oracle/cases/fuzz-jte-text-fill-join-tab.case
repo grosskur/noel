@@ -1,0 +1,6 @@
+# Undo leaves a mark on a substituted tab before that tab.
+--- file t.txt
+one.	<point>
+Two
+--- keys
+C-b M-q C-f C-SPC C-g C-/

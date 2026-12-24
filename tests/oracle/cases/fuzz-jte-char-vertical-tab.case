@@ -1,0 +1,5 @@
+# A vertical tab has punctuation syntax in a text buffer.
+--- file t.txt
+<point>abc
+--- keys
+C-q C-k C-b C-u C-x = C-x o

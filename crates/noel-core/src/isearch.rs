@@ -822,14 +822,17 @@ impl Editor {
         }
     }
 
-    /// `isearch-delete-char` (`DEL`): undoes the last input item.
-    pub fn isearch_delete_char(&mut self) {
-        if self.isearch.as_ref().unwrap().cmds.len() <= 1 {
-            self.ding();
-        } else {
+    /// Undo the last input item. Report whether one was present so a
+    /// yank-pop following a failed yank can report an empty search state.
+    pub fn isearch_delete_char(&mut self) -> bool {
+        let popped = self.isearch.as_ref().unwrap().cmds.len() > 1;
+        if popped {
             self.isearch_pop_state();
+        } else {
+            self.ding();
         }
         self.isearch_update();
+        popped
     }
 
     /// `isearch-del-char` (`C-M-d`): deletes the last character of the

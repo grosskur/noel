@@ -525,7 +525,8 @@ pub(crate) fn char_description(c: char) -> String {
         '\x1b' => "ESC".into(),
         '\x7f' => "DEL".into(),
         '\0' => "C-@".into(),
-        c if (c as u32) < 32 => format!("C-{}", ((c as u8) + b'`') as char),
+        '\x01'..='\x1a' => format!("C-{}", (c as u8 + b'`') as char),
+        '\x1c'..='\x1f' => format!("C-{}", (c as u8 + b'@') as char),
         c => c.to_string(),
     }
 }

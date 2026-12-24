@@ -2339,14 +2339,21 @@ impl<'a> Structure<'a> {
     ) -> Option<Node<'a>> {
         let parent = self.container(root, pos, pred);
         let next = adjacent_thing(parent, pos, true, pred)?;
-        // In a broken Elixir expression the forward sibling search
-        // can start on an anonymous token, but only visits named
-        // siblings after that. A stray quote can otherwise be taken
-        // for another expression in the same error node.
+        // The Elixir sibling search can start on an anonymous
+        // operator, even across whitespace. From a comment opener
+        // or within another token in an error it visits only named
+        // siblings, skipping e.g. the |> before the following call.
         if self.lang == Some(Lang::Elixir)
-            && parent.is_error()
             && !next.is_named()
-            && cursor_at(root, pos) != next
+            && pos < next.start_byte()
+            && let Some((q, _)) = self
+                .text
+                .chars_from(pos)
+                .take_while(|&(at, _)| at < next.start_byte())
+                .find(|&(_, c)| !c.is_whitespace())
+            && let start = cursor_at(root, q)
+            && start.start_byte() == q
+            && (start.kind() == "comment" || parent.is_error())
         {
             return adjacent_thing(parent, pos, true, |n| n.is_named() && pred(n));
         }
@@ -2657,15 +2664,6 @@ impl<'a> Structure<'a> {
                     p = token.start_byte();
                     continue;
                 }
-            }
-            if self.lang == Some(Lang::Json)
-                && !forward
-                && sexp
-                && root.has_error()
-                && let Some(q) = self.json_before_comment(p)
-            {
-                p = q;
-                continue;
             }
             p = match self.list_step(t, root, p, forward, default.ok(), sexp) {
                 Ok(q) => q,

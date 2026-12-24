@@ -1,0 +1,7 @@
+# A sibling search from the comment opener skips the pipeline operator.
+--- file a.ex
+x # ok<point>
+|> f(a)
+--- mode elixir-ts-mode
+--- keys
+C-M-k

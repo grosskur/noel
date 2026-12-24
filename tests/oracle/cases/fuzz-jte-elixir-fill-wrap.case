@@ -1,0 +1,6 @@
+# Preserve the quotation prefix on wrapped lines.
+--- file a.ex
+#  #  lines<point> are wrapped to fit the fill column and each new line carries the nested quote
+--- mode elixir-ts-mode
+--- keys
+M-q

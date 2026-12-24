@@ -1,0 +1,6 @@
+# A Unicode symbol between brackets inside a string is a complete expression.
+--- file a.json
+{"msg": "a[<point>☺]b"}
+--- mode json-ts-mode
+--- keys
+C-M-k

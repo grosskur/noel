@@ -143,19 +143,18 @@ impl Table {
             ')' | ']' | '}' => return Class::Close,
             _ => {}
         }
+        // Language overrides describe the ASCII characters. Non-ASCII
+        // words, combining marks and symbols have the same syntax as
+        // in the editor's word and symbol motions.
         match self {
-            Table::Text => match c {
-                '\'' => Class::Prefix,
-                _ if TEXT.is_symbol_or_word_char(c) => Class::Word,
-                _ => Class::Space,
-            },
+            Table::Text if c == '\'' => Class::Prefix,
             Table::Code {
                 symbols,
                 prefixes,
                 escapes,
                 ..
-            } => {
-                if c.is_alphanumeric() || symbols.contains(c) {
+            } if c.is_ascii() => {
+                if c.is_ascii_alphanumeric() || symbols.contains(c) {
                     Class::Word
                 } else if escapes && c == '\\' {
                     Class::Escape
@@ -165,6 +164,8 @@ impl Table {
                     Class::Space
                 }
             }
+            _ if TEXT.is_symbol_or_word_char(c) => Class::Word,
+            _ => Class::Space,
         }
     }
 
@@ -645,6 +646,12 @@ impl<'a> Structure<'a> {
             self.lang,
             Some(Lang::Diff | Lang::Toml | Lang::Yaml | Lang::GoWork)
         ) || self.line_comment_delimiter().is_some()
+            // In a complete JSON document the tree can skip balanced
+            // subtrees. Inside a literal or after an incomplete edit,
+            // quotes pair from point across the parser's token edges.
+            || (self.lang == Some(Lang::Json)
+                && (self.tree.is_none_or(|t| t.root_node().has_error())
+                    || self.enclosing(pos).is_some()))
             || (matches!(self.lang, Some(Lang::Sql | Lang::Css))
                 && self.tree.is_some_and(|t| t.root_node().has_error())
                 && self.enclosing(pos).is_none())
@@ -2042,10 +2049,23 @@ impl<'s, 't> Items<'s, 't> {
             }
             return Some(comment.start_byte());
         }
+        // In damaged JSON an apparent line comment can be inside a
+        // multiline string. From the newline the scanner skips it if
+        // its quotes pair up. An unmatched quote needs earlier context.
+        if self.st.lang == Some(Lang::Json)
+            && let Some(comment) = self.st.comment_at(self.st.text.prev_char_pos(self.at))
+            && self.st.text.starts_with_at(comment.start_byte(), "//")
+            && self
+                .st
+                .open_quote_in(comment.start_byte()..self.at, "\"")
+                .is_none()
+        {
+            return Some(comment.start_byte());
+        }
         let delim = self
             .st
             .line_comment_delimiter()
-            .or_else(|| (self.st.lang == Some(Lang::Php)).then_some("//"))?;
+            .or_else(|| matches!(self.st.lang, Some(Lang::Php | Lang::Json)).then_some("//"))?;
         if matches!(self.st.lang, Some(Lang::Make | Lang::Cmake))
             && let Ok(start) = self.st.hash_comment_on_line(self.at)
         {
@@ -2080,6 +2100,7 @@ impl<'s, 't> Items<'s, 't> {
             self.st.lang,
             Some(
                 Lang::Php
+                    | Lang::Json
                     | Lang::Go
                     | Lang::Cpp
                     | Lang::C
@@ -2109,7 +2130,7 @@ impl<'s, 't> Items<'s, 't> {
                 true
             }
             Some(Lang::Markdown) if delim == '`' => true,
-            Some(Lang::Hcl | Lang::Terraform) if delim == '"' => true,
+            Some(Lang::Hcl | Lang::Terraform | Lang::Json) if delim == '"' => true,
             Some(Lang::Cmake) if self.st.major_mode && delim == '"' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
@@ -2152,9 +2173,9 @@ impl<'s, 't> Items<'s, 't> {
             t.char_at(start) == t.char_at(start + 1) && t.char_at(start) == t.char_at(start + 2)
         };
         let opening = fence(self.at - usize::from(self.forward));
-        // In CMake the forward scan consumes escapes from point.
+        // In CMake and JSON the forward scan consumes escapes from point.
         // A backslash before point cannot quote the first character.
-        let lo = if self.st.lang == Some(Lang::Cmake) {
+        let lo = if matches!(self.st.lang, Some(Lang::Cmake | Lang::Json)) {
             start
         } else {
             0
@@ -2178,6 +2199,7 @@ impl<'s, 't> Items<'s, 't> {
                 Some(
                     Lang::Toml
                         | Lang::Yaml
+                        | Lang::Json
                         | Lang::Cmake
                         | Lang::Dockerfile
                         | Lang::GoMod
@@ -2340,16 +2362,19 @@ impl Items<'_, '_> {
                     let c = self.chars.prev().expect("inside the text");
                     let end = self.at;
                     self.at -= c.len_utf8();
-                    let quoted = match u {
+                    let mut quoted = match u {
                         Unit::Chars(..) => self.quoted(self.at, self.table.escapes()),
                         Unit::TableChars(_, _, table) => self.quoted(self.at, table.escapes()),
                         _ => false,
                     };
+                    // A backslash at the end of a JSON line comment
+                    // belongs to the comment, not to the newline.
                     if c == '\n'
-                        && !quoted
+                        && (!quoted || self.st.lang == Some(Lang::Json))
                         && let Some(p) = self.comment_before_newline()
                     {
                         self.seek(p.max(start));
+                        quoted = false;
                     }
                     if c == '/'
                         && !quoted

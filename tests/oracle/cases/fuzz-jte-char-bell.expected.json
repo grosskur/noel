@@ -1,0 +1,20 @@
+{
+  "buffer": "*Help*",
+  "text": "             position: 1 of 5 (0%), column: 0\n            character: C-g (displayed as C-g) (codepoint 7, #o7, #x7)\n              charset: ascii (ASCII (ISO646 IRV))\ncode point in charset: 0x07\n               script: latin\n               syntax: . \twhich means: punctuation\n             to input: type \"C-x 8 RET 7\" or \"C-x 8 RET BELL (BEL)\"\n          buffer code: #x07\n            file code: #x07 (encoded by coding system undecided-unix)\n              display: terminal code #x07\n       hardcoded face: escape-glyph\n\nCharacter code properties: customize what to show\n  old-name: BELL\n  general-category: Cc (Other, Control)\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "*Help*",
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "abc\n"
+  },
+  "minibuffer": null
+}

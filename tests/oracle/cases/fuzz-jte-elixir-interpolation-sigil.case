@@ -1,0 +1,8 @@
+# A hash inside unquoted sigil text can begin a comment.
+--- file a.ex
+def f do
+  x = ~s(alpha # comm<point>ent)
+end
+--- mode elixir-ts-mode
+--- keys
+M-;

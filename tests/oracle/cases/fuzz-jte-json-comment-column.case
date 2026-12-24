@@ -1,0 +1,6 @@
+# M-j caps the continuation at comment-column after long top-level JSON.
+--- file a.json
+{"a": 0, "b": 1, "c": 2, "d": 3} // note<point> here
+--- mode json-ts-mode
+--- keys
+M-j

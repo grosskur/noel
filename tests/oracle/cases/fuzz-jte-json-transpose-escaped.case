@@ -1,0 +1,6 @@
+# The escape introducing the next expression stops the punctuation skip.
+--- file a.json
+{"say": "<point> \"hello\"", "path": "a/b"}
+--- mode json-ts-mode
+--- keys
+C-M-t

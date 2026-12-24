@@ -1,0 +1,22 @@
+{
+  "buffer": "a.json",
+  "text": "say\": \"\t\t\t\t// \n  \"messagesay \\\"hello\\\"\", \"path\": \"a/b\",   \"enabled\": false\n}\n",
+  "point": 56,
+  "mark": 56,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    ",\n  \"path\"",
+    "{"
+  ],
+  "message": "Undo in region",
+  "buffers": [
+    "a.json",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.json": "{\n  \"message\": \"say \\\"hello\\\"\",\n  \"path\": \"a/b\",\n  \"enabled\": false\n}\n"
+  },
+  "minibuffer": null
+}

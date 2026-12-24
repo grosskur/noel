@@ -1,0 +1,11 @@
+# A hash in a heredoc limits filling to its own line.
+--- file a.ex
+defmodule M do
+  @doc """
+  hello #{na<point>me}  world
+  """
+  def f, do: :ok
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

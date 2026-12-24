@@ -1,0 +1,5 @@
+# Control punctuation keeps its key name and escape face.
+--- file t.txt
+<point>abc
+--- keys
+C-q C-_ C-b C-u C-x = C-x o

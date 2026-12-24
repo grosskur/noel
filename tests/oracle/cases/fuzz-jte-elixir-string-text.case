@@ -1,0 +1,9 @@
+# Keep explicit indentation in existing literal text.
+--- file a.ex
+def f do
+  x = "abc
+      <point>xyz"
+end
+--- mode elixir-ts-mode
+--- keys
+TAB

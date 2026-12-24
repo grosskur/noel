@@ -1,0 +1,6 @@
+# A combining mark is part of a word for sexp motion.
+--- file a.py
+name = "a[<point>é]b"
+--- mode python-ts-mode
+--- keys
+C-M-k

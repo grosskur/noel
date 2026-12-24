@@ -1,0 +1,9 @@
+# A split arrow in a broken case still indents the second line.
+--- file a.ex
+case fetch(id) do
+  {:ok, value} -> value
+  :error -<point>> nil
+end
+--- mode elixir-ts-mode
+--- keys
+RET

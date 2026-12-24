@@ -1,0 +1,6 @@
+# Extra blanks before a joined break are removed last. Redo stops after the retained sentence spaces.
+--- file t.txt
+one.  <point>
+Two
+--- keys
+C-b C-b M-q C-/ C-?

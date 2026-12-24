@@ -443,6 +443,8 @@ impl Editor {
             });
         }
         self.replace_highlight = None;
+        self.clear_message();
+        self.echo.message_faces = None;
         self.set_point(current.start());
         let result = self.recursive_edit();
         self.held_markers.truncate(held);

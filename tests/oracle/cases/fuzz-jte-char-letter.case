@@ -1,0 +1,5 @@
+# Switch to the character description to check the full terminal help text.
+--- file t.txt
+a<point>ob
+--- keys
+C-u C-x = C-x o

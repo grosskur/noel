@@ -1,0 +1,8 @@
+# A new literal line repeats the opening indentation.
+--- file a.ex
+def f do
+  IO.puts("one <point>two")
+end
+--- mode elixir-ts-mode
+--- keys
+M-j

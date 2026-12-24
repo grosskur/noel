@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def f do\n  x = \"\"\"\n       helloworld\n    \"\"\"\nend\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def f do\n  x = \"\"\"\n       helloworld\n    \"\"\"\nend\n"
+  },
+  "minibuffer": null
+}

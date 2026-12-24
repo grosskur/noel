@@ -1,0 +1,8 @@
+# Start SQL motion with no match left over from parsing the keys.
+--- file a.sql
+-- first
+SELECT *
+FROM use<point>rs;
+--- mode sql-mode
+--- keys
+C-M-a

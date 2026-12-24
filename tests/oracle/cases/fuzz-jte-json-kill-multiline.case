@@ -1,0 +1,9 @@
+# Starting inside a malformed value, C-M-k pairs double quotes from point.
+--- file a.json
+{
+  "a": "<point>,
+  "items": []
+}
+--- mode json-ts-mode
+--- keys
+C-M-k

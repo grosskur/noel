@@ -488,7 +488,9 @@ pub fn isearch_yank_pop_only(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     if !after_yank || arg.is_raw() {
         return isearch_yank_kill(ed, PrefixArg::None);
     }
-    ed.isearch_delete_char();
+    if !ed.isearch_delete_char() {
+        return Err(CmdError::user("Wrong type argument: isearch--state, nil"));
+    }
     let Some(s) = ed.kill_ring.current(1, false).map(str::to_string) else {
         return Err(CmdError::user("Kill ring is empty"));
     };

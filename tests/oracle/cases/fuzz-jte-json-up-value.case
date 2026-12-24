@@ -1,0 +1,6 @@
+# An unmatched bracket in the previous string does not enclose this key.
+--- file a.json
+{"text": "(", "ne<point>xt": 3}
+--- mode json-ts-mode
+--- keys
+C-M-u

@@ -1,0 +1,8 @@
+# An incomplete string with interpolation still selects text filling.
+--- file a.ex
+def f(name) do
+<point>  IO.puts("Hi #{name}
+end
+--- mode elixir-ts-mode
+--- keys
+M-q

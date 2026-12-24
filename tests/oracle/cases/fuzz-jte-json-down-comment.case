@@ -1,0 +1,8 @@
+# A quote in the comment prevents C-M-d from entering the braces.
+--- file a.json
+{
+  // "<point>options": {}
+}
+--- mode json-ts-mode
+--- keys
+C-M-d

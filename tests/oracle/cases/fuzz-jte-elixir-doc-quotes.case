@@ -1,0 +1,9 @@
+# The next anonymous sibling after whitespace can be a triple quote.
+--- file a.ex
+defmodule Welcome do
+  @doc def hi, do: :ok """
+  Say hello.<point> """
+end
+--- mode elixir-ts-mode
+--- keys
+C-M-k

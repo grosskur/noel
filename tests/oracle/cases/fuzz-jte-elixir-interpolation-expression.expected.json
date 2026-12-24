@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "def f do\n  x = \"alpha #{\n  name + 1}\"\nend\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "def f do\n  x = \"alpha #{name + 1}\"\nend\n"
+  },
+  "minibuffer": null
+}

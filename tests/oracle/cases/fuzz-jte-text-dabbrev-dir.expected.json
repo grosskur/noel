@@ -1,0 +1,21 @@
+{
+  "buffer": "t.txt",
+  "text": "el-oracle-buffer word\n",
+  "point": 1,
+  "mark": 17,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [
+    "no"
+  ],
+  "message": "Zap to char: o",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "n word\n"
+  },
+  "minibuffer": null
+}

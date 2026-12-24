@@ -1,0 +1,8 @@
+# An operator on a separate line uses its enclosing expression.
+--- file a.ex
+def f(name) do
+  value <point> = "hello #{name}!"
+end
+--- mode elixir-ts-mode
+--- keys
+RET

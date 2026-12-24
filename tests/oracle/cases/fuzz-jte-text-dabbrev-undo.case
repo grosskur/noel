@@ -1,0 +1,5 @@
+# Spacing after undo moves the expansion marker to the start of the space. M-/ takes the next source word.
+--- file t.txt
+a b c d e f a b <point>c d e f
+--- keys
+M-/ C-/ M-SPC M-/

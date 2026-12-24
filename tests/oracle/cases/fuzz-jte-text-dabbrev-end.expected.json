@@ -1,0 +1,19 @@
+{
+  "buffer": "t.txt",
+  "text": "ab  xyz abc\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No further dynamic expansion for ‘ab’ found",
+  "buffers": [
+    "t.txt",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "t.txt": "ab xyz abc\n"
+  },
+  "minibuffer": null
+}

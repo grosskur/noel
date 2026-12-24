@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ex",
+  "text": "#  #  lines are wrapped to fit the fill column and each new line\n#  #  carries the nested quote\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ex",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ex": "#  #  lines are wrapped to fit the fill column and each new line carries the nested quote\n"
+  },
+  "minibuffer": null
+}
