@@ -156,6 +156,41 @@ fn ruby_line(cx: &Cx) -> Option<Indentation> {
         // Keep the literal bytes, but move point past indentation.
         return Some(Column(cx.current()));
     }
+    // With an unfinished heredoc the scanner can leave its last
+    // newline just outside the body, in the enclosing ERROR.
+    if cx.blank
+        && parent.is_error()
+        && super::children(parent)
+            .next_back()
+            .is_some_and(|last| last.kind() == "heredoc_body" && last.end_byte() == cx.start)
+    {
+        return Some(Column(cx.current()));
+    }
+    // In an incomplete method, the parser can pair the outer end
+    // with the innermost do. Indent all statements from the outer
+    // opener, including those after the first statement of that do.
+    let container = if parent.kind() == "body_statement" {
+        parent.parent()?
+    } else {
+        parent
+    };
+    if container.kind() == "do_block"
+        && (parent.kind() == "body_statement" || matches!(kind, "body_statement" | "end"))
+        && container
+            .parent()
+            .and_then(|n| n.parent())
+            .is_some_and(|n| n.is_error())
+    {
+        let outer = cx.bol_column(cx.root.start_byte());
+        return Some(Column(outer + if kind == "end" { 0 } else { level }));
+    }
+    // A comment after an opening bracket doesn't supply a column
+    // for subsequent arguments, elements, or the closing bracket.
+    let first_inline = || {
+        parent.named_child(0).filter(|first| {
+            first.kind() != "comment" && first.start_position().row == parent.start_position().row
+        })
+    };
     let col = match parent.kind() {
         "program" => 0,
         "ERROR"
@@ -170,9 +205,38 @@ fn ruby_line(cx: &Cx) -> Option<Indentation> {
         "block_parameters" => cx.column(at) + 1,
         "method_parameters" if cx.blank || kind == "ERROR" => cx.column(at),
         "method" if kind == "ERROR" => base + level,
-        "argument_list" if !cx.has_at(at, "(") => base + level,
+        // Without parentheses, line up actual arguments with the first.
+        // A blank line still uses the ordinary continuation level.
+        "argument_list" if !cx.has_at(at, "(") => {
+            if cx.blank {
+                base + level
+            } else {
+                cx.column(at)
+            }
+        }
+        "argument_list" if first_inline().is_none() => {
+            // In `outer inner(\narg)` the inner method is itself
+            // an argument. Its column anchors this continuation.
+            let call = parent.parent()?;
+            let anchor = if call.parent().is_some_and(|n| n.kind() == "argument_list") {
+                cx.column(call.start_byte())
+            } else {
+                base
+            };
+            anchor + if kind == ")" { 0 } else { level }
+        }
         "parenthesized_statements" => base + if kind == ")" { 0 } else { level },
         "left_assignment_list" => base + level,
+        "binary" if parent.child(0).is_some_and(|c| c.is_missing()) => {
+            // A missing left operand starts at the preceding line's
+            // newline. The leading operator is one column in, unless
+            // separated from that line by an empty line.
+            if kind == ">" || kind == "<" {
+                usize::from(cx.start > 1 && cx.text.byte_at(cx.start - 2) != Some(b'\n'))
+            } else {
+                base
+            }
+        }
         "binary"
             if cx.blank
                 && (parent.has_error() || parent.parent().is_some_and(|n| n.is_error())) =>
@@ -180,20 +244,7 @@ fn ruby_line(cx: &Cx) -> Option<Indentation> {
             base
         }
         "binary" => cx.column(at) + level,
-        "do_block"
-            if kind == "body_statement"
-                && parent
-                    .parent()
-                    .and_then(|n| n.parent())
-                    .is_some_and(|n| n.is_error()) =>
-        {
-            cx.bol_column(cx.root.start_byte()) + level
-        }
-        "array" | "hash"
-            if parent
-                .named_child(0)
-                .is_some_and(|first| first.start_position().row == parent.start_position().row) =>
-        {
+        "array" | "hash" if first_inline().is_some() => {
             if matches!(kind, "]" | "}") {
                 cx.column(at)
             } else {
@@ -202,7 +253,9 @@ fn ruby_line(cx: &Cx) -> Option<Indentation> {
         }
         "array" | "hash" => base + if matches!(kind, "]" | "}") { 0 } else { level },
         "call" if matches!(kind, "." | "&.") => cx.column(at) + level,
-        "call" if matches!(kind, "identifier" | "ERROR") => base + level,
+        "call" if matches!(kind, "identifier" | "ERROR" | "argument_list") || cx.blank => {
+            base + level
+        }
         _ => return None,
     };
     Some(Column(col))

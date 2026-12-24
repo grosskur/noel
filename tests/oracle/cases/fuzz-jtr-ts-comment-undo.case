@@ -1,0 +1,6 @@
+# Undo of a block uncomment restores point after the opening padding.
+--- file a.ts
+<point>/* hello */
+--- mode typescript-ts-mode
+--- keys
+C-x C-; C-/

@@ -1,0 +1,6 @@
+# Uncommenting an entire docblock removes the repeated opening star.
+--- file a.ts
+<point>/** hello   world */
+--- mode typescript-ts-mode
+--- keys
+C-x C-;

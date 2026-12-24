@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const item: Item\n<number> = { value: 1 };\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const item: Item<number> = { value: 1 };\n"
+  },
+  "minibuffer": null
+}

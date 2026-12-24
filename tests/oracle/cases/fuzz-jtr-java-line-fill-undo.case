@@ -1,0 +1,9 @@
+# Undo restores point within the original run of spaces before a comment join.
+--- file A.java
+// Hi <point>  there.
+// Next.
+
+class A {}
+--- mode java-ts-mode
+--- keys
+M-q C-/

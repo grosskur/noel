@@ -1,0 +1,8 @@
+# Wrapped text uses the column and padding of the trailing comment.
+--- file a.rb
+def greet(name)
+  puts "Hello #{name}!"     # <point>send a warm welcome to each person named on the list today
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

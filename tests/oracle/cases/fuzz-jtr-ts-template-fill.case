@@ -1,0 +1,6 @@
+# Explicit fill treats a template substitution as part of the string.
+--- file a.ts
+const x = `msg ${x + <point>y}!`;
+--- mode typescript-ts-mode
+--- keys
+M-q

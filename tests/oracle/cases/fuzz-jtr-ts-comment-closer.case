@@ -1,0 +1,8 @@
+# The closer is under the first star even after a line without a leader.
+--- file a.ts
+/* heading
+   next line
+    <point>*/
+--- mode typescript-ts-mode
+--- keys
+TAB

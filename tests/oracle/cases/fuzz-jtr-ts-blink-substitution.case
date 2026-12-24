@@ -1,0 +1,6 @@
+# A complete substitution starts at the dollar sign for blink.
+--- file a.ts
+const y = `hi ${x<point>}!`;
+--- mode typescript-ts-mode
+--- keys
+}

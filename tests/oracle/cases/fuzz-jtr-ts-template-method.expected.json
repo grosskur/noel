@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const f = (name: string) => `Hello ${nam\n  e.trim()}!`;\n",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const f = (name: string) => `Hello ${name.trim()}!`;\n"
+  },
+  "minibuffer": null
+}

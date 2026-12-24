@@ -1,0 +1,8 @@
+# A tab exposed by uncommenting replaces redundant indentation before it.
+--- file A.java
+class A {
+    /**	Sho<point>w a label.	*/
+}
+--- mode java-ts-mode
+--- keys
+C-x C-;

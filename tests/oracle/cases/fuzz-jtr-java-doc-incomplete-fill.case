@@ -1,0 +1,9 @@
+# An unfinished doc comment is comment text for filling, even without a comment node.
+--- file A.java
+class A {
+    /**
+     * Hi.<point>
+}
+--- mode java-ts-mode
+--- keys
+M-q

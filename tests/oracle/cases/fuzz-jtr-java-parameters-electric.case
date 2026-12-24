@@ -1,0 +1,9 @@
+# Electric RET stops silently if the new break leaves a blank without an anchor.
+--- file A.java
+class A {
+    void f(int i,
+<point>int j) {}
+}
+--- mode java-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# The first star stays aligned when a blank line precedes it.
+--- file a.ts
+/** title
+<point> * example
+ */
+--- mode typescript-ts-mode
+--- keys
+RET

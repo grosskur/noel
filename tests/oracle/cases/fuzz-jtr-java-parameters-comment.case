@@ -1,0 +1,10 @@
+# Starting a comment in a parameter list reports a missing anchor before insertion.
+--- file A.java
+class A {
+    void f(
+<point>
+int i) {}
+}
+--- mode java-ts-mode
+--- keys
+M-;

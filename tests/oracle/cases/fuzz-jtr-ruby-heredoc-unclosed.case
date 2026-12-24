@@ -1,0 +1,11 @@
+# A blank at the end of an incomplete heredoc keeps its margin.
+--- file a.rb
+def render
+  <<~H TML
+    body
+  HTML
+end
+<point><eof>
+--- mode ruby-ts-mode
+--- keys
+RET

@@ -1,0 +1,7 @@
+# An unfinished template string continues across lines for paragraph fill.
+--- file a.ts
+const message = `hello
+<point>world!
+--- mode typescript-ts-mode
+--- keys
+M-q

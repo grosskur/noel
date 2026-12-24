@@ -1,0 +1,10 @@
+# An empty array dimension can lack an alignment sibling, like a parameter list.
+--- file A.java
+class A {
+    void f() { int[] x = new int[
+<point>
+1]; }
+}
+--- mode java-ts-mode
+--- keys
+TAB

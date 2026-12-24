@@ -1,0 +1,7 @@
+# A key constraint inside a mapped type keeps its whitespace.
+--- file a.ts
+type Names<T> = { [K in
+       <point>keyof T]: T[K] };
+--- mode typescript-ts-mode
+--- keys
+TAB

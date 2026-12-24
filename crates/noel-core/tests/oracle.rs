@@ -1244,6 +1244,48 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "A.java",
+            "java-ts-mode",
+            "class A {\n    /** Show a label. */\n    @Override\n    public String toString() {\n        return \"café\";\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "A.java",
+            "java-ts-mode",
+            "class A {\n    int sum(int[] values) {\n        int total = 0;\n        for (int value : values) {\n            total += value;\n        }\n        return total;\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "A.java",
+            "java-ts-mode",
+            "class A {\n    void show(List<String> names) {\n        names.stream()\n            .filter(s -> !s.isEmpty())\n            .forEach(System.out::println);\n    }\n}\n",
+            false,
+            false,
+        ),
+        (
+            "a.ts",
+            "typescript-ts-mode",
+            "interface Item<T> {\n  name: string;\n  value?: T;\n}\n\nconst item: Item<number> = { name: \"x\", value: 1 };\n",
+            false,
+            false,
+        ),
+        (
+            "a.ts",
+            "typescript-ts-mode",
+            "export const labels = (names: string[]) =>\n  names.map(name => `Hello, ${name}!`);\n",
+            false,
+            false,
+        ),
+        (
+            "a.ts",
+            "typescript-ts-mode",
+            "class View {\n  // Render a heading.\n  render(title?: string) {\n    return title?.trim() ?? \"café\";\n  }\n}\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a
@@ -1887,7 +1929,7 @@ mod fuzz {
         {
             return;
         }
-        let path = cases_dir().join("misc-ruby-fill-class.case");
+        let path = cases_dir().join("indent-elixir-string.case");
         let mut case = Case::load(&path).unwrap();
         let mut want: Expected =
             serde_json::from_slice(&std::fs::read(path.with_extension("expected.json")).unwrap())

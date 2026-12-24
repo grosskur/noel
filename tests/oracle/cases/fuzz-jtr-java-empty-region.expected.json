@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n//   int answer;\n// }\n",
+  "point": 16,
+  "mark": 16,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n//   int answer;\n// }\n"
+  },
+  "minibuffer": null
+}

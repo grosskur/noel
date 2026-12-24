@@ -1,0 +1,10 @@
+# Splitting the margin of a text block leaves point before the remaining whitespace.
+--- file A.java
+class A {
+    String s = """
+   <point>     hello
+        """;
+}
+--- mode java-ts-mode
+--- keys
+RET x

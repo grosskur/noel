@@ -1,0 +1,12 @@
+# An unfinished string hides the brace in its interpolation opener. (2028301094)
+--- file a.rb
+
+  # greeting
+class Hello
+  def greet(name)<point>
+    puts "Hello #{name
+      (
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-d

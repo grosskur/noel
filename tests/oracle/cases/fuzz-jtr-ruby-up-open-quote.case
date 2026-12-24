@@ -1,0 +1,8 @@
+# Leave a malformed interpolation from the following line.
+--- file a.rb
+def x
+  foo "ok #{abc
+<point>end
+--- mode ruby-ts-mode
+--- keys
+C-M-u

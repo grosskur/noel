@@ -1,0 +1,12 @@
+# From inside an unfinished string, skip the interpolation after the hash.
+--- file a.rb
+
+  # greeting
+class Hello
+  def greet(name)
+    puts "He<point>llo #{name
+      (
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-d

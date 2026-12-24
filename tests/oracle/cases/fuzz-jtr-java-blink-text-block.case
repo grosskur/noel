@@ -1,0 +1,8 @@
+# A text block can also leave a bare opening quote in the prefix tree.
+--- file A.java
+class A { String s = """
+  he<point>llo
+  """; }
+--- mode java-ts-mode
+--- keys
+}

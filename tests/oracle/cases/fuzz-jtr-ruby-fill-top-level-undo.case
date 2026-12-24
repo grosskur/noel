@@ -1,0 +1,7 @@
+# Unindented lines are joined before wrapping, leaving undo at the first break.
+--- file a.rb
+<point>puts "Welcome #{name}"
+puts :done
+--- mode ruby-ts-mode
+--- keys
+M-q C-/

@@ -1,0 +1,7 @@
+# Outside a type list, a union arm retains its existing indentation.
+--- file a.ts
+export type Name = string
+       <point>| number;
+--- mode typescript-ts-mode
+--- keys
+TAB

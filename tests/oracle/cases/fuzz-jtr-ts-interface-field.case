@@ -1,0 +1,9 @@
+# A field type annotation split from its name has no continuation rule.
+--- file a.ts
+interface Item<T> {
+  name<point>: string;
+  value?: T;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

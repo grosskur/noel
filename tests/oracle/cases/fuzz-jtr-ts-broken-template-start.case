@@ -1,0 +1,6 @@
+# The opening backtick protects a malformed template from the character scan.
+--- file a.ts
+const y = <point>`hello ${x}
+--- mode typescript-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,11 @@
+# Reindenting a split class name keeps the method in its own block.
+--- file a.ts
+<point>class V
+iew {
+  render() {
+    return this;
+  }
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

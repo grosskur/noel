@@ -1,0 +1,8 @@
+# A repeated // leader is stripped on joining and supplied again when wrapping.
+--- file a.ts
+<point>// first
+// some text some text some text some text some text some text
+// some text some text some text last
+--- mode typescript-ts-mode
+--- keys
+C-x h M-q

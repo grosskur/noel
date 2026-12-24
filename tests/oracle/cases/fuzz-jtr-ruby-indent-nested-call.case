@@ -1,0 +1,6 @@
+# Indent a nested call relative to its method as a positional argument.
+--- file a.rb
+publish message(<point>title, body)
+--- mode ruby-ts-mode
+--- keys
+M-j

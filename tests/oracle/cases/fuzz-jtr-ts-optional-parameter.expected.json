@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function render(title\n?: string) {}\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function render(title?: string) {}\n"
+  },
+  "minibuffer": null
+}

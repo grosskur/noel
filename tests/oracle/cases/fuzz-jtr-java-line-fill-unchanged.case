@@ -1,0 +1,9 @@
+# A fill that restores the original line break leaves a redo position before the prefix.
+--- file A.java
+// The first test verifies the column used for names in this file.
+// <point>Everything else stays the same.
+
+class A {}
+--- mode java-ts-mode
+--- keys
+M-q C-/ C-?

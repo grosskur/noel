@@ -1254,9 +1254,14 @@ impl<'s, 't> Units<'s, 't> {
             // A broken declaration can leave bare quotes directly in
             // an error node. Scan its characters together so a quote
             // can protect the braces between it and the next one.
-            || (matches!(self.st.lang, Some(Lang::CSharp | Lang::C | Lang::JavaScript))
+            || (matches!(self.st.lang, Some(Lang::CSharp | Lang::C | Lang::Java | Lang::JavaScript | Lang::TypeScript))
                 && n.is_error()
-                && n.children(&mut n.walk()).any(|c| c.kind() == "\""))
+                && n.children(&mut n.walk()).any(|c| match c.kind() {
+                    "\"" => true,
+                    "\"\"\"" => self.st.lang == Some(Lang::Java),
+                    "`" => self.st.lang == Some(Lang::TypeScript),
+                    _ => false,
+                }))
             // HCL wraps each delimiter in its own named node. The
             // brace inside would have no sibling to pair it with.
             || (matches!(self.st.lang, Some(Lang::Hcl | Lang::Terraform))
@@ -1535,10 +1540,15 @@ impl<'s, 't> Units<'s, 't> {
                         (!has(&text, o) || has(&text, c) || sibling(&top.children[me + 1..], c))
                             && (!has(&text, c) || has(&text, o) || sibling(&top.children[..me], o))
                     }));
-        // JavaScript's dollar sign starts the tree's substitution,
-        // but isn't an expression prefix in the character scan.
+        // In JavaScript and TypeScript the dollar sign starts the
+        // tree's substitution but isn't a character-scan prefix.
         let prefix_end = match text.find(['(', '[', '{']) {
-            Some(i) if brackets && self.st.lang != Some(Lang::JavaScript) => n.start_byte() + i,
+            Some(i)
+                if brackets
+                    && !matches!(self.st.lang, Some(Lang::JavaScript | Lang::TypeScript)) =>
+            {
+                n.start_byte() + i
+            }
             _ => n.start_byte(),
         };
         Unit::Token {
@@ -2074,6 +2084,8 @@ impl<'s, 't> Items<'s, 't> {
                     | Lang::Cpp
                     | Lang::C
                     | Lang::CSharp
+                    | Lang::Java
+                    | Lang::TypeScript
                     | Lang::JavaScript
                     | Lang::Hcl
                     | Lang::Terraform
@@ -2101,10 +2113,12 @@ impl<'s, 't> Items<'s, 't> {
             Some(Lang::Cmake) if self.st.major_mode && delim == '"' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
-            Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css | Lang::Mhtml) if delim != '`' => {
+            Some(Lang::Go | Lang::C | Lang::CSharp | Lang::Css | Lang::Mhtml | Lang::Java)
+                if delim != '`' =>
+            {
                 true
             }
-            Some(Lang::JavaScript) => true,
+            Some(Lang::JavaScript | Lang::TypeScript) => true,
             Some(Lang::Dockerfile | Lang::GoMod | Lang::GoWork | Lang::Elixir | Lang::Rust)
                 if delim == '"' =>
             {
@@ -2279,7 +2293,12 @@ impl Items<'_, '_> {
                             })
                             .or_else(|| self.slash_comments().then_some("//"))
                             .or_else(|| (self.st.lang == Some(Lang::Sql)).then_some("--"))
-                            .or_else(|| (self.st.lang == Some(Lang::Elixir)).then_some("#"))
+                            .or_else(|| {
+                                (self.st.lang == Some(Lang::Elixir)
+                                    || (self.st.lang == Some(Lang::Ruby)
+                                        && matches!(u, Unit::Chars(..))))
+                                .then_some("#")
+                            })
                         && at + delim.len() <= end
                         && self.st.text.starts_with_at(at, delim)
                         && !self.st.make_symbol_hash(at)

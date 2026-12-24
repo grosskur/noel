@@ -221,6 +221,7 @@ const TYPESCRIPT: Things = Things {
     // Not an interface's body, as typescript-ts-mode has it.
     list: |n| {
         (bracketed(n) && n.kind() != "interface_body")
+            || n.kind() == "statement_block"
             || kind_in(
                 n,
                 &[
@@ -2433,6 +2434,19 @@ impl<'a> Structure<'a> {
         }
         let default = default.filter(|&d| match self.lang {
             Some(Lang::Ruby) => self.ruby_scan_inside(root, pos, d, sexp),
+            // With an unclosed Java comment the tree can resume at
+            // a complete method. There is no character step into it.
+            Some(Lang::Java) if root.has_error() && sexp && d > pos => !self
+                .text
+                .chars_from(pos)
+                .take_while(|&(p, _)| p < d)
+                .find(|&(_, c)| !c.is_whitespace())
+                .is_some_and(|(p, c)| {
+                    c == '/'
+                        && self.text.starts_with_at(p, "/*")
+                        && self.context_at(p) == super::Context::Code
+                        && self.comment_at(p).is_none()
+                }),
             // A damaged shell string has no closing quote. A
             // character scan can't walk backward out of it.
             Some(Lang::Bash) if root.has_error() && sexp && d < pos => {
@@ -2488,22 +2502,23 @@ impl<'a> Structure<'a> {
     /// leaves the motion to the tree's neighboring lists.
     fn ruby_scan_inside(&self, root: Node, pos: usize, dest: usize, sexp: bool) -> bool {
         let t = self.text;
-        // The newline following a top-level heredoc terminator is
+        // The newline following a standalone heredoc terminator is
         // a string delimiter. Inside an expression its next argument
         // must remain reachable, e.g. to transpose it with the string.
         if dest > pos
             && pos > 0
             && let leaf = node_at(root, pos - 1)
             && leaf.kind() == "heredoc_end"
+            && pos == leaf.end_byte()
             && leaf
                 .parent()
                 .and_then(|p| p.parent())
-                .is_some_and(|p| p.kind() == "program")
+                .is_some_and(|p| matches!(p.kind(), "program" | "method" | "body_statement"))
         {
             return false;
         }
         if dest < pos
-            && sexp
+            && (sexp || root.has_error())
             && dest < t.bol(pos)
             && t.chars_from(t.bol(dest))
                 .take_while(|&(i, _)| i < dest)
@@ -2708,6 +2723,33 @@ impl<'a> Structure<'a> {
         Ok(p)
     }
 
+    /// The newline after a Ruby heredoc terminator closes the string.
+    /// In the gap after it node_at can still find the terminator.
+    fn ruby_heredoc_exit(&self, root: Node, pos: usize, inc: i64) -> Option<usize> {
+        let leaf = node_at(root, pos.checked_sub(1)?);
+        if leaf.kind() == "heredoc_end"
+            && pos <= leaf.end_byte()
+            && let Some(body) = leaf.parent().filter(|p| p.kind() == "heredoc_body")
+        {
+            if inc < 0 {
+                return Some(body.start_byte());
+            }
+            return (pos == leaf.end_byte() && self.text.char_at(pos) == Some('\n'))
+                .then_some(pos + 1);
+        }
+        // With no terminator, the parser appends an empty end token.
+        if inc < 0
+            && pos == self.text.len()
+            && let Some(body) = crate::up::chain(root, leaf).find(|n| n.kind() == "heredoc_body")
+            && let Some(end) = body.child(body.child_count().checked_sub(1)?)
+            && end.kind() == "heredoc_end"
+            && end.start_byte() == pos
+        {
+            return Some(body.start_byte());
+        }
+        None
+    }
+
     /// `up-list` in a tree-sitter mode: where the character scan goes, if
     /// that stays in the list around, else to that list's edge.
     pub(super) fn ts_up_list(&self, pos: usize, n: i64) -> Option<Result<usize, ScanError>> {
@@ -2722,14 +2764,9 @@ impl<'a> Structure<'a> {
                 continue;
             }
             if self.lang == Some(Lang::Ruby)
-                && inc < 0
-                && p > 0
-                && let closing = node_at(root, p - 1)
-                && closing.kind() == "heredoc_end"
-                && let Some(body) = closing.parent()
-                && body.kind() == "heredoc_body"
+                && let Some(out) = self.ruby_heredoc_exit(root, p, inc)
             {
-                p = body.start_byte();
+                p = out;
                 continue;
             }
             let probe = if self.lang == Some(Lang::Heex) && inc < 0 {
@@ -2757,6 +2794,17 @@ impl<'a> Structure<'a> {
                 None
             } else {
                 self.up_list_default(p, inc).ok().filter(|&d| {
+                    // Treat #{ as one token even when an unfinished
+                    // interpolation leaves a bare brace in an error node.
+                    // In Ruby the brace is a stop on the opener's line.
+                    if inc < 0
+                        && d > 0
+                        && self.lang == Some(Lang::Ruby)
+                        && self.text.bol(p) > d
+                        && self.text.starts_with_at(d - 1, "#{")
+                    {
+                        return false;
+                    }
                     !matches!(self.lang, Some(Lang::Mhtml | Lang::Php))
                         || self.lang_at(d, -1) == self.lang_at(p, -1)
                 })
@@ -2819,6 +2867,18 @@ impl<'a> Structure<'a> {
                 p = quote;
                 continue;
             }
+            // After the apparent end of a class inside a broken
+            // comment, the class itself still encloses point.
+            if inc < 0
+                && self.lang == Some(Lang::Java)
+                && default.is_none()
+                && parent.is_none()
+                && let Some(at) = self.unfinished_block_comment(p)
+                && let Ok(q) = self.up_list_default(at, inc)
+            {
+                p = q;
+                continue;
+            }
             // A malformed JSX closing tag can leave an unterminated
             // regexp. Its opening slash still has string syntax after
             // the parser inserts a missing delimiter at the newline.
@@ -2835,11 +2895,14 @@ impl<'a> Structure<'a> {
                 p = regex.start_byte();
                 continue;
             }
-            // A PHP string may still be open after a line break.
+            // A string may still be open after a line break.
             // A closer enclosing bracket wins, and a new HTML range
             // ends the PHP context altogether.
             if inc < 0
-                && matches!(self.lang, Some(Lang::Php | Lang::Bash))
+                && matches!(
+                    self.lang,
+                    Some(Lang::Php | Lang::Bash | Lang::Ruby | Lang::TypeScript)
+                )
                 && self.sub_at(p.saturating_sub(1)).is_none()
                 && root.has_error()
                 && let Some(q) = self.unclosed_quote(self.floor..p)
@@ -2865,17 +2928,6 @@ impl<'a> Structure<'a> {
                     && let Some(tree) = self.tree
                     && crate::up::chain(tree.root_node(), node_at(tree.root_node(), d))
                         .any(|node| node.is_error())
-                {
-                    return false;
-                }
-                // Treat #{ as one token even when an unfinished
-                // interpolation leaves a bare brace in an error node.
-                // In Ruby the brace is a stop on the opener's line.
-                if inc < 0
-                    && d > 0
-                    && self.lang == Some(Lang::Ruby)
-                    && self.text.bol(p) > d
-                    && self.text.starts_with_at(d - 1, "#{")
                 {
                     return false;
                 }

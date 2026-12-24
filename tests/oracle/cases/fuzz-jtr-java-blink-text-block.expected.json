@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A { String s = \"\"\"\n    he}llo\n  \"\"\"; }\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Mismatched parentheses",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A { String s = \"\"\"\n  hello\n  \"\"\"; }\n"
+  },
+  "minibuffer": null
+}

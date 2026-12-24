@@ -1,0 +1,6 @@
+# An extra closing parenthesis still belongs to the recovered statement block.
+--- file a.ts
+function f(){return 1;}<point>
+--- mode typescript-ts-mode
+--- keys
+)

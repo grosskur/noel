@@ -1341,9 +1341,11 @@ Notes:
   formatter for Java, so its indentation follows java-ts-mode's rules
   and c-ts-common's baseline rule, its quirks included (a class's
   members are a level in for each brace around them, a continued
-  method call two). Where c-ts-common signals an error, on a blank line
-  in a parameter list after its first parameter, noel lines the line up
-  with the parameter before it that starts a line.
+  method call two). A blank line in a parameter list can align with
+  a preceding parameter that starts its own line. If there is no
+  sibling to align with, explicit indentation and `M-;` report
+  `Wrong type argument: integer-or-marker-p, nil`. Electric indentation
+  stops quietly. The standalone formatter retains its bracket fallback.
 - **C++** is c++-ts-mode's, which treesit-auto picks, on the grammar it
   was tested with. Its file names are those of the oracle Emacs's
   `auto-mode-alist`, and a `*.h` file is C++ rather than C when one of
@@ -2351,10 +2353,9 @@ Indentation strategies, per language:
    its first batch Emacs indents a long `<script>`'s lines from where
    they were and not from their tag, and there noel goes on as it
    began.
-   Where
-   the formatters and the Emacs modes disagree on the shape of the code,
-   the formatters win; offsets are the modes' (JavaScript's
-   `js-indent-level` of 4), which a config can change. Where no
+   Standalone formatting follows the formatters' conventions for the
+   shape of the code and uses the modes' configurable offsets (such as
+   JavaScript's `js-indent-level` of 4). Where no
    formatter has a shape the mode's stands: in JavaScript a function's
    or a statement's block whose `{` starts a line stays at the
    statement's column, and so does a `switch`'s, as in `js-ts-mode`.
@@ -2379,23 +2380,23 @@ Indentation strategies, per language:
      rule for it, a function's or a method's `{`; and in JavaScript
      the first name after `const` or `var`, which typescript-ts-mode
      has a level in.
-   - A `;` before an expression is at its statement's column, where the
-     formatters that leave semicolons out put the one a line can't
-     start without (`;[1, 2].forEach(f)`). js-ts-mode leaves it where
-     it is, and typescript-ts-mode has it a level in after a
-     declaration (`tests/oracle/known-divergences.txt`). A `;` on a
-     line by itself follows the modes, including that extra level after
-     a declaration in TypeScript.
-   - What the formatters do break a line before is theirs, a level in
-     from its statement: a declaration's later names, a value after
-     its `=`, a member chain's `.`, an arrow function's body, a
-     union's types after a `:` or an `=`. js-ts-mode lines some of
+   - Standalone formatting puts a leading `;` before an expression
+     at the statement's column (`;[1, 2].forEach(f)`). Interactive
+     TypeScript indents the semicolon one extra level when it ends a
+     declaration, including a semicolon on its own line. JavaScript
+     keeps the formatter's column before an expression, where
+     js-ts-mode leaves the indentation alone
+     (`tests/oracle/known-divergences.txt`).
+   - Standalone formatting indents a declaration's later names, a
+     value after its `=`, a member chain's `.`, an arrow function's
+     body and a union's types after a `:` or an `=` one level from
+     the statement. js-ts-mode lines some of
      these up with the text before them, and typescript-ts-mode leaves
-     a value after `=` and a union's types where they are. A class or
-     a method lines up with the decorators on the lines before it,
-     an `export` before the class too. The modes leave the line where
-     it is, but for a method in typescript-ts-mode, whose grammar has
-     the decorators beside it in the class's body.
+     a value after `=` and a union's types where they are. The
+     standalone formatter lines up a class, its `export` or a method
+     with the decorators before it. Interactive TypeScript leaves a
+     class after a decorator where it is and aligns a method with its
+     decorators. JavaScript keeps the formatter's alignment.
    - A top-level line is at column 0, as the formatters and
      typescript-ts-mode have it. js-ts-mode puts it at the indentation
      of the line the file's first token is on, so that line stays
@@ -2460,15 +2461,21 @@ Indentation strategies, per language:
    and leaves right 16 lines of later names that rule had a level too
    far in.
 
-   While editing incomplete Go, C, C++, C# and JavaScript, the
-   editor applies the mode's rules to the recovered tree. An opening
-   parenthesis alone needn't make the next line a continuation. Go keeps
-   the indentation of a fragment left by splitting a statement. Complete
-   statements after the first still follow gofmt (§2.3). When a new C#
-   declaration at the end of the buffer has no block node yet, its
-   braces can still supply indentation. In C, a missing alignment
-   anchor stops electric indentation quietly. An explicit indentation
-   command reports the error and leaves the current batch untouched.
+   In TypeScript, interactive indentation uses the nearest enclosing
+   block that starts a line for statements and the parent's line for
+   continuations in declarations and argument lists. A populated line
+   with no matching rule keeps its indentation and point.
+
+   While editing incomplete Go, C, C++, C#, Java, JavaScript and
+   TypeScript, the editor applies the mode's rules to the recovered
+   tree. An opening parenthesis alone needn't make the next line a
+   continuation. Go keeps the indentation of a fragment left by
+   splitting a statement. Complete statements after the first still
+   follow gofmt (§2.3). When a new C# declaration at the end of the
+   buffer has no block node yet, its braces can still supply
+   indentation. In C, a missing alignment anchor stops electric
+   indentation quietly. An explicit indentation command reports the
+   error and leaves the current batch untouched.
    The standalone formatter retains its bracket-based fallback.
 
    In `mhtml-ts-mode`, embedded JavaScript and CSS use the mode's
@@ -2857,10 +2864,14 @@ formatter-clean code, reindenting every line must change nothing.
   text: then the region is filled, each of its paragraphs by itself.
   What filling does is the mode's: the modes that fill as C does (C,
   C++, C#, Java, Kotlin, Rust, JavaScript, TypeScript, Go) fill the
-  comment at point and leave code and strings alone. In JavaScript
-  each JSDoc tag starts a new paragraph. Filling a description leaves
-  its tag, parameter name and type annotation in place. YAML and `go.mod`
-  fill a comment on point's line when the tree-sitter cursor is in it.
+  comment at point and leave code and strings alone. When filling
+  a region in Java, TypeScript or JavaScript, Noel removes repeated
+  `//` leaders when joining lines and uses the second line's prefix
+  when wrapping. Redo returns point to the last new line break.
+  In JavaScript each JSDoc tag starts a new paragraph. Filling a
+  description leaves its tag, parameter name and type annotation in
+  place. YAML and `go.mod` fill a comment on point's line when the
+  tree-sitter cursor is in it.
   In a YAML block scalar, filling covers all the paragraphs of the body
   and preserves the line with the `|` or `>` indicator. Python fills
   a comment or a string in triple quotes with point in it. A mode with
@@ -2876,6 +2887,15 @@ formatter-clean code, reindenting every line must change nothing.
   prefix that would start a paragraph. In Protobuf the syntax table
   treats `//` as symbol characters, so `M-q` in a line comment still
   looks for the surrounding definition.
+  - Ruby counts interpolations as part of the surrounding string.
+    Even with point on the code before a string, `#{` on that line
+    can select paragraph filling. Explicit `M-q` can then join several
+    statements onto one line and change how the program parses. Undo
+    restores the original line breaks. This behavior is confined to
+    filling. Ordinary code still takes the reindentation path.
+    A heredoc includes its terminator through the following newline.
+    A trailing comment on the opening line can extend into the first
+    line of the body. Noel ends that special handling at the terminator.
   - In Makefiles `M-q` fills comments, variable assignments and groups
     of continued lines, including prerequisites. It removes continuation
     padding before wrapping, reserves a column for the backslash and
@@ -3770,8 +3790,9 @@ or had no recording. The expanded profile adds multi-buffer workflows
 and covers the modes available in the oracle. The separate `config`
 profile varies the starting documents for `go.mod`, YAML and Dockerfile.
 The `varied` profile adds Makefiles, Elixir and `go.work` to those
-documents. Selecting TSX, PHP or Ruby with `NOEL_FUZZ_MODE` adds three
-starting documents for the selected mode. Existing seed streams stay
+documents. For the [supported language filters](../tests/oracle/README.md),
+including Java, TypeScript and Ruby, `NOEL_FUZZ_MODE` adds three
+starting documents for the selected mode. Unfiltered seed streams stay
 unchanged. A JSON Lines archive keeps each input and both outcomes
 for offline replay. The [campaign
 report](../tests/oracle/campaign.md) distinguishes disagreements from

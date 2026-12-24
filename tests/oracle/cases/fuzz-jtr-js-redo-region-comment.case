@@ -1,0 +1,8 @@
+# The same comment leader can repeat in a JavaScript region.
+--- file a.js
+<point>// first
+// second
+// third
+--- mode js-ts-mode
+--- keys
+C-x h M-q C-/ C-?

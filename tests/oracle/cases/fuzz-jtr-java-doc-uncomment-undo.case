@@ -1,0 +1,9 @@
+# Undoing an uncomment started at its delimiter restores point at the comment body.
+--- file A.java
+class A {
+    <point>/** Show a label. */
+    String label;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "type Names<T> = { [K in\n       keyof T]: T[K] };\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "type Names<T> = { [K in\n       keyof T]: T[K] };\n"
+  },
+  "minibuffer": null
+}

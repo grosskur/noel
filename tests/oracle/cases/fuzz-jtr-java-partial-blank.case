@@ -1,0 +1,10 @@
+# The blank line below the last method can lie outside an unfinished class.
+--- file A.java
+class A {
+    int number() {
+        return 3;
+    }
+<point><eof>
+--- mode java-ts-mode
+--- keys
+TAB

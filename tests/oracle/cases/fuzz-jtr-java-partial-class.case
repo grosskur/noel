@@ -1,0 +1,10 @@
+# An invalid class header leaves a method at top level, even between braces.
+--- file A.java
+A class {
+    <point>int sum(int a, int b) {
+        return a + b;
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-x h C-M-\

@@ -1,0 +1,9 @@
+# A blank before a return type stays with its declaration.
+--- file a.ts
+function greet(name: string)<point>
+: string {
+  return name;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

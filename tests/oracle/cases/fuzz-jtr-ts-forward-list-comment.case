@@ -1,0 +1,9 @@
+# Move from a commented header past the matching brace on a later line. (2027063116)
+--- file a.ts
+// ts comment function greet(name: string)<point> {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-n

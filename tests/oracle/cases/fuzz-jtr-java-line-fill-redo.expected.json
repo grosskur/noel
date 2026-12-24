@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "// Alpha beta gamma\n\nclass A {}\n",
+  "point": 10,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "// Alpha   beta\n// gamma\n\nclass A {}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,8 @@
+# An interpolation at the margin of a heredoc is toggled in isolation.
+--- file a.rb
+page = <<~HTML
+  <point>#{title}
+HTML
+--- mode ruby-ts-mode
+--- keys
+C-x C-;

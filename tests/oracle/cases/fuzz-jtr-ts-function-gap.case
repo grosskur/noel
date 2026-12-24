@@ -1,0 +1,9 @@
+# A blank line in the middle of a function header uses its original column.
+--- file a.ts
+function greet<point>
+(name: string): string {
+  return name;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

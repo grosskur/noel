@@ -1,0 +1,8 @@
+# Restoring the same closing padding still leaves an undo step.
+--- file A.java
+class A {
+    /** Show a <point>label. */
+}
+--- mode java-ts-mode
+--- keys
+M-q C-/

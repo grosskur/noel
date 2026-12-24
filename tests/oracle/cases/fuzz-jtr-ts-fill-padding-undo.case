@@ -1,0 +1,6 @@
+# Filling a padded comment still records its edits when the words fit.
+--- file a.ts
+<point>/** hello */
+--- mode typescript-ts-mode
+--- keys
+M-q C-/

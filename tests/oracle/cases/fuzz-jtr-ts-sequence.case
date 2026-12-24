@@ -1,0 +1,8 @@
+# A broken sequence expression leaves its misplaced comma alone.
+--- file a.ts
+function greet() {
+  ret<point>,urn msg;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

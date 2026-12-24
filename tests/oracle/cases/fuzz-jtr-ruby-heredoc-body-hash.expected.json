@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "note = <<~DOC # memo\n  first\n  second # extra\nDOC\n",
+  "point": 42,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "note = <<~DOC # memo\n  first\n  second # extra\nDOC\n"
+  },
+  "minibuffer": null
+}

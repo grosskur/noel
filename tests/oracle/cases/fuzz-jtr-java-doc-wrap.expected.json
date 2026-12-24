@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "/**\n * AReallyLongFirstWordUsedToExerciseTheWrappingOfAnOpeningJavaComment\n * Next. */\n\nclass A {}\n",
+  "point": 84,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "/**\tAReallyLongFirstWordUsedToExerciseTheWrappingOfAnOpeningJavaComment\n * Next. */\n\nclass A {}\n"
+  },
+  "minibuffer": null
+}

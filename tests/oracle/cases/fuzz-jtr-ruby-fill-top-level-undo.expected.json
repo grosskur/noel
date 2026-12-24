@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "puts \"Welcome #{name}\"\nputs :done\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "puts \"Welcome #{name}\"\nputs :done\n"
+  },
+  "minibuffer": null
+}

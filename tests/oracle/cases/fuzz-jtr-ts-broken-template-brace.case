@@ -1,0 +1,6 @@
+# A brace in an unfinished substitution has no dollar prefix for the character scan.
+--- file a.ts
+const y = `hi ${x]<point><eof>
+--- mode typescript-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,10 @@
+# Uncommenting the opening line also removes the closing line outside the selection.
+--- file A.java
+class A {
+    /**<point>
+     * Hello
+     */
+}
+--- mode java-ts-mode
+--- keys
+C-x C-; C-/ C-?

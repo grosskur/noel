@@ -1,0 +1,7 @@
+# A type assertion is not a member access or a binary continuation.
+--- file a.ts
+const x = payload
+     <point>as Result;
+--- mode typescript-ts-mode
+--- keys
+TAB

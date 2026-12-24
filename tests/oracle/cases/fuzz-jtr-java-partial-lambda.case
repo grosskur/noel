@@ -1,0 +1,12 @@
+# Splitting a lambda arrow uses the recovered expression in the method chain.
+--- file A.java
+class A {
+    void show(List<String> names) {
+        names.stream()
+            .filter(s -<point>> !s.isEmpty())
+            .forEach(System.out::println);
+    }
+}
+--- mode java-ts-mode
+--- keys
+RET

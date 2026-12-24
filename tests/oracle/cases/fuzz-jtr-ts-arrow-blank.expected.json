@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const f = (x: number) =>\n  \n  x + 1;\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const f = (x: number) =>\n  x + 1;\n"
+  },
+  "minibuffer": null
+}

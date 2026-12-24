@@ -1,0 +1,11 @@
+# Forward-sexp at a standalone heredoc end stays within the string.
+--- file a.rb
+def foo
+  <<~END
+  text
+  END<point>
+  b
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-f

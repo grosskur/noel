@@ -1,0 +1,7 @@
+# New text inside a template follows the indentation of the literal.
+--- file a.ts
+const names =
+  users.map(user => `<point>Hello, ${user}!`);
+--- mode typescript-ts-mode
+--- keys
+RET

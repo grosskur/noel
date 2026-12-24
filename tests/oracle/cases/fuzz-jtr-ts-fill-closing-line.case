@@ -1,0 +1,8 @@
+# Filling at the closing line uses the paragraph just above it.
+--- file a.ts
+/** One  sentence.
+ * Two  words.
+<point> */
+--- mode typescript-ts-mode
+--- keys
+M-q

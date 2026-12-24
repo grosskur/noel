@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class V\niew {\n  render() {\n    return this;\n  }\n}\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class V\niew {\n  render() {\n    return this;\n  }\n}\n"
+  },
+  "minibuffer": null
+}

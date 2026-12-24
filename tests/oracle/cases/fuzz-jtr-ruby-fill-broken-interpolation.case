@@ -1,0 +1,8 @@
+# The interpolation opener survives a missing closing brace.
+--- file a.rb
+def names
+  puts "Hello #{na<point>me"
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def x\n  foo \"ok #{abc\nend\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def x\n  foo \"ok #{abc\nend\n"
+  },
+  "minibuffer": null
+}

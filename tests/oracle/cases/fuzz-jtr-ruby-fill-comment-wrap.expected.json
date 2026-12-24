@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def greet(name)\n  puts \"Hello #{name}!\"  # send a warm welcome to each person named on\n                            # the list today\nend\n",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def greet(name)\n  puts \"Hello #{name}!\"     # send a warm welcome to each person named on the list today\nend\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,12 @@
+# A region uses the original syntax tree to calculate a method body column.
+--- file A.java
+// add two
+ numbers
+class A {
+<point>    int add(int a, int b) {
+        return a + b;
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-SPC C-n C-n C-n C-M-\

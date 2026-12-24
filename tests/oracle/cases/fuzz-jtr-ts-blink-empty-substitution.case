@@ -1,0 +1,6 @@
+# With no expression the character scan reaches the brace itself.
+--- file a.ts
+const y = `hi ${<point>x}!`;
+--- mode typescript-ts-mode
+--- keys
+}

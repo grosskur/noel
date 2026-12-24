@@ -1,0 +1,8 @@
+# Splitting a class name leaves the whitespace where the break was made.
+--- file a.ts
+class<point> View {
+  title = "hello";
+}
+--- mode typescript-ts-mode
+--- keys
+RET

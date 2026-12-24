@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "type Both = Widget &\n      Named;\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "type Both = Widget &\n      Named;\n"
+  },
+  "minibuffer": null
+}

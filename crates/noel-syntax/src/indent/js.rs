@@ -214,10 +214,10 @@ fn stays(site: &Site, cx: &Cx) -> bool {
     }
 }
 
-/// Interactive TSX anchors a JSX child at the opening tag itself,
-/// including when the tag follows code on the same line. Braced JS
-/// expressions instead use the surrounding line's indentation.
-fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
+/// Interactive TypeScript and TSX use the nearest standalone block
+/// for statements. JSX children anchor at the opening tag itself,
+/// including when the tag follows code on the same line.
+fn typescript_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
     let parent = site.parent.kind();
     let kind = site.node.map(|node| node.kind());
     let base = cx.bol_column(site.parent.start_byte());
@@ -234,6 +234,41 @@ fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
             cx.column(site.parent.start_byte()) + offset
         }
         (_, "jsx_text" | "jsx_expression") => base + offset,
+        (Some("else_clause" | "while"), _) if cx.lang == Lang::TypeScript => base,
+        (_, "class_body" | "interface_body" | "enum_body" | "object_type")
+            if cx.lang == Lang::TypeScript =>
+        {
+            StandaloneParent.column(site, cx)? + offset
+        }
+        // For list and declaration bodies the continuation is anchored
+        // on the parent's line, even on a blank before the next child.
+        (Some("default_type"), "type_parameter")
+        | (
+            _,
+            "object"
+            | "array"
+            | "arguments"
+            | "array_pattern"
+            | "array_type"
+            | "arrow_function"
+            | "named_imports"
+            | "variable_declarator"
+            | "member_expression"
+            | "type_arguments"
+            | "type_parameters"
+            | "template_substitution"
+            | "lexical_declaration"
+            | "variable_declaration"
+            | "if_statement"
+            | "else_clause"
+            | "for_statement"
+            | "for_in_statement"
+            | "while_statement"
+            | "do_statement"
+            | "switch_body"
+            | "switch_case"
+            | "switch_default",
+        ) if cx.lang == Lang::TypeScript => base + offset,
         (_, "statement_block" | "ternary_expression") => {
             StandaloneParent.column(site, cx)? + offset
         }
@@ -253,6 +288,9 @@ fn tsx_indent(cx: &Cx, site: &Site) -> Option<Indentation> {
             | "parenthesized_expression",
         ) => base + offset,
         (None, _) => base,
+        // On a populated line with no matching rule the mode leaves
+        // the indentation and point alone, including in broken syntax.
+        _ if cx.lang == Lang::TypeScript => return Some(Indentation::Keep),
         (
             _,
             "ERROR"
@@ -356,8 +394,19 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
 }
 
 fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
+    let ts_mode = cx.lang == Lang::TypeScript && cx.opts.major_mode;
     if let Some(i) = rules::keep(cx, &TABLE) {
-        if js_mode && i == Indentation::Keep {
+        if ts_mode && cx.smallest_at(cx.bol).kind() == "comment" {
+            let site = Site::new(cx, TABLE.transparent);
+            if cx.starts_with("*") {
+                return Indentation::Column(cx.column(site.parent.start_byte()) + 1);
+            }
+            if cx.line == 0 || cx.is_blank_line(cx.line - 1) {
+                return Indentation::Keep;
+            }
+            return super::java::prev_adaptive_prefix(&site, cx).map_or(i, Indentation::Column);
+        }
+        if (js_mode || ts_mode) && i == Indentation::Keep {
             let literal = cx.smallest_at(cx.bol);
             if literal.kind() == "comment" && cx.line > 0 && !cx.is_blank_line(cx.line - 1) {
                 return Indentation::Column(cx.line_indent(cx.line - 1));
@@ -367,11 +416,15 @@ fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
             }
             // Interpolation is code again, though enclosed by the
             // template that protects the literal text from reflow.
-            if crate::up::ancestors(cx.root, literal)
+            if crate::up::chain(cx.root, literal)
+                .skip(usize::from(!ts_mode))
                 .take_while(|n| n.kind() != "template_string")
                 .any(|n| n.kind() == "template_substitution" && n.start_byte() < cx.start)
             {
                 let site = Site::new(cx, TABLE.transparent);
+                if ts_mode {
+                    return typescript_indent(cx, &site).unwrap_or(Indentation::Keep);
+                }
                 return js_editing(cx, &site).unwrap_or_else(|| {
                     rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column)
                 });
@@ -403,8 +456,8 @@ fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
         return ind;
     }
     if cx.opts.major_mode
-        && cx.lang == Lang::Tsx
-        && let Some(ind) = tsx_indent(cx, &site)
+        && matches!(cx.lang, Lang::Tsx | Lang::TypeScript)
+        && let Some(ind) = typescript_indent(cx, &site)
     {
         return ind;
     }
@@ -542,7 +595,7 @@ fn indent_script(cx: &Cx, js_mode: bool) -> Indentation {
     if stays(&site, cx) {
         return Indentation::Keep;
     }
-    if js_mode {
+    if js_mode || ts_mode {
         // The editor uses the recovered syntax tree itself, including
         // after an unmatched opener that isn't a list in that tree.
         return rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column);

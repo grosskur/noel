@@ -1,0 +1,6 @@
+# A question mark in a broken parameter list does not anchor the new line.
+--- file a.ts
+function render(title<point>?: string) {}
+--- mode typescript-ts-mode
+--- keys
+RET

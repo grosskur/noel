@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "// The first test verifies the column used for names in this file.\n// Everything else stays the same.\n\nclass A {}\n",
+  "point": 68,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "// The first test verifies the column used for names in this file.\n// Everything else stays the same.\n\nclass A {}\n"
+  },
+  "minibuffer": null
+}

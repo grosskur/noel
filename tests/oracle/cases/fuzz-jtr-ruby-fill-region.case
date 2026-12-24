@@ -1,0 +1,10 @@
+# The hash on the first line selects text filling within the marked method.
+--- file a.rb
+class Greeter
+  <point>def greet(name) puts "Hello #{name}!"
+    puts name
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+C-M-h M-q

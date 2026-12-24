@@ -1,0 +1,9 @@
+# A multiline comment normalizes the gap just after the opening marker.
+--- file a.ts
+
+<point>   /*   a   b
+   * c d
+   */
+--- mode typescript-ts-mode
+--- keys
+M-q

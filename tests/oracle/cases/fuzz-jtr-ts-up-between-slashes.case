@@ -1,0 +1,8 @@
+# A forward scan beginning between the slashes sees the commented opener.
+--- file a.ts
+/<point>/ f {
+ x();
+}
+--- mode typescript-ts-mode
+--- keys
+M-- C-M-u

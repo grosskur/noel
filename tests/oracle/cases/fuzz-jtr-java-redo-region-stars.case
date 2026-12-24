@@ -1,0 +1,8 @@
+# Filling a selected block comment uses its continuation stars.
+--- file A.java
+<point>/* first
+ * second
+ */
+--- mode java-ts-mode
+--- keys
+C-x h M-q C-/ C-?

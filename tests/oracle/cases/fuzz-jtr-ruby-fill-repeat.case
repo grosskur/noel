@@ -1,0 +1,8 @@
+# Repeated filling still rejoins and wraps the paragraph.
+--- file a.rb
+def greet(name)
+  <point>puts "Hello #{name}, welcome to the Ruby developers conference in December!"
+end
+--- mode ruby-ts-mode
+--- keys
+M-q M-q C-/ C-?

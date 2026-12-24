@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def foo\n  <<~END\n  text\n  END\n  b\nend\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No next sexp",
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def foo\n  <<~END\n  text\n  END\n  b\nend\n"
+  },
+  "minibuffer": null
+}

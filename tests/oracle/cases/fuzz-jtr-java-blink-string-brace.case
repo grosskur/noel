@@ -1,0 +1,6 @@
+# A brace in the incomplete string does not match the method body.
+--- file A.java
+class A { int x() { return "he<point>llo"; } }
+--- mode java-ts-mode
+--- keys
+}

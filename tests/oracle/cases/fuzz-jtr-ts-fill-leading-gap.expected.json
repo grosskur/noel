@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "\n   /* a b c d\n   */\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "\n   /*   a   b\n   * c d\n   */\n"
+  },
+  "minibuffer": null
+}

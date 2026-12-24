@@ -1,0 +1,11 @@
+# Reindenting a function leaves a partial declaration unchanged.
+--- file a.ts
+function greet() {
+  const
+
+ <point>= "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

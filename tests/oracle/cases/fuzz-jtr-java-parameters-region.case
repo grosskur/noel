@@ -1,0 +1,10 @@
+# An anchor error on a parameter comment aborts the whole indentation batch.
+--- file A.java
+class A {
+void f(
+ <point>// parameter
+int i) {}
+}
+--- mode java-ts-mode
+--- keys
+C-x h C-M-\

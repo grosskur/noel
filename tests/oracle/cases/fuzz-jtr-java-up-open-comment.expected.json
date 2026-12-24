@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class T {\n    /* first\n    @Override\n    int m(){return 1;}\n}\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class T {\n    /* first\n    @Override\n    int m(){return 1;}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,11 @@
+# Redo ends between the sentence spaces when joining comment lines.
+--- file A.java
+class A {
+    /**
+     * A sentence.
+     * <point>Next.
+     */
+}
+--- mode java-ts-mode
+--- keys
+M-q C-/ C-?

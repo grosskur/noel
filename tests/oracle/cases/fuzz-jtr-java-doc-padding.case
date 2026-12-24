@@ -1,0 +1,8 @@
+# Filling moves point to the start of the restored closing padding.
+--- file A.java
+class A {
+    /** Show a label. <point>*/
+}
+--- mode java-ts-mode
+--- keys
+M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def greet(name)\n  puts \"Hello #{name}!\"\nend\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Undo",
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def greet(name)\n  puts \"Hello #{name}!\"\nend\n"
+  },
+  "minibuffer": null
+}

@@ -592,6 +592,7 @@ fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
             noel_syntax::Lang::C
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Css
+                | noel_syntax::Lang::Java
                 | noel_syntax::Lang::JavaScript
         )
     ) {
@@ -603,7 +604,12 @@ fn unfinished_c_comment(ed: &Editor, syn: &Syntax, mut bol: usize) -> bool {
     let st = ed.cur().structure();
     if matches!(
         st.lang,
-        Some(noel_syntax::Lang::C | noel_syntax::Lang::Css | noel_syntax::Lang::JavaScript)
+        Some(
+            noel_syntax::Lang::C
+                | noel_syntax::Lang::Css
+                | noel_syntax::Lang::Java
+                | noel_syntax::Lang::JavaScript
+        )
     ) && bol < t.point_max()
         && st.unfinished_block_comment(bol).is_some()
     {
@@ -686,8 +692,18 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
     ) || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
         && syn.start.starts_with("<!--"));
     if !line_only
-        && (found.is_none() || ed.cur().mode.lang() == Some(noel_syntax::Lang::C))
+        && (found.is_none()
+            || matches!(
+                ed.cur().mode.lang(),
+                Some(noel_syntax::Lang::C | noel_syntax::Lang::Java)
+            ))
         && (unfinished_c_comment(ed, &syn, bol)
+            || (bol > ed.point_min()
+                && ed
+                    .cur()
+                    .structure()
+                    .ruby_heredoc_comment(t.line_beginning(bol - 1))
+                    .is_some())
             || matches!(
                 ed.structure().literal_at(bol),
                 Some((noel_syntax::Context::Comment, r))
@@ -1154,9 +1170,16 @@ fn uncomment_region(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
     let e = ed.cur().text.marker_pos(endm);
     ed.cur_mut().text.remove_marker(endm);
     let outside = ed.cur().len() - e != after;
-    // After a failed C# block uncomment, the changes are still
+    // After a failed C#, TypeScript or Java block uncomment, the changes are still
     // individually recorded. Redo ends at the last deletion.
-    if !outside || ed.cur().mode.lang() != Some(noel_syntax::Lang::CSharp) {
+    if !outside
+        || !matches!(
+            ed.cur().mode.lang(),
+            Some(
+                noel_syntax::Lang::CSharp | noel_syntax::Lang::Java | noel_syntax::Lang::TypeScript
+            )
+        )
+    {
         ed.cur_mut().text.undo_combine_since(mark);
     }
     r?;
@@ -1226,7 +1249,10 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             // comment-line examines the selected lines in isolation,
             // even inside a continued comment or a quoted argument.
             let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
-            let start = if make || ed.cur().mode.lang() == Some(noel_syntax::Lang::Cmake) {
+            let start = if matches!(
+                ed.cur().mode.lang(),
+                Some(Lang::Make | Lang::Cmake | Lang::Ruby)
+            ) {
                 let p = super::motion::skip_whitespace(t, pos, lim);
                 (p < lim && t.char_at(p) == Some('#')).then_some(p)
             } else {
@@ -1261,8 +1287,18 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             };
             let lang = ed.cur().mode.lang();
             let html = matches!(lang, Some(Lang::Html | Lang::Mhtml)) && st == "<!--";
-            let opener_first =
-                html || matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Css | Lang::Php));
+            let opener_first = html
+                || matches!(
+                    lang,
+                    Some(
+                        Lang::C
+                            | Lang::CSharp
+                            | Lang::Css
+                            | Lang::Java
+                            | Lang::Php
+                            | Lang::TypeScript
+                    )
+                );
             // Include every star of a docblock opener, but leave
             // additional dashes after the HTML opener in the body.
             if (opener_first || !st.starts_with("/*")) && st != "<!--" {
@@ -1299,8 +1335,17 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
                     // Join a line containing only the closer to the
                     // previous line. C and CSS also remove continuation
                     // leaders, including the first after a bare opener.
-                    if matches!(lang, Some(Lang::C | Lang::CSharp | Lang::Css | Lang::Html))
-                        && ee > se
+                    if matches!(
+                        lang,
+                        Some(
+                            Lang::C
+                                | Lang::CSharp
+                                | Lang::Css
+                                | Lang::Html
+                                | Lang::Java
+                                | Lang::TypeScript
+                        )
+                    ) && ee > se
                         && t.char_before(ee) == Some('\n')
                     {
                         ee -= 1;
@@ -1367,7 +1412,9 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             pos = ept.saturating_sub(removed).max(spt).min(ed.text_len());
             // Uncovering a tab can make the spaces before it redundant.
             // Keep complete tab stops so the text stays in its column.
-            if lang == Some(Lang::CSharp) && ed.cur().text.char_at(spt) == Some('\t') {
+            if matches!(lang, Some(Lang::CSharp | Lang::Java | Lang::TypeScript))
+                && ed.cur().text.char_at(spt) == Some('\t')
+            {
                 let tw = ed.get::<s::TabWidth>().max(1) as usize;
                 let redundant = column(ed, spt) % tw;
                 let spaces = ed
@@ -1479,6 +1526,12 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
             && (t.starts_with_at(pos, "//")
                 || (t.starts_with_at(pos, "#") && !t.starts_with_at(pos, "#[")))
         {
+            pos = t.line_limit(pos);
+            continue;
+        }
+        // Ruby treats a region starting with a hash as a line comment,
+        // even when the surrounding string makes it an interpolation.
+        if ed.cur().mode.lang() == Some(Lang::Ruby) && t.char_at(pos) == Some('#') {
             pos = t.line_limit(pos);
             continue;
         }
@@ -1608,8 +1661,10 @@ pub fn comment_dwim(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
                 | noel_syntax::Lang::Cmake
                 | noel_syntax::Lang::Cpp
                 | noel_syntax::Lang::Go
+                | noel_syntax::Lang::Java
                 | noel_syntax::Lang::Lua
                 | noel_syntax::Lang::Elixir
+                | noel_syntax::Lang::TypeScript
                 | noel_syntax::Lang::Tsx
                 | noel_syntax::Lang::Php
                 | noel_syntax::Lang::Ruby
@@ -1820,6 +1875,20 @@ fn comment_indent_new_line(ed: &mut Editor, _arg: PrefixArg) -> CmdResult {
         let mut end = pt;
         while end > bol && matches!(t.char_before(end), Some(' ' | '\t')) {
             end -= 1;
+        }
+        if eff == Some(noel_syntax::Lang::Ruby) {
+            let st = ed.cur().structure();
+            if bol > t.point_min()
+                && let Some(marker) = st.ruby_heredoc_comment(t.line_beginning(bol - 1))
+                && let Some((start, after)) = comment_search_forward(ed.cur(), syn, marker, bol - 1)
+            {
+                return Some((t.slice_string(start..after), Some(column(ed, start)), None));
+            }
+            // Breaking the opening line starts the heredoc instead
+            // of repeating its comment starter.
+            if st.ruby_heredoc_comment(bol).is_some() {
+                return None;
+            }
         }
         // HTML, Markdown and HEEx find comments textually. The opener
         // can be several lines back or follow a comment on this line.

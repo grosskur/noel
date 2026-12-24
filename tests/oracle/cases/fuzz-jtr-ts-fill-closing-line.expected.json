@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "/** One sentence.  Two words.\n */\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "/** One  sentence.\n * Two  words.\n */\n"
+  },
+  "minibuffer": null
+}

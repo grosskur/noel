@@ -1,0 +1,8 @@
+# An ordinary assignment differs from a variable declaration.
+--- file a.ts
+function f() {
+  x<point> = 2;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

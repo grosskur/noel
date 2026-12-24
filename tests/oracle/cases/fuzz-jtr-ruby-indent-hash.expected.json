@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "options = {  # defaults\n  name: \"café\",\n  port: 8080\n}\n",
+  "point": 1,
+  "mark": 56,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "options = {  # defaults\nname: \"café\",\nport: 8080\n}\n"
+  },
+  "minibuffer": null
+}

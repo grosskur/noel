@@ -1,0 +1,9 @@
+# A split after await does not get the assignment continuation.
+--- file a.ts
+async function f() {
+  const x = await
+        <point>fetch(url);
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    /**\n     * A sentence.  Next.\n     */\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    /**\n     * A sentence.\n     * Next.\n     */\n}\n"
+  },
+  "minibuffer": null
+}

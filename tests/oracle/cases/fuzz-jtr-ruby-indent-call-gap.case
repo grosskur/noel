@@ -1,0 +1,9 @@
+# A blank continuation in a call indents one level from the receiver.
+--- file a.rb
+def names(users)
+  users.<point>
+map
+end
+--- mode ruby-ts-mode
+--- keys
+M-j

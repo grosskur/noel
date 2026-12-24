@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const x = \"hello   world\nlet y;\n",
+  "point": 30,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const x = \"hello   world\nlet y;\n"
+  },
+  "minibuffer": null
+}

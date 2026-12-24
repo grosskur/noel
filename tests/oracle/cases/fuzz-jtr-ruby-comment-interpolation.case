@@ -1,0 +1,9 @@
+# Comment-line sees the leading hash inside the selected lines.
+--- file a.rb
+def greet(name)
+  puts "Hello
+    <point>#{name}!"
+end
+--- mode ruby-ts-mode
+--- keys
+C-x C-;

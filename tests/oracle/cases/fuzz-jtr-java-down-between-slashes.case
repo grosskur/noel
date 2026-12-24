@@ -1,0 +1,8 @@
+# Down-list from within the comment opener can enter a list on this line.
+--- file A.java
+/<point>/ def (f) {
+ int a;
+}
+--- mode java-ts-mode
+--- keys
+C-M-d

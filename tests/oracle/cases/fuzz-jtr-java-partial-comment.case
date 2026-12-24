@@ -1,0 +1,8 @@
+# A new comment can belong to a class with no closing brace.
+--- file A.java
+class A {
+    int n;
+<point><eof>
+--- mode java-ts-mode
+--- keys
+M-;

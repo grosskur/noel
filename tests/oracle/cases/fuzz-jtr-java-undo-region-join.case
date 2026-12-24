@@ -1,0 +1,7 @@
+# Undo after filling a plain continuation returns to the first join.
+--- file A.java
+<point>// first
+second
+--- mode java-ts-mode
+--- keys
+C-x h M-q C-/

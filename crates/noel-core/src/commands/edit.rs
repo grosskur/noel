@@ -527,7 +527,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
         if matches!(ind, Some(noel_syntax::Indentation::Error(_)))
             && matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Lua)
+                Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Java | Lang::Lua)
             )
         {
             ed.set_point(pt);
@@ -557,7 +557,7 @@ fn electric_indent_after_newline(ed: &mut Editor) -> CmdResult {
     shell_newline_message(ed, s);
     if matches!(
         ed.cur().mode.lang(),
-        Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Lua)
+        Some(Lang::C | Lang::Cpp | Lang::GoMod | Lang::GoWork | Lang::Java | Lang::Lua)
     ) {
         return electric_indent_line(ed);
     }

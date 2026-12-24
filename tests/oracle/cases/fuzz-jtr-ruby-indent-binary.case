@@ -1,0 +1,10 @@
+# An operator with a missing left operand can follow the previous line.
+--- file a.rb
+def foo
+  x
+<point>>#{name}
+z
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

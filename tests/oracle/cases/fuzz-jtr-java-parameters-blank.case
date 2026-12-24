@@ -1,0 +1,10 @@
+# An empty line without an alignment sibling reports the missing parameter anchor.
+--- file A.java
+class A {
+    void f(int i,
+<point>
+int j) {}
+}
+--- mode java-ts-mode
+--- keys
+TAB

@@ -1,0 +1,7 @@
+# Inside a template substitution the new line is code indentation.
+--- file a.ts
+const names =
+  users.map(user => `Hello, ${u<point>ser}!`);
+--- mode typescript-ts-mode
+--- keys
+RET

@@ -1,0 +1,14 @@
+# A split assignment operator changes the indentation site.
+--- file A.java
+class A {
+    int sum(int[] values) {
+        int total = 0;
+        for (int value : values) {
+            total +<point>= value;
+        }
+        return total;
+    }
+}
+--- mode java-ts-mode
+--- keys
+RET

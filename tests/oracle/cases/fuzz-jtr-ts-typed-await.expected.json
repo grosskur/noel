@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "async function f() {\n  const x = await\n        fetch(url);\n}\n",
+  "point": 48,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "async function f() {\n  const x = await\n        fetch(url);\n}\n"
+  },
+  "minibuffer": null
+}

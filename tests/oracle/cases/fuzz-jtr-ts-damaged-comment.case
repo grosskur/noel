@@ -1,0 +1,8 @@
+# A line beginning with slashes can still be part of a broken string.
+--- file a.ts
+const a = "hello   world
+<point>// comment    body
+const x = 1;
+--- mode typescript-ts-mode
+--- keys
+M-q

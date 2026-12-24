@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "// add two numbers class A {int add(int a, int b) {return a + b;} // } a",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "// add two numbers class A {int add(int a, int b) {return a + b;} // } a"
+  },
+  "minibuffer": null
+}

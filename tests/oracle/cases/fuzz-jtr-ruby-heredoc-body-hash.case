@@ -1,0 +1,9 @@
+# A later hash behaves like a comment within this heredoc.
+--- file a.rb
+note = <<~DOC # memo
+  first
+  second # e<point>xtra
+DOC
+--- mode ruby-ts-mode
+--- keys
+M-q

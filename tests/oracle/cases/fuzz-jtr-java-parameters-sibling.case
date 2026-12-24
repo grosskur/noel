@@ -1,0 +1,11 @@
+# A previous parameter starting its own line supplies the anchor for a blank.
+--- file A.java
+class A {
+    void f(
+        int i,
+<point>
+int j) {}
+}
+--- mode java-ts-mode
+--- keys
+TAB

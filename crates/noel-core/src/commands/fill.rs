@@ -308,6 +308,21 @@ fn cpp_prefix(line: &str) -> &str {
     }
 }
 
+/// A selected paragraph may have a comment leader on each line.
+/// Keep it once and use the second line's leader when wrapping.
+fn slash_prefix(line: &str) -> &str {
+    let body = line.trim_start_matches([' ', '\t']);
+    if body.starts_with("//") || body.starts_with("/*") {
+        let text = body
+            .trim_start_matches('/')
+            .trim_start_matches(['!', '*'])
+            .trim_start_matches([' ', '\t']);
+        &line[..line.len() - text.len()]
+    } else {
+        adaptive_prefix(line)
+    }
+}
+
 /// A run of spaces after closing delimiters depends on the punctuation
 /// before them. Leading closers alone are followed by no gap. A
 /// sentence-ending period before a closer still gets a double space.
@@ -416,7 +431,10 @@ pub(super) fn refill(ed: &mut Editor, p: Paragraph) -> CmdResult {
 }
 
 fn fills_padding(lang: Lang) -> bool {
-    matches!(lang, Lang::C | Lang::Cpp | Lang::CSharp | Lang::JavaScript)
+    matches!(
+        lang,
+        Lang::C | Lang::Cpp | Lang::CSharp | Lang::Java | Lang::JavaScript | Lang::TypeScript
+    )
 }
 
 fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) -> CmdResult {
@@ -484,6 +502,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         new.push_str(&p.suffix);
     }
     let old = t.slice_string(p.range.clone());
+    // Each comment line is joined before wrapping, even if all
+    // the breaks will be put back.
+    let slash_mode = matches!(
+        ed.cur().mode.lang(),
+        Some(Lang::Java | Lang::TypeScript | Lang::JavaScript)
+    );
+    let joins_comment = slash_mode
+        && p.texts.len() > 1
+        && (p.rest_prefix.trim().starts_with(['/', '*']) || old.trim_start().starts_with("/*"));
     // Plain paragraphs are joined from the first break. Indentation
     // on Dockerfile continuations or Diff context lines is removed
     // before that join, so there undo restores the original point.
@@ -495,9 +522,15 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     .split_once('\n')
                     .is_some_and(|(_, rest)| rest.starts_with("/*"))
         }
-        Some(Lang::Dockerfile | Lang::Diff | Lang::Mhtml) => {
-            p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t")
-        }
+        Some(
+            Lang::Dockerfile
+            | Lang::Diff
+            | Lang::Mhtml
+            | Lang::Ruby
+            | Lang::Java
+            | Lang::TypeScript
+            | Lang::JavaScript,
+        ) => p.rest_prefix.is_empty() && !old.contains("\n ") && !old.contains("\n\t"),
         _ => ed.cur().mode == crate::buffer::Mode::Text,
     };
     let first_break = joins_first
@@ -522,6 +555,10 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                 ed.set_point(end);
             }
             Some((pt, end))
+        } else if (joins_comment || (ed.cur().mode.lang() == Some(Lang::Ruby) && !joins_first))
+            && let Some(last) = old.rfind('\n')
+        {
+            Some((pt, p.range.start + last + 1))
         } else if let Some(first) = first_break {
             let undo = if undo_at_break { first } else { pt };
             Some((undo, p.range.start + old.rfind('\n').unwrap() + 1))
@@ -638,8 +675,11 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         // of each pass would have left point on redo.
         let mut join = None;
         let mut spaces = None;
-        let csharp = ed.cur().mode.lang() == Some(Lang::CSharp);
-        let js = ed.cur().mode.lang() == Some(Lang::JavaScript);
+        let normalize_tabs = matches!(
+            ed.cur().mode.lang(),
+            Some(Lang::CSharp | Lang::Java | Lang::TypeScript)
+        );
+        let keep_space = normalize_tabs || ed.cur().mode.lang() == Some(Lang::JavaScript);
         let justify_css =
             ed.cur().mode.lang() == Some(Lang::Css) && !ed.current_prefix_arg.is_none();
         let mut normalized_tab = None;
@@ -651,7 +691,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
             let new_gap = &new[prev_new..nw.start];
             // Keep point between the two sentence spaces even when
             // the rest of the gap (such as a line break) disappears.
-            if (csharp || js)
+            if keep_space
                 && new_gap == "  "
                 && old_gap.starts_with("  ")
                 && pt == start + prev_old + 1
@@ -670,9 +710,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     // A retained blank before the break leaves two
                     // spaces once the newline is replaced. The last
                     // edit on redo is then the space normalization.
-                    if ed.cur().mode.lang() == Some(Lang::Dockerfile)
+                    if (ed.cur().mode.lang() == Some(Lang::Dockerfile)
                         && old_gap.starts_with([' ', '\t'])
-                        && new_gap == " "
+                        && new_gap == " ")
+                        || (joins_comment
+                            && matches!(new_gap, " " | "  ")
+                            && old_gap.starts_with(new_gap))
                     {
                         spaces = Some(nw.start);
                     }
@@ -680,7 +723,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     && (old_gap.starts_with(new_gap)
                         || (matches!(
                             ed.cur().mode.lang(),
-                            Some(Lang::C | Lang::Cpp | Lang::CSharp)
+                            Some(
+                                Lang::C | Lang::Cpp | Lang::CSharp | Lang::Java | Lang::TypeScript
+                            )
                         ) && new_gap == " "
                             && old_gap.bytes().all(|c| matches!(c, b' ' | b'\t'))))
                 {
@@ -695,9 +740,9 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     if a == '\t' && b == ' ' {
                         let pos = start + prev_new + gp;
                         ed.replace(pos..pos + 1, " ")?;
-                        // In C# the tab normalization follows joining
-                        // lines and can be the last edit seen on redo.
-                        if csharp {
+                        // Tab normalization follows joining lines and
+                        // can be the last edit seen on redo.
+                        if normalize_tabs {
                             normalized_tab = Some(pos - start);
                         }
                     } else if a != b {
@@ -741,7 +786,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                     ed.replace_in_place(s..end, &new_gap[gp..])?;
                 } else if s < end || gp < new_gap.len() {
                     if (matches!(ed.cur().mode.lang(), Some(Lang::Make | Lang::Cmake))
-                        || ((csharp || js) && !padded))
+                        || (keep_space && !padded && !joins_comment))
                         && gp == new_gap.len()
                         && !old_gap.contains('\n')
                     {
@@ -767,14 +812,22 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         // In C-style comments a run of spaces collapses after all tabs have
         // become spaces, even a tab farther along the same line.
         if ed.cur().mode == crate::buffer::Mode::Text
+            || (slash_mode && new.contains('\n'))
             || (fills_padding
                 && !padded
                 && old_tail == new_tail
-                && (!old.contains('\n') || normalized_tab.is_some())
-                && !new.contains('\n'))
+                && (joins_comment
+                    || (!new.contains('\n') && (!old.contains('\n') || normalized_tab.is_some()))))
             || matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::Dockerfile | Lang::Make | Lang::Heex | Lang::Mhtml | Lang::Diff)
+                Some(
+                    Lang::Dockerfile
+                        | Lang::Make
+                        | Lang::Heex
+                        | Lang::Mhtml
+                        | Lang::Diff
+                        | Lang::Ruby
+                )
             )
         {
             let redo = new
@@ -1293,6 +1346,7 @@ fn fill_text_range(
     }
     let prefix: fn(&str) -> &str = match ed.cur().mode.lang() {
         Some(Lang::C | Lang::Cpp) => cpp_prefix,
+        Some(Lang::Java | Lang::TypeScript | Lang::JavaScript) => slash_prefix,
         Some(Lang::Markdown) => markdown_prefix,
         Some(l) if l.is_markup() => leading_blanks,
         _ => adaptive_prefix,
@@ -1584,6 +1638,12 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     }
     let st = ed.structure();
     let t = st.text;
+    if st.ruby_heredoc_code(pos) {
+        return st.open_quote_on_line(pos, "\"'`").is_some()
+            || st
+                .comment_between(t.line_beginning(pos), t.line_limit(pos))
+                .is_some();
+    }
     if php_html {
         // The HTML tree recognizes <!-- -->. prog-fill-reindent-defun
         // instead uses the PHP syntax table throughout the buffer.
@@ -1621,6 +1681,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         return quoted;
     }
     if literal_at(pos).is_some()
+        || st.fill_quoted(pos)
         || st.python_fill_statement(pos).is_some()
         || (st.lang == Some(Lang::Proto) && st.open_quote_on_line(pos, "\"").is_some())
         || (matches!(st.lang, Some(Lang::Go | Lang::C | Lang::Cpp)) && st.open_quote_on_line(pos, "\"'").is_some())
@@ -1649,7 +1710,7 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     // A break or transposition can leave point on a subsequent line.
     if matches!(
         st.lang,
-        Some(Lang::C | Lang::Cpp | Lang::Go | Lang::Tsx | Lang::JavaScript)
+        Some(Lang::C | Lang::Cpp | Lang::Go | Lang::Java | Lang::Tsx | Lang::JavaScript)
     ) && st.tree.is_some_and(|tree| tree.root_node().has_error())
     {
         for (at, ch) in t
@@ -1677,10 +1738,12 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
             {
                 return true;
             }
-            // Elixir's syntax table still sees the interpolation
+            // Ruby and Elixir's syntax tables see the interpolation
             // introducer inside a string. The tree has already
             // switched to embedded code at the following brace.
-            if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true) {
+            if super::comment::elixir_quote_at(&st, p + s.len()) == Some(true)
+                || st.fill_quoted(p + s.len())
+            {
                 return true;
             }
             // In unfinished C and C++, a comment starter inside a string
@@ -1885,6 +1948,17 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
         }
         None => (Context::Comment, st.comment_between(t.bol(pt), t.eol(pt))?),
     };
+    if kind == Context::Comment && st.fill_quoted(r.start) {
+        if lang == Lang::Ruby && !st.ruby_heredoc_code(r.start) {
+            // A hash in a multiline string starts no comment paragraph.
+            return None;
+        }
+        if lang == Lang::TypeScript && st.tree?.root_node().has_error() {
+            // A stray quote can leave apparent line comments inside
+            // string text. TypeScript doesn't reflow such a string.
+            return Some(None);
+        }
+    }
     let indent = |col: usize| {
         let mut s = String::new();
         let mut c = 0;
@@ -1930,7 +2004,10 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
                         // Advancing it would make undo insert backward.
                         if pt > open
                             && pt < p.texts[0].start
-                            && !(matches!(lang, Lang::CSharp | Lang::JavaScript) && pt == open + 1)
+                            && !(matches!(
+                                lang,
+                                Lang::CSharp | Lang::Java | Lang::JavaScript | Lang::TypeScript
+                            ) && pt == open + 1)
                         {
                             ed.set_point(p.texts[0].start);
                         }
@@ -2112,9 +2189,9 @@ fn line_comment(
             }
             m = r.start;
         }
-        // Once there is a comment to fill, Elixir's and CMake's prefix
+        // Once there is a comment to fill, these modes' prefix
         // ends at the first hash, including one inside quotes.
-        if matches!(st.lang, Some(Lang::Elixir | Lang::Cmake))
+        if matches!(st.lang, Some(Lang::Elixir | Lang::Cmake | Lang::Ruby))
             && marker == "#"
             && let Some((hash, _)) = t
                 .chars_from(bol)
@@ -2266,7 +2343,14 @@ fn line_comment(
         t.slice_string(t.line_start(first + 1)..text_start(first + 1))
     } else {
         // With what follows the marker, which may be nothing.
-        let gap = t.slice_string(start + marker.len()..ts);
+        // The first hash can introduce a Ruby interpolation. Wrap
+        // using the spacing after the actual trailing comment marker.
+        let gap = if st.lang == Some(Lang::Ruby) && start < r.start {
+            let after = r.start + marker.len();
+            t.slice_string(after..skip_blanks(t, after))
+        } else {
+            t.slice_string(start + marker.len()..ts)
+        };
         format!("{}{marker}{gap}", indent(col))
     };
     Some(Paragraph {
@@ -2374,9 +2458,9 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize, lang: Lang) -> Option<Pa
     {
         line += 1;
     }
-    // C# can fill from a delimiter on its own line. Use the paragraph
+    // C#, Java and TypeScript fill from a delimiter on its own line. Use the paragraph
     // beginning on the next line, or the one above a trailing separator.
-    if lang == Lang::CSharp && text(line).is_empty() {
+    if matches!(lang, Lang::CSharp | Lang::Java | Lang::TypeScript) && text(line).is_empty() {
         if line < last_line && !text(line + 1).is_empty() {
             line += 1;
         } else {
@@ -2425,7 +2509,10 @@ fn block_comment(t: &Text, r: &Range<usize>, pt: usize, lang: Lang) -> Option<Pa
             first_prefix.push(' ');
         }
     }
-    if delimiters && first == first_line {
+    // In Java and TypeScript, joining comment lines puts a space
+    // after the opener. A long first word may break there too.
+    let wrap_opener = matches!(lang, Lang::Java | Lang::TypeScript) && last > first;
+    if (delimiters || wrap_opener) && first == first_line {
         texts[0].start = r.start;
         first_prefix = t.slice_string(t.line_start(first)..r.start);
     }

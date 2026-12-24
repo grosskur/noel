@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class\n View {\n  title = \"hello\";\n}\n",
+  "point": 7,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class View {\n  title = \"hello\";\n}\n"
+  },
+  "minibuffer": null
+}

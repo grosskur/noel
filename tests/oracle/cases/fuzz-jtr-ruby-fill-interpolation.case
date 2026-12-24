@@ -1,0 +1,8 @@
+# An interpolation still counts as text inside its surrounding string.
+--- file a.rb
+def greet(name)
+  puts "Hello #{na<point>me}!"
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

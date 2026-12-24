@@ -16,7 +16,50 @@ use super::c_common::{self, Lists, standalone_from};
 use super::rules::{
     Anchor::*, Comments, Matcher, Matcher::*, Offset::*, Site, Table, and, node_is, parent_is, rule,
 };
-use super::{Cx, children};
+use super::{Cx, Indentation, children, rules};
+
+pub(crate) fn indent(cx: &Cx) -> Indentation {
+    // In a partially edited class the Java rules still see the
+    // parser's recovered declarations. A stray brace in an error
+    // node need not have a class or block around it.
+    if !cx.opts.major_mode {
+        return rules::indent(cx, &TABLE);
+    }
+    let site = Site::new(cx, TABLE.transparent);
+    // With no previous line prefix a text block retains point
+    // inside the margin. Reapplying the same column would move it.
+    if site.parent.kind() == "multiline_string_fragment"
+        && cx.line > 0
+        && cx.is_blank_line(cx.line - 1)
+    {
+        return Indentation::Keep;
+    }
+    if missing_sibling(cx, &site) {
+        return Indentation::Error("Wrong type argument: integer-or-marker-p, nil".into());
+    }
+    rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column)
+}
+
+/// When the preceding line belongs to a different parent, the
+/// baseline rule for lists falls back to a previous sibling. Blank
+/// lines have no node to look back from, and a leading comment has
+/// no previous named sibling. Java's own argument and expression
+/// rules take precedence over the baseline.
+fn missing_sibling(cx: &Cx, site: &Site) -> bool {
+    let parent = site.parent;
+    (cx.blank
+        || site
+            .node
+            .is_some_and(|n| is(n, COMMENTS) && n.prev_named_sibling().is_none()))
+        && parent
+            .child(0)
+            .is_some_and(|n| matches!(n.kind(), "(" | "["))
+        && !matches!(
+            parent.kind(),
+            "argument_list" | "annotation_argument_list" | "parenthesized_expression"
+        )
+        && c_common::prev_line_node(cx).and_then(|n| n.parent()) != Some(parent)
+}
 
 const COMMENTS: &[&str] = &["block_comment", "line_comment"];
 
@@ -49,7 +92,7 @@ const BRACKETLESS: &[&str] = &[
 /// A level in from the line the parent starts on.
 const PARENT_BOL_ONE: &[&str] = &["local_variable_declaration", "expression_statement"];
 
-pub(crate) static TABLE: Table = Table {
+static TABLE: Table = Table {
     transparent: &[],
     keep: &[],
     // Unused: with nothing kept, the rules indent comments.

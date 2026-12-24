@@ -1,0 +1,8 @@
+# One undo restores the statements and point after a paragraph join.
+--- file a.rb
+def greet(name)
+  <point>puts "Hello #{name}!"
+end
+--- mode ruby-ts-mode
+--- keys
+M-q C-/

@@ -1,0 +1,10 @@
+# Redo of a filled region leaves point after the last new break. (2027098985)
+--- file a.ts
+<point>// ts comment
+function greet(name: string): string {
+  const msg = "hello " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-x h M-q C-/ C-?

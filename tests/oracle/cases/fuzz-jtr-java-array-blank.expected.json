@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    void f() { int[] x = new int[\n\n1]; }\n}\n",
+  "point": 45,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    void f() { int[] x = new int[\n\n1]; }\n}\n"
+  },
+  "minibuffer": null
+}

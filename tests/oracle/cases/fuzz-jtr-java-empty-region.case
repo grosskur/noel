@@ -1,0 +1,8 @@
+# Indentation of an empty region leaves the partial line untouched.
+--- file A.java
+class A {
+//   <point>int answer;
+// }
+--- mode java-ts-mode
+--- keys
+C-SPC C-M-\

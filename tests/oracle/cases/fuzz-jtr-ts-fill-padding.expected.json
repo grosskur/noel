@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "/* hello there */\n",
+  "point": 17,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "/* hello    there */\n"
+  },
+  "minibuffer": null
+}

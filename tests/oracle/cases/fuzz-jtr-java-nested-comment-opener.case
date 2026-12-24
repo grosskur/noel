@@ -1,0 +1,6 @@
+# A second // hides the only closing brace left on the line. (2028300389)
+--- file A.java
+// add two numbers<point> class A {int add(int a, int b) {return a + b;} // } a<eof>
+--- mode java-ts-mode
+--- keys
+C-M-n

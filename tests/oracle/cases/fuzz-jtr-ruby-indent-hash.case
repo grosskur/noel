@@ -1,0 +1,9 @@
+# A trailing comment on the opener supplies no alignment column.
+--- file a.rb
+<point>options = {  # defaults
+name: "café",
+port: 8080
+}
+--- mode ruby-ts-mode
+--- keys
+C-x h C-M-\

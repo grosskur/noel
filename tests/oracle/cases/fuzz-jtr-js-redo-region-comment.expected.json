@@ -1,0 +1,19 @@
+{
+  "buffer": "a.js",
+  "text": "// first second third\n",
+  "point": 16,
+  "mark": 23,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.js",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.js": "// first\n// second\n// third\n"
+  },
+  "minibuffer": null
+}

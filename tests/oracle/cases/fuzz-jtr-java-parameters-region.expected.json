@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\nvoid f(\n // parameter\nint i) {}\n}\n",
+  "point": 1,
+  "mark": 45,
+  "mark_active": true,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Wrong type argument: integer-or-marker-p, nil",
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\nvoid f(\n // parameter\nint i) {}\n}\n"
+  },
+  "minibuffer": null
+}

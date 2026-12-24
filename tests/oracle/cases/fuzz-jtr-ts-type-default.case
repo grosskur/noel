@@ -1,0 +1,7 @@
+# A parameter default gets a continuation even when the constraint does not.
+--- file a.ts
+type Row<T extends object
+      <point>= {}> = T;
+--- mode typescript-ts-mode
+--- keys
+TAB

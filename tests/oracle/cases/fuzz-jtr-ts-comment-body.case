@@ -1,0 +1,8 @@
+# A newline inside prose follows the previous continuation prefix.
+--- file a.ts
+/** title
+ * Two<point> words.
+ */
+--- mode typescript-ts-mode
+--- keys
+RET

@@ -1,0 +1,6 @@
+# An arrow on its own line follows the start of the function.
+--- file a.ts
+const list = items.map(item<point> => item.name);
+--- mode typescript-ts-mode
+--- keys
+RET

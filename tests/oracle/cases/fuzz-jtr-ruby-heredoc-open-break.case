@@ -1,0 +1,8 @@
+# Breaking the heredoc opener starts its body.
+--- file a.rb
+note = <<~DOC # memo<point>
+  body
+DOC
+--- mode ruby-ts-mode
+--- keys
+M-j

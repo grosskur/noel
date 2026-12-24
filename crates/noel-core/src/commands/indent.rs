@@ -626,6 +626,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     | Lang::C
                     | Lang::Cpp
                     | Lang::CSharp
+                    | Lang::Java
                     | Lang::Css
                     | Lang::Diff
                     | Lang::Lua
@@ -649,11 +650,12 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
     // The lines treesit's indent-region has reindented in its batch,
     // each with the column it had.
     let mut moved: Vec<(usize, usize)> = Vec::new();
-    // In C a missing alignment anchor aborts the batch before treesit
+    // In C and Java a missing anchor aborts the batch before treesit
     // changes any of its lines. Plan HTML batches too, to avoid parsing
     // the whole `<script>` element again after each line changes.
-    let c_batch = treesit_region && ed.cur().mode.lang() == Some(Lang::C);
-    let planned = c_batch || ed.cur().mode.lang().is_some_and(Lang::is_page);
+    let abort_on_error =
+        treesit_region && matches!(ed.cur().mode.lang(), Some(Lang::C | Lang::Java));
+    let planned = abort_on_error || ed.cur().mode.lang().is_some_and(Lang::is_page);
     let mut plan: Vec<Option<Indentation>> = Vec::new();
     // Whether indent-region passes over a line: an empty one, and one
     // the mode's own leaves alone.
@@ -717,7 +719,7 @@ pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) ->
                     .take_while(|&l| t.line_start(l) < stop)
                     .count();
                 plan = plan_batch(ed, line..line + batch, &passes_over);
-                if c_batch
+                if abort_on_error
                     && let Some(Indentation::Error(message)) = plan
                         .iter()
                         .flatten()

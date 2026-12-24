@@ -1,0 +1,9 @@
+# Redo accounts for normalized spaces before a line comment join.
+--- file A.java
+// Alpha   beta
+// <point>gamma
+
+class A {}
+--- mode java-ts-mode
+--- keys
+M-q C-/ C-?

@@ -1,0 +1,9 @@
+# A leading semicolon ending a declaration gets the continuation column.
+--- file a.ts
+function f() {
+  const value = 1
+  ; return value;<point>
+}
+--- mode typescript-ts-mode
+--- keys
+M-q

@@ -356,6 +356,79 @@ impl<'a> Structure<'a> {
         })
     }
 
+    /// The newline after a Ruby heredoc opener is a string delimiter.
+    /// A trailing comment on that line therefore extends through the
+    /// first line of the body, up to the next ordinary newline.
+    pub fn ruby_heredoc_comment(&self, bol: usize) -> Option<usize> {
+        let root = self
+            .tree
+            .filter(|_| self.lang == Some(Lang::Ruby))?
+            .root_node();
+        let t = self.text;
+        let end = t.line_limit(bol);
+        let mut opened = false;
+        for (p, c) in t.chars_from(bol).take_while(|&(p, _)| p < end) {
+            if c == '<'
+                && p + 2 <= end
+                && t.starts_with_at(p, "<<")
+                && root
+                    .descendant_for_byte_range(p, p + 2)
+                    .is_some_and(|n| n.kind() == "heredoc_beginning")
+            {
+                opened = true;
+            }
+            if opened && c == '#' && self.comment_at(p).is_some() {
+                return Some(p);
+            }
+        }
+        None
+    }
+
+    /// When a comment consumed the opening delimiter, paragraph
+    /// filling sees the remaining lines of this heredoc as code.
+    pub fn ruby_heredoc_code(&self, pos: usize) -> bool {
+        let Some(tree) = self.tree.filter(|_| self.lang == Some(Lang::Ruby)) else {
+            return false;
+        };
+        let root = tree.root_node();
+        let t = self.text;
+        root.descendant_for_byte_range(pos.saturating_sub(1), pos)
+            .and_then(|n| crate::up::chain(root, n).find(|p| p.kind() == "heredoc_body"))
+            .is_some_and(|body| {
+                let start = body.start_byte();
+                start >= t.point_min()
+                    && start < pos
+                    && pos > t.line_limit(t.next_char_pos(start))
+                    && self.ruby_heredoc_comment(t.line_beginning(start)).is_some()
+            })
+    }
+
+    /// For paragraph filling Ruby and TypeScript count interpolations
+    /// as string text. A Ruby heredoc closes at the newline after the
+    /// terminator, so the terminator is also text.
+    pub fn fill_quoted(&self, pos: usize) -> bool {
+        let Some(tree) = self
+            .tree
+            .filter(|_| matches!(self.lang, Some(Lang::Ruby | Lang::TypeScript)))
+        else {
+            return false;
+        };
+        let root = tree.root_node();
+        if let Some(leaf) = root.descendant_for_byte_range(pos.saturating_sub(1), pos)
+            && crate::up::chain(root, leaf).any(|n| {
+                matches!(
+                    n.kind(),
+                    "interpolation" | "heredoc_body" | "template_substitution"
+                )
+            })
+        {
+            return true;
+        }
+        // An unfinished string may leave a later line outside its
+        // string node or just an interpolation opener in an ERROR.
+        root.has_error() && self.unclosed_quote(self.text.point_min()..pos).is_some()
+    }
+
     /// Shell expansions in an unterminated string can leave the
     /// next lines outside any string node. A quoted expansion may
     /// carry across blank lines before the next edit closes it.
@@ -426,11 +499,19 @@ impl<'a> Structure<'a> {
                     | Lang::Starlark
                     | Lang::Toml
                     | Lang::Yaml
+                    | Lang::Ruby
+                    | Lang::TypeScript
                     | Lang::Elixir
                     | Lang::Php
                     | Lang::Bash
             )
         );
+        let quote = |c| match c {
+            '"' => true,
+            '\'' => single_quotes,
+            '`' => self.lang == Some(Lang::TypeScript),
+            _ => false,
+        };
         let mut open = None;
         let mut skip = range.start;
         for (p, c) in self
@@ -445,7 +526,7 @@ impl<'a> Structure<'a> {
                 '\\' if open.is_some() || matches!(self.lang, Some(Lang::Bash | Lang::GoWork)) => {
                     skip = self.text.next_char_pos(p + 1)
                 }
-                '"' | '\'' if c == '"' || single_quotes => match open {
+                c if quote(c) => match open {
                     Some((q, _)) if q == c => open = None,
                     None => open = Some((c, p)),
                     _ => {}
@@ -545,6 +626,15 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
+        if self.ruby_heredoc_code(from) {
+            return self
+                .text
+                .chars_from(from)
+                .take_while(|&(p, _)| p < to)
+                .find(|&(_, c)| c == '#')
+                .filter(|&(p, _)| self.open_quote_on_line(p, "\"'`").is_none())
+                .map(|(p, _)| p..self.text.line_limit(p));
+        }
         // A damaged attribute can leave its trailing comment outside
         // any grammar node. Only refill the comment, not the code.
         if self.hcl_recovery()
@@ -928,6 +1018,9 @@ impl<'a> Structure<'a> {
             }
             if step > 0 {
                 region = self.scan_opener(p, region);
+                if !sexp {
+                    region = self.forward_list_region(p, region);
+                }
             }
             // The Rust parser can recover the two slashes as separate
             // operators in an error. Scanning from a comment in broken
@@ -1107,6 +1200,25 @@ impl<'a> Structure<'a> {
         Scanner::new(self, self.region_at(pos)).scan(pos, -1, 1, false)
     }
 
+    // A list starting inside // can close on a later line. Scan from
+    // point, where a second // will start a new comment.
+    fn forward_list_region(&self, pos: usize, region: Region<'a>) -> Region<'a> {
+        if matches!(self.lang, Some(Lang::Java | Lang::TypeScript))
+            && let RegionKind::Inside {
+                node,
+                comment: true,
+            } = region.kind
+            && self.line_comment(node)
+        {
+            return Region {
+                lo: pos,
+                hi: self.text.point_max(),
+                kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+            };
+        }
+        region
+    }
+
     /// HCL pairs quotes from the scan origin even inside a comment
     /// or across error nodes. Up-list instead leaves the enclosing
     /// literal, so it still needs the original syntax region.
@@ -1160,9 +1272,15 @@ impl<'a> Structure<'a> {
                 left -= inc;
                 continue;
             }
+            let mut scan = region;
+            if inc > 0
+                && matches!(region.kind, RegionKind::Code { .. })
+                && matches!(self.lang, Some(Lang::Java | Lang::TypeScript))
+            {
+                scan = self.forward_list_region(p, self.scan_opener(p, region));
+            }
             // In broken HCL the parser may have split a balanced
             // expression. Within a string stop at its opening quote.
-            let mut scan = region;
             if self.hcl_recovery()
                 && !matches!(region.kind, RegionKind::Inside { comment: true, .. })
             {
@@ -1434,8 +1552,17 @@ impl<'a> Structure<'a> {
     /// `down-list` starts from: `None` if there's none to enter.
     fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
         let mut region = self.region_at(pos);
-        if self.lang == Some(Lang::Rust) && inc > 0 {
+        if inc > 0 && matches!(self.lang, Some(Lang::Rust | Lang::Java | Lang::TypeScript)) {
             region = self.scan_opener(pos, region);
+        }
+        // An incomplete Ruby interpolation can leave the quote, the
+        // hash and the brace as separate error tokens.
+        if inc > 0
+            && self.lang == Some(Lang::Ruby)
+            && self.tree.is_some_and(|t| t.root_node().has_error())
+            && matches!(region.kind, RegionKind::Code { .. })
+        {
+            region.kind = RegionKind::Plain(syntax::Table::code(self.lang));
         }
         if let Ok(Some(q)) = Scanner::new(self, region).scan(pos, inc, -1, false) {
             return Some(q);

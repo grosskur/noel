@@ -1,0 +1,7 @@
+# A backtick can still enclose point on the next line.
+--- file a.ts
+const y = `hello ${x}
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+C-M-u

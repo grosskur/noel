@@ -1,0 +1,9 @@
+# A broken parameter type has no unmatched-bracket anchor.
+--- file a.ts
+function greet(name:
+<point>
+  const x = 1;
+}
+--- mode typescript-ts-mode
+--- keys
+TAB

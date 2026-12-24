@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "export type Name = string\n       | number;\n",
+  "point": 34,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "export type Name = string\n       | number;\n"
+  },
+  "minibuffer": null
+}

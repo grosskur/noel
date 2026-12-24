@@ -1,0 +1,8 @@
+# Without parentheses subsequent arguments align under the first.
+--- file a.rb
+emit "subject",
+<point>recipient,
+body
+--- mode ruby-ts-mode
+--- keys
+C-x h C-M-\

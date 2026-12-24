@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const f = () => `hey ${\n  \nvalue}`;\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const f = () => `hey ${\n\nvalue}`;\n"
+  },
+  "minibuffer": null
+}

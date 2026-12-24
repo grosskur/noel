@@ -1,0 +1,9 @@
+# The closing line is removed even when it is outside the selected line.
+--- file a.ts
+<point>/** hello
+ * text
+ */
+function f() {}
+--- mode typescript-ts-mode
+--- keys
+C-x C-;

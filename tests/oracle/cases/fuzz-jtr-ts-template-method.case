@@ -1,0 +1,6 @@
+# A member access in a template substitution is an expression continuation.
+--- file a.ts
+const f = (name: string) => `Hello ${nam<point>e.trim()}!`;
+--- mode typescript-ts-mode
+--- keys
+RET

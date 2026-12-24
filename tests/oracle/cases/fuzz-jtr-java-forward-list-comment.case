@@ -1,0 +1,10 @@
+# A brace inside the comment pairs with a closing brace in code. (2027032353)
+--- file A.java
+A
+    class // add two numbers<point> {
+        return a + b;
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-M-n

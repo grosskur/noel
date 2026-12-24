@@ -1,0 +1,7 @@
+# A constraint split from the parameter name remains where it was.
+--- file a.ts
+type Row<T
+      <point>extends object> = T;
+--- mode typescript-ts-mode
+--- keys
+TAB

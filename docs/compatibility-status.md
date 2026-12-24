@@ -1,11 +1,34 @@
 # Terminal Emacs compatibility after the review
 
+## Java, TypeScript and Ruby
+
+The [twelfth replay](../tests/oracle/campaign.md#java-typescript-and-ruby)
+gained **72 exact matches** over `1a4a5bb` with no previous matches lost.
+Of 104,500 saved sessions, 104,315 match, one has a reviewed difference
+in an Elixir string, 127 differ and 57 lack an Emacs recording.
+
+All 6,055 Java, TypeScript and Ruby sessions matched, as did all 2,011
+intermediate states checked in the sessions that previously differed.
+The changes cover indentation in incomplete code, movement in comments
+and strings, bracket diagnostics, comment editing and undo. The batch
+suite gained 137 cases and retired nine exceptions.
+
+**Ruby `M-q` can join code onto one line.** On a line containing string
+interpolation, GNU Emacs can fill the paragraph even with point before
+the string. Noel now follows that behavior on explicit fill. This can
+change how the program parses. Undo restores the line breaks.
+
+Separate probes found remaining differences in malformed Java and Ruby
+strings and after Ruby heredocs with a comment on the opening line.
+The largest groups of differences in the saved inputs are SQL (30,
+affected by earlier search state), JSON (17), text (17) and Elixir (13).
+
 ## Bash, HCL and CMake
 
 The [eleventh replay](../tests/oracle/campaign.md#bash-hcl-and-cmake)
 gained **100 exact matches** over `c11833f`, with no previous matches
-lost. Of 104,500 saved sessions, 104,243 match, seven have reviewed
-differences, 193 differ and 57 lack an Emacs recording.
+lost. Of 104,500 saved sessions, 104,243 matched, seven had reviewed
+differences, 193 differed and 57 lacked an Emacs recording.
 
 All 6,073 recorded Bash, HCL and CMake sessions matched, as did 992
 recorded Terraform sessions. The other 73 inputs timed out in Emacs.
@@ -15,7 +38,7 @@ saves for undo in a region. The batch suite gained 120 cases.
 
 Additional probes still found differences in broken shell commands,
 split HCL headers and CMake comment filling. The largest remaining
-groups in the saved sessions are SQL (30, affected by earlier search
+groups in the saved sessions were SQL (30, affected by earlier search
 state), Java (25), TypeScript (21) and Ruby (20).
 
 ## Python, Rust and MHTML
@@ -122,10 +145,10 @@ classification during parsing also resolved three HTML differences,
 bringing the total gain to **235 matches**.
 
 Across the saved sessions and 3,000 additional inputs, 6,040 of 6,077
-matched. Of the 37 Ruby differences, 32 came from the existing decision
-to keep Ruby code on separate lines when filling a paragraph.
-The other five involve comments, interpolation and a malformed
-heredoc. All 37 still count as differences.
+matched. Of the 37 Ruby differences, 32 came from preserving line
+breaks when filling code. The other five involved comments, interpolation
+and a malformed heredoc. All 37 matched in the
+[twelfth replay](#java-typescript-and-ruby).
 
 The expanded set then had 99,510 matches, 933 differences and 57 missing
 GNU recordings. No previous match regressed in the 104,500 saved
@@ -282,10 +305,10 @@ All 35 targeted batch probes from the review matched the archived GNU
 results. So did the 20 trailing-whitespace fill cases, 20 controls and
 all ten intermediate states of the undo and yank sequence.
 
-Of the original 57 generated differences, 40 now agree. The other 17
-are exact reproductions of reviewed language-mode differences, including
-preserving Ruby class structure on fill, retaining whitespace inside an
-Elixir string and indentation on incomplete code. Generated sessions
+At the time of the review follow-up, 40 of the original 57 generated
+differences agreed. The other 17 reproduced reviewed language-mode
+differences. By the [twelfth replay](#java-typescript-and-ruby), only
+the Elixir string exception remained in that range. Generated sessions
 without an expectation are counted separately from the checked-in
 corpus, which requires every expectation.
 

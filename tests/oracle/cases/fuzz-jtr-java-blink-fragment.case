@@ -1,0 +1,6 @@
+# The prefix parse ends inside a string. Blink reaches the parameter list.
+--- file A.java
+class A { int x() { return "he<point>llo"; } }
+--- mode java-ts-mode
+--- keys
+)

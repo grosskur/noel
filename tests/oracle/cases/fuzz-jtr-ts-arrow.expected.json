@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const list = items.map(item\n=> item.name);\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const list = items.map(item => item.name);\n"
+  },
+  "minibuffer": null
+}

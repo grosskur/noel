@@ -1,0 +1,10 @@
+# The class still encloses point past a brace in an unfinished comment.
+--- file A.java
+class T {
+    /* first
+    @Override
+    int m(){return 1;}
+}<point>
+--- mode java-ts-mode
+--- keys
+C-M-u

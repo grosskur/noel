@@ -382,7 +382,7 @@ impl Structure<'_> {
         {
             return self.text.next_char_pos(self.text.eol(at));
         }
-        // Recover a leading comment even if the CSS or HTML grammar
+        // Recover a leading comment even if the grammar
         // resumed parsing on a line still inside it. A trailing comment
         // after code doesn't make the line part of the next defun.
         let leading = |at| {
@@ -393,7 +393,7 @@ impl Structure<'_> {
                 .all(|(_, c)| matches!(c, ' ' | '\t'))
                 .then_some(bol)
         };
-        if self.lang == Some(Lang::Css)
+        if matches!(self.lang, Some(Lang::Css | Lang::Java))
             && let Some(at) = self.unfinished_block_comment(line)
             && let Some(head) = leading(at)
         {

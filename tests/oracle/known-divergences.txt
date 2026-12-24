@@ -11,7 +11,6 @@ indent-css-ret-unclosed-block  In a block whose closing brace isn't typed yet cs
 indent-css-typing-nested-blocks  As indent-css-ret-unclosed-block: typed a line at a time, a media query's rules are all in a block not closed yet, so css-ts-mode leaves every line at the margin, the closing braces too; noel indents each by the braces open around it.
 indent-js-semicolon-own-line  js-ts-mode has no rule for a line that starts with the `;` of the statement before it and leaves it where it is (typescript-ts-mode has it a level in after a declaration); noel puts it at that statement's column, where the formatters that leave semicolons out put the `;` a line can't start without (design §15.5).
 indent-js-class-after-decorator  js-ts-mode has no rule for a class after its decorators and leaves the line where it is; noel lines it up with the decorators, as the formatters do, which give each decorator a line (design §15.5).
-indent-ts-class-after-decorator  As indent-js-class-after-decorator: typescript-ts-mode has no rule for it either.
 indent-js-method-after-decorator  As indent-js-class-after-decorator, for a method, whose decorators JavaScript's grammar has inside it; typescript-ts-mode, whose grammar has them beside the method in the class's body, lines the two up as noel does.
 indent-js-first-line-indented  js-ts-mode puts a top-level line at the indentation of the line its program node starts on, which is the line of the file's first token, so that line stays wherever it is and every other top-level line lines up with it; noel has them all at column 0, as typescript-ts-mode and the formatters do (design §15.5).
 indent-js-top-level-after-indented-first-line  As indent-js-first-line-indented: the statement after an indented first line lines up with it in js-ts-mode, and is at column 0 in noel.
@@ -20,13 +19,5 @@ indent-go-ret-after-comma  As indent-go-ret-after-operator, for the line break g
 indent-go-ret-after-assign  As indent-go-ret-after-operator, for the line break gofmt keeps after the `=` of an assignment.
 indent-go-later-name  gofmt has the names of a field after its first, on a line of their own, at the first's column, and so has noel; go-ts-mode has no rule for them and leaves the line where it is (design §15.5).
 indent-elixir-string  Keep multiline string content verbatim. Inserting the oracle's indentation into this literal would change the string value.
-indent-typescript-open-parameters  After deleting the rest of a parameter list, noel follows the unmatched opening parenthesis (design §15.5).
-misc-ruby-fill-class  Emacs flattens Ruby code to a single line. Reindent the enclosing definition and preserve line breaks as for other code (design §15.6).
 fuzz-session-2026122053  As indent-elixir-string, including subsequent commands in the original editing session.
-fuzz-session-2026122572  As indent-typescript-open-parameters, including subsequent commands in the original editing session.
-fuzz-session-2026122907  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026123158  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026123384  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026123489  As misc-ruby-fill-class, including subsequent commands in the original editing session.
-fuzz-session-2026124331  As misc-ruby-fill-class, including subsequent commands in the original editing session.
 fuzz-config-undo-shift-only  After region undo of a combined comment change, Emacs clears the modified flag even though a later insertion outside the region remains. Noel keeps the buffer modified so that quitting still prompts to save (design §8.4).

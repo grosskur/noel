@@ -1,0 +1,9 @@
+# Adding a comment can put the new line back inside a statement block.
+--- file a.ts
+function f() {
+  return 1;
+// }
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+M-;

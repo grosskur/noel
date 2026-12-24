@@ -1,0 +1,7 @@
+# An intersection with a line break has no extra continuation rule.
+--- file a.ts
+type Both = Widget &
+      <point>Named;
+--- mode typescript-ts-mode
+--- keys
+TAB

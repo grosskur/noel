@@ -1,0 +1,8 @@
+# An ordinary line of code still reindents its method.
+--- file a.rb
+def greet(name)
+<point>puts name
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

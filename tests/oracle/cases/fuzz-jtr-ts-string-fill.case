@@ -1,0 +1,7 @@
+# A damaged string still contains text for paragraph filling.
+--- file a.ts
+const x = "hello   world
+let <point>y;
+--- mode typescript-ts-mode
+--- keys
+M-q

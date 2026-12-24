@@ -1,0 +1,9 @@
+# Uncommenting removes the entire Javadoc opener, closing stars and padding.
+--- file A.java
+class A {
+    /** Sho<point>w a label.  **/
+    String label;
+}
+--- mode java-ts-mode
+--- keys
+C-x C-;

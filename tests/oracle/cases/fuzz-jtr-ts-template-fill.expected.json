@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const x = `msg ${x + y}!`;\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const x = `msg ${x + y}!`;\n"
+  },
+  "minibuffer": null
+}

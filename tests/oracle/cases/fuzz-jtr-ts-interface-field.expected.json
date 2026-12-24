@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "interface Item<T> {\n  name\n: string;\n  value?: T;\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "interface Item<T> {\n  name: string;\n  value?: T;\n}\n"
+  },
+  "minibuffer": null
+}

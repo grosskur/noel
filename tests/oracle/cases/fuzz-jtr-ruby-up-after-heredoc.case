@@ -1,0 +1,10 @@
+# After the terminator newline the method is the enclosing list. (2028311261)
+--- file a.rb
+def render(title)
+  <<~HTML
+    <h1>#{title}</h1>
+  HTML
+<point>end
+--- mode ruby-ts-mode
+--- keys
+C-M-u

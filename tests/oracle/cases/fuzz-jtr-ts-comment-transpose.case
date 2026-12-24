@@ -1,0 +1,10 @@
+# A quoted expression inside a comment remains a complete sexp.
+--- file a.ts
+class View {
+  return title?.trim() ??
+    // render(title?: string) {<point> "café";
+  }
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,8 @@
+# Indent a truncated expression using the declarations that survived the edit.
+--- file A.java
+class A {
+    int sum(int a, int b) {
+        return a +<point><eof>
+--- mode java-ts-mode
+--- keys
+TAB

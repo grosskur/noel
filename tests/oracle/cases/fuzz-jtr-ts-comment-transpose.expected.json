@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "class View {\n  \"café\"\n    // render(title?: string) { return title?.trim() ??;\n  }\n}\n",
+  "point": 78,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "class View {\n  return title?.trim() ??\n    // render(title?: string) { \"café\";\n  }\n}\n"
+  },
+  "minibuffer": null
+}

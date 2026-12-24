@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "// f {\n x();\n}\n",
+  "point": 2,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "// f {\n x();\n}\n"
+  },
+  "minibuffer": null
+}

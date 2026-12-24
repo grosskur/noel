@@ -1,0 +1,10 @@
+# Recover the continuation under an unfinished call.
+--- file a.rb
+class A
+  emit ITEM(NAME
+          <point>"Hello" # text
+  end
+end
+--- mode ruby-ts-mode
+--- keys
+TAB

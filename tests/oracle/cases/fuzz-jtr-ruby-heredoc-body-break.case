@@ -1,0 +1,8 @@
+# On the first body line the inherited comment supplies its starter.
+--- file a.rb
+note = <<~DOC # memo
+  bo<point>dy
+DOC
+--- mode ruby-ts-mode
+--- keys
+M-j

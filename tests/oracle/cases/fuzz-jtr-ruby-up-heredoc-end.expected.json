@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "def f\n  <<TXT\nabc\nTXT\nend\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "def f\n  <<TXT\nabc\nTXT\nend\n"
+  },
+  "minibuffer": null
+}

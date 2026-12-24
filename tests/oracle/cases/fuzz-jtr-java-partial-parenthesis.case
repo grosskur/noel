@@ -1,0 +1,10 @@
+# Inserting a parenthesis inside a damaged declaration uses the recovered tree.
+--- file A.java
+class A {
+    // int sum(int a, int b) {
+        <point>return a + b;
+    }
+}
+--- mode java-ts-mode
+--- keys
+(

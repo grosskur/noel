@@ -301,7 +301,7 @@ pub fn indent_line_in_region(
             Lang::TextProto => textproto::indent(&cx),
             Lang::C => cpp::indent(&cx),
             Lang::Cpp => cpp::indent(&cx),
-            Lang::Java => rules::indent(&cx, &java::TABLE),
+            Lang::Java => java::indent(&cx),
             Lang::Cmake => cmake::indent(&cx),
             Lang::Lua => lua::indent(&cx),
             Lang::CSharp => csharp::indent(&cx),

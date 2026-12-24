@@ -1,0 +1,10 @@
+# From within the end marker forward up-list goes to the end of the word.
+--- file a.rb
+def f
+  <<TXT
+abc
+T<point>XT
+end
+--- mode ruby-ts-mode
+--- keys
+M-- C-M-u

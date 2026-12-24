@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Eleven rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Twelve rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -18,7 +18,8 @@ The [seventh](#diff-go-and-c) covered Diff, Go and C++.
 The [eighth](#c-javascript-and-c) covered C#, JavaScript and C.
 The [ninth](#lua-css-and-html) covered Lua, CSS and HTML.
 The [tenth](#python-rust-and-mhtml) covered Python, Rust and MHTML.
-The [eleventh](#bash-hcl-and-cmake) covers Bash, HCL and CMake.
+The [eleventh](#bash-hcl-and-cmake) covered Bash, HCL and CMake.
+The [twelfth](#java-typescript-and-ruby) covers Java, TypeScript and Ruby.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -33,7 +34,7 @@ not send an answer.
 
 All 44 now have exact matches. The full range produced **3,983 matches,
 17 previously reviewed differences, zero unexpected differences and
-zero missing recordings**. The 17 remain in the existing review ledger.
+zero missing recordings**. The ledger held those 17 at the time of the original run.
 
 ## Expanded campaign
 
@@ -636,13 +637,12 @@ All 4,260 TSX and 4,392 PHP probes matched.
 
 ### Remaining differences
 
-All 37 remain in the totals. No exception was added to the review
-ledger. In 32 Ruby sessions `M-q` preserves line breaks in code where
-GNU Emacs joins the lines. The existing
-[`misc-ruby-fill-class` decision](known-divergences.txt) explains why.
-Four more Ruby sessions involve comments or filling around
+All 37 counted as differences in this round. In 32 Ruby sessions
+`M-q` preserved line breaks in code where GNU Emacs joined the lines.
+The [twelfth replay](#java-typescript-and-ruby) resolved all 37.
+Four more Ruby sessions involved comments or filling around
 interpolation (2027006376, 2027033527, 2027079038 and 2027084443).
-The last involves commenting in a malformed heredoc (2027611087).
+The last involved commenting in a malformed heredoc (2027611087).
 
 PHP session 2027600980 differed once during an earlier replay under
 load. It matched on three individual reruns, a repeat of the entire
@@ -1195,6 +1195,94 @@ Both headless runs finished without a panic or hang. Of 2,000 regular
 sessions, 72 took `C-g` to finish. None of the 500 narrowed sessions
 needed it. Each session had 150 steps.
 
+## Java, TypeScript and Ruby
+
+The twelfth replay gained **72 exact matches** over `1a4a5bb` on the
+104,500 saved inputs. No previous match regressed. The expanded set
+gained 25 Java, 21 TypeScript and 20 Ruby matches. The original 4,000
+gained one TypeScript and five Ruby matches, leaving 3,999 matches
+and one reviewed difference in an Elixir string.
+
+| Expanded set | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,817 | 193 | 127 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Combined | 100,316 | 193 | 127 | 57 |
+
+The 57 missing results are the same HCL and Terraform timeouts.
+Of the 127 differences, 30 SQL sessions still depend on
+[previous search state](#heex-bash-and-sql). The next largest groups
+are JSON (17), text (17) and Elixir (13).
+
+### Editing and movement
+
+All **6,055 sessions** in the three modes matched. The first column
+of results uses the expanded set and its reserve. Each mode also
+had 500 new `languages` inputs and 500 new `varied` inputs. All 2,011
+intermediate states checked in the 192 originally differing sessions
+agreed with Emacs.
+
+| Mode | Saved matches | `languages` matches | `varied` matches | Differences before | Differences now |
+|---|---:|---:|---:|---:|---:|
+| Java | 1,011 | 500 | 500 | 63 | 0 |
+| TypeScript | 1,056 | 500 | 500 | 67 | 0 |
+| Ruby | 988 | 500 | 500 | 62 | 0 |
+
+- Java uses the recovered syntax tree for interactive indentation.
+  Where a parameter list lacks a previous sibling to align with,
+  explicit indentation can report an error while electric indentation
+  stops quietly. Marking a method can include an unfinished Javadoc
+  comment. Typing a closing bracket inside a string uses the parse
+  up to point, including in a text block. All 16,275 Java probes
+  across the four starting documents matched.
+- TypeScript leaves an unmatched line alone, including a class after
+  a decorator. Its rules distinguish statement blocks, declarations
+  and expressions. Motion and matching-parenthesis feedback distinguish
+  a parsed template substitution from a bare brace. All 9,408 probes
+  across the four TypeScript documents matched, as did 1,422 more
+  position and command combinations on template and function examples.
+- Java and TypeScript can scan a list starting inside a line comment
+  past the newline. A second `//` can hide the closer. When filling a
+  region, both modes and JavaScript remove repeated comment leaders
+  before wrapping. All 153 region fill, undo and redo probes matched.
+- Ruby respects the terminator newline when moving out of a heredoc.
+  It also recognizes interpolation inside a string for paragraph
+  filling. With point on the `puts` line of the
+  [class example](cases/misc-ruby-fill-class.case), explicit `M-q`
+  joins the class onto one line. This can change the meaning of Ruby
+  code. Undo restores the line breaks. The change affects explicit
+  filling and leaves formatting on save alone.
+
+The batch suite gained **137 cases**. Of those, 126 failed on the
+previous build and 11 guard behavior that already agreed. Nine entries
+left the review ledger, including the six full sessions and their
+three reduced cases. Their original GNU recordings are unchanged.
+The suite now has 4,320 cases, with 21 reviewed differences.
+
+### Remaining differences
+
+Extra movement probes on deliberately broken input matched at 3,248
+of 3,269 positions and commands. Ten differences concern leaving a
+string parsed inside an unfinished Java block comment. The other 11
+involve incomplete Ruby strings and interpolations. Separately, a
+trailing comment on a Ruby heredoc opener can cause Emacs to treat
+code after the terminator as string text. Noel ends the special
+handling at the terminator. This accounted for 82 differences in
+382 focused probes, all on `M-q`. These checks are outside the
+session totals.
+
+### Other checks
+
+Of 33,500 additional inputs from earlier rounds, 33,366 matched,
+118 differed and 16 lacked a recording. All previous matches held.
+Seventeen Ruby inputs from the [fifth replay](#tsx-php-and-ruby)
+and Ruby seed 2027923426 now match. The 500 new `all` sessions
+matched on both builds.
+
+Both headless runs completed without a panic or hang. Of 2,000
+regular sessions, 57 took `C-g` to finish. None of the 500 narrowed
+sessions needed it. Each session had 150 steps.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1322,6 +1410,17 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028223000
 just fuzz 2000 2028220000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028222000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028300000; else first=2028310000; fi
+    for mode in java-ts-mode typescript-ts-mode ruby-ts-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028323000
+just fuzz 2000 2028320000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028322000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

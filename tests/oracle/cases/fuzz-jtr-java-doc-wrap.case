@@ -1,0 +1,9 @@
+# A long first word can move below the opening delimiter.
+--- file A.java
+/**	AReallyLongFirstWordUsedToExerciseTheWrappingOfAnOpeningJavaComment
+ * Next.<point> */
+
+class A {}
+--- mode java-ts-mode
+--- keys
+M-q

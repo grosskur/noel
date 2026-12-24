@@ -1,0 +1,8 @@
+# The edit inside a generic interface name has no continuation rule.
+--- file a.ts
+interface Ite<point>m<T> {
+  key: T;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

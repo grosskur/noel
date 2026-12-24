@@ -1,0 +1,11 @@
+# A block comment opener starts filling the next paragraph of Javadoc.
+--- file A.java
+class A {
+    /**<point>
+     * Hi.
+     * More.
+     */
+}
+--- mode java-ts-mode
+--- keys
+M-q

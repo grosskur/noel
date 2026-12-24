@@ -1,0 +1,7 @@
+# A blank line before an expression body is a continuation.
+--- file a.ts
+const f = (x: number) =><point>
+  x + 1;
+--- mode typescript-ts-mode
+--- keys
+RET

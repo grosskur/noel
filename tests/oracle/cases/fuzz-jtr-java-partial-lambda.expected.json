@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "class A {\n    void show(List<String> names) {\n        names.stream()\n\t\t.filter(s -\n\t\t\t> !s.isEmpty())\n            .forEach(System.out::println);\n    }\n}\n",
+  "point": 87,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "class A {\n    void show(List<String> names) {\n        names.stream()\n            .filter(s -> !s.isEmpty())\n            .forEach(System.out::println);\n    }\n}\n"
+  },
+  "minibuffer": null
+}

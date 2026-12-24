@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "// def (f) {\n int a;\n}\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "// def (f) {\n int a;\n}\n"
+  },
+  "minibuffer": null
+}

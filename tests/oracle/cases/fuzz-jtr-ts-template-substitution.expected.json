@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "const names =\n  users.map(user => `Hello, ${u\n    ser}!`);\n",
+  "point": 51,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "const names =\n  users.map(user => `Hello, ${user}!`);\n"
+  },
+  "minibuffer": null
+}

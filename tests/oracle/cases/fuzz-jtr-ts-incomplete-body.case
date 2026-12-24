@@ -1,0 +1,9 @@
+# Commenting the closing brace can end the recovered statement block.
+--- file a.ts
+function f() {
+  return 1;
+// }
+<point><eof>
+--- mode typescript-ts-mode
+--- keys
+TAB

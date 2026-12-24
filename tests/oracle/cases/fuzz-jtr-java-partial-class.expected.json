@@ -1,0 +1,19 @@
+{
+  "buffer": "A.java",
+  "text": "A class {\nint sum(int a, int b) {\n    return a + b;\n}\n}\n",
+  "point": 1,
+  "mark": 57,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "A.java",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "A.java": "A class {\n    int sum(int a, int b) {\n        return a + b;\n    }\n}\n"
+  },
+  "minibuffer": null
+}

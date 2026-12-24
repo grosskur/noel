@@ -1,0 +1,19 @@
+{
+  "buffer": "a.rb",
+  "text": "note = <<~DOC # memo\n  first\n  second\nDOC\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.rb",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.rb": "note = <<~DOC # memo\n  first\n  second\nDOC\n"
+  },
+  "minibuffer": null
+}

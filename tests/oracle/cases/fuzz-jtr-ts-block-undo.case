@@ -1,0 +1,6 @@
+# Undo restores the point after whitespace removed inside a comment.
+--- file a.ts
+/** test <point>  yes **/
+--- mode typescript-ts-mode
+--- keys
+M-q C-/

@@ -1,0 +1,8 @@
+# Even with no node on the blank line a substitution has an anchor.
+--- file a.ts
+const f = () => `hey ${
+<point>
+value}`;
+--- mode typescript-ts-mode
+--- keys
+TAB

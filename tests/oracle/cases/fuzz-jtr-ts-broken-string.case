@@ -1,0 +1,9 @@
+# An unclosed quote leaves the forward scan at point.
+--- file a.ts
+function greet() {
+  const msg =<point> " + name;
+  return msg;
+}
+--- mode typescript-ts-mode
+--- keys
+C-M-f

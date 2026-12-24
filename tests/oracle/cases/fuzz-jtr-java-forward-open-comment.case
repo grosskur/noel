@@ -1,0 +1,12 @@
+# A recovered parameter list follows an unclosed comment.
+--- file A.java
+class A {
+    <point>/** Show a label
+    @Override
+    public String toString() {
+        return "café";
+    }
+}
+--- mode java-ts-mode
+--- keys
+C-M-f

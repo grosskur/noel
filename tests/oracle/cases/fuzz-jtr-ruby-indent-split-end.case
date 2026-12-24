@@ -1,0 +1,10 @@
+# Splitting the inner end leaves the method incomplete.
+--- file a.rb
+def names(users)
+  users.map do |user|
+    user.name
+  en<point>d
+end
+--- mode ruby-ts-mode
+--- keys
+RET

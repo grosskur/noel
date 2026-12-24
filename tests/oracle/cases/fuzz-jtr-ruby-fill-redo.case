@@ -1,0 +1,8 @@
+# Redo of a long paragraph ends at the last new line break.
+--- file a.rb
+def greet(name)
+  <point>puts "Hello #{name}, welcome to the Ruby developers conference in December!"
+end
+--- mode ruby-ts-mode
+--- keys
+M-q C-/ C-?

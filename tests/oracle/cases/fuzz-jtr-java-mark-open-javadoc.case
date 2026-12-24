@@ -1,0 +1,12 @@
+# Marking a recovered method includes its unfinished documentation. (2028310256)
+--- file A.java
+class A {
+    /** Show a labe.l
+    @Override
+    public String toString() {
+        return "café";
+    }<point>
+}
+--- mode java-ts-mode
+--- keys
+C-M-h

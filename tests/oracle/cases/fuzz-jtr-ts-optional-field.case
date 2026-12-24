@@ -1,0 +1,8 @@
+# A question mark starting a property annotation stays at the break.
+--- file a.ts
+interface Item<T> {
+  value<point>?: T;
+}
+--- mode typescript-ts-mode
+--- keys
+RET

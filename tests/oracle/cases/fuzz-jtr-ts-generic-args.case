@@ -1,0 +1,6 @@
+# The type arguments can split from their name during editing.
+--- file a.ts
+const item: Item<point><number> = { value: 1 };
+--- mode typescript-ts-mode
+--- keys
+RET

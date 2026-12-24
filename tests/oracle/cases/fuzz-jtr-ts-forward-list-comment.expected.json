@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "// ts comment function greet(name: string) {\n  const msg = \"hello \" + name;\n  return msg;\n}\n",
+  "point": 92,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "// ts comment function greet(name: string) {\n  const msg = \"hello \" + name;\n  return msg;\n}\n"
+  },
+  "minibuffer": null
+}

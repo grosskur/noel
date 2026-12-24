@@ -1,0 +1,8 @@
+# Filling a trailing comment starts at the first hash in the line.
+--- file a.rb
+def greet(name)
+  puts "Hello #{name}!"          # <point>test
+end
+--- mode ruby-ts-mode
+--- keys
+M-q

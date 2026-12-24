@@ -1,0 +1,6 @@
+# A comment in an interpolation fills without changing the enclosing text.
+--- file a.ts
+const x = `hello   ${foo <point>/* hi   there */}`;
+--- mode typescript-ts-mode
+--- keys
+M-q

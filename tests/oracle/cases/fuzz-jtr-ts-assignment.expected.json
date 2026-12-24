@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "function f() {\n  x\n = 2;\n}\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "function f() {\n  x = 2;\n}\n"
+  },
+  "minibuffer": null
+}

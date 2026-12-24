@@ -15,86 +15,6 @@
       "noel": "defmodule Hello do\n  # message\n  def greet(name) do\n    IO.puts(\"\nHi #{\nname\n}\")\n  end\nend\n"
     }
   },
-  "fuzz-session-2026122572": {
-    "point": {
-      "emacs": 32,
-      "noel": 34
-    },
-    "text": {
-      "emacs": "// ts comment\nfunction greet(\n(",
-      "noel": "// ts comment\nfunction greet(\n  ("
-    }
-  },
-  "fuzz-session-2026122907": {
-    "kill_ring": {
-      "emacs": [
-        "end.                   # "
-      ],
-      "noel": [
-        "end.                          # "
-      ]
-    },
-    "point": {
-      "emacs": 74,
-      "noel": 81
-    },
-    "text": {
-      "emacs": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\" # (\n  x\nend\n",
-      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\"        # (\n  x\nend\n"
-    }
-  },
-  "fuzz-session-2026123158": {
-    "mark": {
-      "emacs": 70,
-      "noel": 78
-    },
-    "point": {
-      "emacs": 2,
-      "noel": 10
-    },
-    "text": {
-      "emacs": "\n# # greeting\n# class Hello def greet(name) puts \"Hello #{name}\" end \nend\n",
-      "noel": "greeting\n\nclass Hello\n  # def greet(name)\n  #   puts \"Hello #{name}\"\n  # end\nend\n"
-    }
-  },
-  "fuzz-session-2026123384": {
-    "mark": {
-      "emacs": 51,
-      "noel": 57
-    },
-    "text": {
-      "emacs": "# greeting\nclass Hello def greet(name) Hello \"puts #{name}\" end end\n",
-      "noel": "# greeting\nclass Hello\n  def greet(name)\n    Hello \"puts #{name}\"\n  end\nend\n"
-    }
-  },
-  "fuzz-session-2026123489": {
-    "point": {
-      "emacs": 65,
-      "noel": 73
-    },
-    "text": {
-      "emacs": "# greeting\nclass Hello def greet(name) puts \"Hello #{end}\" namex end\n",
-      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{end}\"\n  namex\nend\n"
-    }
-  },
-  "fuzz-session-2026124331": {
-    "kill_ring": {
-      "emacs": [
-        "def greet(name) a \nputs \"Hello #{name}\" end"
-      ],
-      "noel": [
-        "def greet(name)\n    a \nputs \"Hello #{name}\"\n  end"
-      ]
-    },
-    "point": {
-      "emacs": 24,
-      "noel": 26
-    },
-    "text": {
-      "emacs": "# greeting\nclass Hello  end\n",
-      "noel": "# greeting\nclass Hello\n  \nend\n"
-    }
-  },
   "indent-css-ret-unclosed-block": {
     "point": {
       "emacs": 67,
@@ -259,30 +179,6 @@
       "noel": "def f(x):\n    if x:\n        y = 1\n    z = 2\n    w = 3\n    return z\n"
     }
   },
-  "indent-ts-class-after-decorator": {
-    "modified": {
-      "emacs": false,
-      "noel": true
-    },
-    "point": {
-      "emacs": 9,
-      "noel": 6
-    },
-    "text": {
-      "emacs": "@dec\n   class A {\n}\n",
-      "noel": "@dec\nclass A {\n}\n"
-    }
-  },
-  "indent-typescript-open-parameters": {
-    "point": {
-      "emacs": 31,
-      "noel": 33
-    },
-    "text": {
-      "emacs": "// ts comment\nfunction greet(\n",
-      "noel": "// ts comment\nfunction greet(\n  "
-    }
-  },
   "isearch-word-toggle-off": {
     "message": {
       "emacs": "Word I-search: ",
@@ -319,20 +215,6 @@
     "text": {
       "emacs": "| Requirement |\n|-------------|\n| Security    |\nFoo: blah\n|.            |\n",
       "noel": "| Requirement |\n|-------------|\n| Security    |\n\nFoo: blah\n"
-    }
-  },
-  "misc-ruby-fill-class": {
-    "modified": {
-      "emacs": true,
-      "noel": false
-    },
-    "point": {
-      "emacs": 43,
-      "noel": 49
-    },
-    "text": {
-      "emacs": "# greeting\nclass Hello def greet(name) puts \"Hello #{name}\" end end\n",
-      "noel": "# greeting\nclass Hello\n  def greet(name)\n    puts \"Hello #{name}\"\n  end\nend\n"
     }
   }
 }

@@ -1,0 +1,6 @@
+# A position inside the comment closer follows the end of the reflowed prose.
+--- file a.ts
+/* hello    there *<point>/
+--- mode typescript-ts-mode
+--- keys
+M-q

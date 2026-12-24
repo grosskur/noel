@@ -1,0 +1,10 @@
+# The newline immediately after the end marker closes the string.
+--- file a.rb
+def f
+  <<TXT
+abc
+TXT<point>
+end
+--- mode ruby-ts-mode
+--- keys
+M-- C-M-u

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.ts",
+  "text": "type Row<T\n      extends object> = T;\n",
+  "point": 18,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.ts",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.ts": "type Row<T\n      extends object> = T;\n"
+  },
+  "minibuffer": null
+}
