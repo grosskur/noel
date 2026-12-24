@@ -1,0 +1,13 @@
+# A brace in a comment leaves the parameter expansion open.
+--- file a.sh
+f() {
+    local x=${1:-ok
+
+   # }
+    <point>cat <<END
+text
+END
+}
+--- mode bash-ts-mode
+--- keys
+RET

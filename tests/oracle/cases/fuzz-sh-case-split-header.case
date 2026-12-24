@@ -1,0 +1,12 @@
+# A stray word before in keeps the subject column on the next line.
+--- file a.sh
+case "$1"
+
+Z<point>
+ in
+    start) run "$@" ;;
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+RET

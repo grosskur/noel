@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "#!/bin/bash\nfor file  in \"$@\"); do\n    grep -n '^key=' \"$file\" | sort\ndone\n",
+  "point": 31,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "#!/bin/bash\nfor file  in \"$@\"; do\n    grep -n '^key=' \"$file\" | sort\ndone\n"
+  },
+  "minibuffer": null
+}

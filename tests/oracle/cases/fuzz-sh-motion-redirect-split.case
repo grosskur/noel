@@ -1,0 +1,10 @@
+# The heredoc still has fences after the parser split its redirect.
+--- file a.sh
+greet()     # local( name=${1:-world}
+ <<EOF<point>
+Hello, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-f

@@ -1,0 +1,12 @@
+# The numeric suffix of a quoted case pattern is a separate sexp.
+--- file a.sh
+
+
+case start) run "$@" ;; in
+    "$"1) <point>
+    *) echo "unknown" ;;
+esac
+,<eof>
+--- mode bash-ts-mode
+--- keys
+C-M-b

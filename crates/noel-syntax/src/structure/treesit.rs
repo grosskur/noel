@@ -2474,10 +2474,16 @@ impl<'a> Structure<'a> {
                         && self.context_at(p) == super::Context::Code
                         && self.comment_at(p).is_none()
                 }),
-            // A damaged shell string has no closing quote. A
-            // character scan can't walk backward out of it.
-            Some(Lang::Bash) if root.has_error() && sexp && d < pos => {
-                self.unclosed_quote(d..pos).is_none()
+            // A character scan cannot cross an unmatched quote.
+            // In the forward direction a bare opener can be a
+            // separate token under an error node.
+            Some(Lang::Bash) if root.has_error() && sexp => {
+                if d < pos {
+                    self.unclosed_quote(d..pos).is_none()
+                } else {
+                    self.unclosed_quote(pos..d)
+                        .is_none_or(|q| node_at(root, q).parent().is_none_or(|n| !n.is_error()))
+                }
             }
             _ => true,
         });
@@ -2949,7 +2955,8 @@ impl<'a> Structure<'a> {
                 && default.is_none_or(|d| {
                     d < q
                         || (self.lang == Some(Lang::Bash)
-                            && node_at(root, d).kind() == "string_content")
+                            && node_at(root, d).kind() == "string_content"
+                            && !matches!(self.text.char_at(d), Some('(' | '[' | '{')))
                 })
             {
                 p = q;

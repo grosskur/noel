@@ -322,6 +322,9 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
     if let Some(quoted) = elixir_quote_at(st, pos) {
         return quoted;
     }
+    if st.shell_variable_redirect(pos) {
+        return st.open_quote_on_line(pos, "\"'").is_some();
+    }
     // These modes use a textual // search, including in strings.
     if matches!(st.lang, Some(Lang::Proto | Lang::GoWork)) {
         return false;

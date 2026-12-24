@@ -1,0 +1,10 @@
+# A continued argument lines up under the command even with a missing quote.
+--- file a.sh
+case "$1" in
+    start) run <point>@" ;;
+    *)
+	echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

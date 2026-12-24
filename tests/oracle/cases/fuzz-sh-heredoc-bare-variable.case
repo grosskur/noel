@@ -1,0 +1,11 @@
+# An unquoted variable after the redirect leaves the next line in shell syntax.
+--- file a.sh
+f() {
+    local x=1
+    cat <<$word
+line<point>
+END
+}
+--- mode bash-ts-mode
+--- keys
+RET

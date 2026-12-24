@@ -1,0 +1,11 @@
+# Commenting out the opener leaves the closing brace unmatched.
+--- file a.sh
+# f() {
+    cat <<END
+text
+END
+}
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+TAB

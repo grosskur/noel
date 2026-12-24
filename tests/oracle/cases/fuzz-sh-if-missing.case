@@ -1,0 +1,10 @@
+# After a stray fi the next command follows the preceding body.
+--- file a.sh
+foo() {
+  # if yes; then
+	echo "$1"
+  fi<point>
+}
+--- mode bash-ts-mode
+--- keys
+M-j

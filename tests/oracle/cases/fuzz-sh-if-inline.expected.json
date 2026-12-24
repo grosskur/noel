@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {x\n       If [ -n \"$1\" ]; then\n\t  echo \"$1\"\n      fi\n      }\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {x\n  If [ -n \"$1\" ]; then\n    echo \"$1\"\n  fi\n}\n"
+  },
+  "minibuffer": null
+}

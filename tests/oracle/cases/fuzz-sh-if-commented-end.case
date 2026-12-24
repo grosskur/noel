@@ -1,0 +1,11 @@
+# A commented closing bracket leaves fi under the test operator.
+--- file a.sh
+foo() {
+    if [ -n
+    # "$1" ]; then
+    echo "$1"
+<point>  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

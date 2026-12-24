@@ -1,0 +1,7 @@
+# The missing test leaves no body column after an inline brace.
+--- file a.sh
+foo() { if ; then echo "$1" fi }
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

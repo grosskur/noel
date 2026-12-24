@@ -1,0 +1,9 @@
+# A missing newline after the terminator can leave the next pattern split before its closing parenthesis.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;echo "unknown"
+<point>) ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

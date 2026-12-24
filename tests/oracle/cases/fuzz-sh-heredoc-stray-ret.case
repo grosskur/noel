@@ -1,0 +1,10 @@
+# An unmatched brace after the terminator also anchors the following newline.
+--- file a.sh
+ # f() {
+    cat <<END
+text
+END
+}<point>
+--- mode bash-ts-mode
+--- keys
+RET

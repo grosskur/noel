@@ -1,0 +1,11 @@
+# After the stray closer, the next command resumes the body column.
+--- file a.sh
+for i in "$@"; do
+    grep -n x "$i" | sort
+# done
+
+    a
+    ) <point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

@@ -1,0 +1,10 @@
+# A split word after a stray closing parenthesis starts one level in.
+--- file a.sh
+foo() {
+  i)<point>f [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,10 @@
+# The unfinished heredoc extends past the parser’s empty end token.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+# Hello, $name
+aaaa<point><eof>
+--- mode bash-ts-mode
+--- keys
+C-M-u

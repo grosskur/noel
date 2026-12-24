@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "f() {\n    cat <<$word\nhello\nEND\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No defun detected at point",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "f() {\n    cat <<$word\nhello\nEND\n}\n"
+  },
+  "minibuffer": null
+}

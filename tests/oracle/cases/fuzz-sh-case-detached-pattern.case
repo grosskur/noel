@@ -1,0 +1,9 @@
+# An initial detached pattern closer leaves the next line under the command name.
+--- file a.sh
+# case x in
+)start<point>
+    *) echo hi ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

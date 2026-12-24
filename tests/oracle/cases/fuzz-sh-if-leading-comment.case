@@ -1,0 +1,10 @@
+# A comment split off the first command starts at the margin.
+--- file a.sh
+comment<point> # note
+  if [ -n "$then" ]; 1
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

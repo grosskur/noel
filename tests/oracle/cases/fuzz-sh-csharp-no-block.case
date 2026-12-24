@@ -1,0 +1,6 @@
+# A bare top-level operator has no block to indent within.
+--- file a.cs
+a =<point><eof>
+--- mode csharp-ts-mode
+--- keys
+RET

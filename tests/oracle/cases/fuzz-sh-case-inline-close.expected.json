@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "case x in\n    start) run esac\n\t   ",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "case x in\n    start) run esac"
+  },
+  "minibuffer": null
+}

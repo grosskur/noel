@@ -1,0 +1,10 @@
+# Past unmatched closers a quoted command can supply the column.
+--- file a.sh
+[ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+ <point><eof>
+--- mode bash-ts-mode
+--- keys
+M-;

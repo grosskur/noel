@@ -1,0 +1,10 @@
+# An orphan do still indents a new comment one level.
+--- file a.sh
+for -n x | sort
+done
+
+ item in "$@"; do
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+M-;

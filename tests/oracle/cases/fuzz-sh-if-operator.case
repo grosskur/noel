@@ -1,0 +1,7 @@
+# With no quoted argument the test anchors the next command.
+--- file a.sh
+f() { if [ x ]; then echo hi fi }
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

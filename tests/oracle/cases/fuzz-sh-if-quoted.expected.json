@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "f() { if [ x ]; then echo \"hi\nthere\" fi }\n\n\t\t     ",
+  "point": 51,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "f() { if [ x ]; then echo \"hi\nthere\" fi }\n"
+  },
+  "minibuffer": null
+}

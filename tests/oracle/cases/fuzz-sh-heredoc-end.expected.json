@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "echo hi\n    cat <<END\ntext\nEND\n    echo ok\n",
+  "point": 43,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "echo hi\n    cat <<END\ntext\nEND\n    echo ok\n"
+  },
+  "minibuffer": null
+}

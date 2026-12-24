@@ -1,0 +1,10 @@
+# An unfinished second pattern already anchors its continuation.
+--- file a.sh
+case "$1" in
+    start) run ;;
+ x<point>
+
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

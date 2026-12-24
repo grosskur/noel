@@ -1,0 +1,12 @@
+# A missing terminator leaves a brace to align with the earlier expansion.
+--- file a.sh
+f() {
+    local x=${1:-ok}
+    cat <<END
+hello
+# END
+
+<point>}
+--- mode bash-ts-mode
+--- keys
+RET

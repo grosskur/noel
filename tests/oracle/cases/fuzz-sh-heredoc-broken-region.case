@@ -1,0 +1,11 @@
+# Region indentation recovers from an edited delimiter.
+--- file a.sh
+<point>f(){
+    local x=${1:-ok}
+    cat <<En d, $x
+
+ENDEND
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

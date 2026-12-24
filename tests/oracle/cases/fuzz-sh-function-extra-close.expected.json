@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet() )cal name=${1:-world}\t#\n\t \n    echo hello\n}\n",
+  "point": 35,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() )cal name=${1:-world}\t#\n    echo hello\n}\n"
+  },
+  "minibuffer": null
+}

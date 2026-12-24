@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "for item in \"$@\"; grep\n\t    # comment\n\t    \ndo - x | sort\ndone\n",
+  "point": 1,
+  "mark": 64,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "for item in \"$@\"; grep\n# comment\n    \n    do - x | sort\ndone\n"
+  },
+  "minibuffer": null
+}

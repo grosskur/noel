@@ -1,0 +1,9 @@
+# A broken loop after unmatched closing parentheses reports the virtual column.
+--- file a.sh
+for
+    ))<point>file in "$@"; do
+    ls
+done
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,9 @@
+# An unfinished double quote in a second clause keeps the new line empty.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;
+    *) echo "<point>
+esac
+--- mode bash-ts-mode
+--- keys
+RET

@@ -1,0 +1,9 @@
+# A repeated header uses the trailing in to indent the first pattern.
+--- file a.sh
+case "$a1é" incase "$a1é" in<point>
+    start) run "$@" ;;
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,8 @@
+# A missing in can leave the last quote spanning the next clause.
+--- file a.sh
+case "$1" run "$@"<point>
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

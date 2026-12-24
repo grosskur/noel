@@ -1,0 +1,10 @@
+# A blank line after the terminator inside an open function stays indented.
+--- file a.sh
+f() {
+    cat <<END
+text
+END
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

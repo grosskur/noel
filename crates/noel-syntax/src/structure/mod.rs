@@ -482,11 +482,28 @@ impl<'a> Structure<'a> {
         root.has_error() && self.unclosed_quote(self.text.point_min()..pos).is_some()
     }
 
+    /// A bare variable after '<<' does not begin a shell literal even
+    /// when the grammar has made a here-document of the following text.
+    pub fn shell_variable_redirect(&self, pos: usize) -> bool {
+        if self.lang != Some(Lang::Bash) {
+            return false;
+        }
+        let Some(root) = self.tree.map(|tree| tree.root_node()) else {
+            return false;
+        };
+        let start = self.text.line_beginning(pos);
+        root.descendant_for_byte_range(start, start)
+            .is_some_and(|leaf| {
+                crate::up::chain(root, leaf)
+                    .any(|n| syntax::heredoc_body(n) && !self.shell_heredoc_literal(n))
+            })
+    }
+
     /// Shell expansions in an unterminated string can leave the
     /// next lines outside any string node. A quoted expansion may
     /// carry across blank lines before the next edit closes it.
     pub fn shell_string_continuation(&self, pos: usize) -> bool {
-        if self.lang != Some(Lang::Bash) {
+        if self.lang != Some(Lang::Bash) || self.shell_variable_redirect(pos) {
             return false;
         }
         let Some(tree) = self.tree else {
@@ -651,12 +668,12 @@ impl<'a> Structure<'a> {
 
     /// The extent of the first comment that starts in `from..to`.
     pub fn comment_between(&self, from: usize, to: usize) -> Option<Range<usize>> {
-        if self.ruby_heredoc_code(from) {
+        if self.ruby_heredoc_code(from) || self.shell_variable_redirect(from) {
             return self
                 .text
                 .chars_from(from)
                 .take_while(|&(p, _)| p < to)
-                .find(|&(_, c)| c == '#')
+                .find(|&(p, c)| c == '#' && !self.shell_symbol_hash(p))
                 .filter(|&(p, _)| self.open_quote_on_line(p, "\"'`").is_none())
                 .map(|(p, _)| p..self.text.line_limit(p));
         }
@@ -979,16 +996,28 @@ impl<'a> Structure<'a> {
                     kind: RegionKind::Plain(syntax::Table::code(self.lang)),
                 };
             }
+            if self.lang == Some(Lang::Bash)
+                && step > 0
+                && matches!(region.kind, RegionKind::Inside { comment: true, .. })
+            {
+                // A bracket found inside a comment may pair with one
+                // in code after the newline.
+                region = Region {
+                    lo: p,
+                    hi: self.text.point_max(),
+                    kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                };
+            }
             // Bash places string fences on the newlines around the
             // whole heredoc, including the end marker. Inside them the
             // character scan can pass between expansions and text.
+            let mut heredoc = false;
             if sexp
                 && self.lang == Some(Lang::Bash)
-                && let Some(body) = self.shell_heredoc(p, step)
+                && let Some((lo, end)) = self.shell_fences(p, step)
             {
-                let lo = self.out_of_string(body, -1);
-                let hi = self.out_of_string(body, 1);
-                let closed = self.shell_heredoc_closed(body);
+                let closed = end.is_some();
+                let hi = end.unwrap_or(self.text.point_max());
                 if step > 0 && (p == lo || (closed && p + 1 == hi)) && p >= self.floor {
                     if p != lo || !closed {
                         return Err(self.scan_error(
@@ -1004,6 +1033,7 @@ impl<'a> Structure<'a> {
                     p = lo;
                     continue;
                 }
+                heredoc = true;
                 region = Region {
                     lo: (lo + 1).max(self.floor).min(p),
                     hi: if closed {
@@ -1015,6 +1045,16 @@ impl<'a> Structure<'a> {
                 };
             }
             if sexp && self.lang == Some(Lang::Bash) {
+                // After a bare redirect the parser can take the
+                // next line's # for the delimiter. The apparent
+                // heredoc body is ordinary shell syntax.
+                if self.shell_variable_redirect(p) {
+                    region = Region {
+                        lo: self.floor.max(self.text.point_min()).min(p),
+                        hi: self.text.point_max(),
+                        kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+                    };
+                }
                 if step > 0
                     && self.text.char_at(p) == Some('#')
                     && !self.shell_symbol_hash(p)
@@ -1033,6 +1073,10 @@ impl<'a> Structure<'a> {
                         && node.parent().is_some_and(|n| n.is_error())
                     {
                         region.hi = self.text.point_max();
+                        if step < 0 {
+                            region.lo = self.floor.max(self.text.point_min());
+                            region.kind = RegionKind::Plain(syntax::Table::code(self.lang));
+                        }
                     } else if node.kind() == "string" && step > 0 {
                         // Starting inside a string, the syntax scan
                         // can encounter a line comment before it
@@ -1130,6 +1174,9 @@ impl<'a> Structure<'a> {
                     } else {
                         q
                     };
+                }
+                Ok(None) if heredoc && step < 0 => {
+                    return Err(self.scan_error("Unbalanced parentheses", p, region.lo));
                 }
                 Ok(None) => {
                     p = if step > 0 { region.hi } else { region.lo };
@@ -1266,6 +1313,16 @@ impl<'a> Structure<'a> {
                 {
                     region.hi = end - 1;
                 }
+            }
+            if self.lang == Some(Lang::Bash)
+                && inc < 0
+                && let Some(tree) = self.tree
+                && self.shell_heredoc(p, inc).is_none()
+                && let Some(lo) = shell::damaged_heredoc_start(self.text, tree.root_node(), p)
+            {
+                p = lo;
+                left -= inc;
+                continue;
             }
             if self.lang == Some(Lang::Bash)
                 && let Some(body) = self.shell_heredoc(p, inc)
@@ -1457,6 +1514,26 @@ impl<'a> Structure<'a> {
         Ok(p)
     }
 
+    fn shell_fences(&self, pos: usize, step: i64) -> Option<(usize, Option<usize>)> {
+        if let Some(body) = self.shell_heredoc(pos, step) {
+            return Some((
+                self.out_of_string(body, -1),
+                self.shell_heredoc_closed(body)
+                    .then(|| self.out_of_string(body, 1)),
+            ));
+        }
+        // A bare redirect can lack both a body and an end token.
+        // Only scans crossing a newline can reach the missing fence.
+        let at = if step > 0 && self.text.char_at(pos) == Some('\n') {
+            pos + 1
+        } else if step < 0 && self.text.char_before(pos) == Some('\n') {
+            pos
+        } else {
+            return None;
+        };
+        shell::damaged_heredoc_fences(self.text, self.tree?.root_node(), at, true)
+    }
+
     fn shell_heredoc(&self, pos: usize, step: i64) -> Option<Node<'a>> {
         let root = self.tree?.root_node();
         // The newline before a body and the one after its end
@@ -1494,7 +1571,11 @@ impl<'a> Structure<'a> {
     // variable reference as the start of the delimiter.
     fn shell_heredoc_literal(&self, body: Node) -> bool {
         !body.prev_sibling().is_some_and(|start| {
-            start.kind() == "heredoc_start" && self.text.char_at(start.start_byte()) == Some('$')
+            start.kind() == "heredoc_start"
+                && (self.text.char_at(start.start_byte()) == Some('$')
+                    || start.prev_sibling().is_some_and(|redirect| {
+                        self.text.bol(start.start_byte()) != self.text.bol(redirect.start_byte())
+                    }))
         })
     }
 

@@ -1,0 +1,7 @@
+# A closing keyword on a command line still leaves a continuation under its first word.
+--- file a.sh
+case x in
+    start) run esac<point><eof>
+--- mode bash-ts-mode
+--- keys
+M-j

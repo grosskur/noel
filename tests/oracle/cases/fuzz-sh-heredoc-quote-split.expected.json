@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet() {\n    echo hi\n    cat <<$foo\na '# x'\n\nEOF\n}\n",
+  "point": 46,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() {\n    echo hi\n    cat <<$foo\na '# x'\nEOF\n}\n"
+  },
+  "minibuffer": null
+}

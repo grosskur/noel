@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "EOF }\ngreet() { local name=${1:-world} cat <<EOF Hello, $name\n",
+  "point": 62,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "EOF }\ngreet() { local name=${1:-world} cat <<EOF Hello, $name\n"
+  },
+  "minibuffer": null
+}

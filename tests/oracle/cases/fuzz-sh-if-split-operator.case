@@ -1,0 +1,11 @@
+# Align both halves of a split operator inside a test.
+--- file a.sh
+foo() {<point>if
+     [ -
+       n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q

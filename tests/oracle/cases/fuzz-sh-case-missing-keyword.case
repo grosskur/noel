@@ -1,0 +1,9 @@
+# A command ending in in does not supply the opening keyword for a later pattern.
+--- file a.sh
+bcase "$1" in
+start) run "$@" ;;
+<point>    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

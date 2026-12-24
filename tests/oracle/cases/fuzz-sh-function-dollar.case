@@ -1,0 +1,11 @@
+# A comment after an incomplete expansion stays under the declaration.
+--- file a.sh
+greet() {
+    local name=$<point>{1:-world}
+    cat <<EOF
+Hello, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+RET C-x C-; TAB RET C-j C-y M-c C-M-b M-q

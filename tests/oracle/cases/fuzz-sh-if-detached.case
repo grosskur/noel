@@ -1,0 +1,9 @@
+# A bracketed argument containing a string anchors a detached then.
+--- file a.sh
+<point>.if [ -n "$1" ]; then
+    echo "$1"
+    fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

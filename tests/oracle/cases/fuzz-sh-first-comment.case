@@ -1,0 +1,10 @@
+# The indentation of a leading comment stays with the comment.
+--- file a.sh
+ # note
+foo() {
+  echo hi
+}
+ shell<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

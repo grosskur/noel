@@ -1,0 +1,9 @@
+# Breaking after a single input redirect keeps the command column.
+--- file a.sh
+f() {
+    cat <<point>
+name
+}
+--- mode bash-ts-mode
+--- keys
+RET

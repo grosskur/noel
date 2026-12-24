@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "for i in \"$@\"; do\n    grep -n x \"$i\" | sort\n# done\n\n    a\n\t )",
+  "point": 62,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "for i in \"$@\"; do\n    grep -n x \"$i\" | sort\n# done\n\n    a\n    )"
+  },
+  "minibuffer": null
+}

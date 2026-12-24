@@ -1,0 +1,11 @@
+# Adjacent closing parentheses do not start a separate command.
+--- file a.sh
+# shell comment
+foo()<point> {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-u 3 ) M-j

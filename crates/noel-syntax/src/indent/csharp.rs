@@ -120,7 +120,10 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
         && (cx.start == cx.text.len() || cx.starts_with("}"))
         && last.is_some_and(|n| {
             n.is_error()
-                && (!cx.blank || n.end_byte() + 1 == cx.start)
+                // A stray operator outside a block has no enclosing
+                // declaration to continue on the new line.
+                && (!cx.blank || (n.end_byte() + 1 == cx.start
+                    && n.children(&mut n.walk()).any(|c| c.kind() == "{")))
                 && n.children(&mut n.walk()).all(|c| !c.has_error())
         });
     if (!cx.opts.major_mode || typing)

@@ -1,0 +1,11 @@
+# When then is split, align the next line with the previous command.
+--- file a.sh
+foo() {
+  if [ x ]; th
+en
+    echo "$1"<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

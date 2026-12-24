@@ -1,0 +1,11 @@
+# An empty parenthesis pair can start in the first column.
+--- file a.sh
+# shell comment
+foo<point>() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-SPC C-SPC C-M-f M-- C-M-o C-M-k C-M-t C-M-n a RET

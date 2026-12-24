@@ -1550,8 +1550,18 @@ impl<'s, 't> Units<'s, 't> {
                 .node
                 .prev_named_sibling()
                 .is_some_and(|n| n.kind() == "case_item");
+        // An intervening malformed word between 'in' and the
+        // pattern prevents the syntax scan recognizing that arm.
+        let damaged_pattern = self.st.lang == Some(Lang::Bash)
+            && top.node.kind() == "case_item"
+            && top.node.prev_named_sibling().is_some_and(|n| {
+                n.is_error()
+                    || (n.kind() == "comment"
+                        && n.prev_named_sibling().is_some_and(|n| n.is_error()))
+            });
         let brackets = (angle || text.contains(['(', '[', '{', ')', ']', '}']))
             && (top.node.is_error()
+                || damaged_pattern
                 || (top.node.has_error() && !case_close)
                 || [('(', ')'), ('[', ']'), ('{', '}'), ('<', '>')]
                     .iter()
@@ -1888,6 +1898,25 @@ impl<'s, 't> Items<'s, 't> {
                 {
                     pos = comment.start_byte();
                 }
+            } else if c == ';' && t.char_before(pos) == Some(';') {
+                return true;
+            } else if separated && c == 'n' && pos > self.lo && t.char_before(pos) == Some('i') {
+                // The same pattern syntax applies to the first word
+                // after 'in', even in an unfinished for loop.
+                return pos == self.lo + 1
+                    || t.char_before(pos - 1).is_some_and(char::is_whitespace);
+            } else if !separated
+                && matches!(c, '"' | '\'' | '}')
+                && let Some(tree) = self.st.tree
+                && let root = tree.root_node()
+                && let Some(word) =
+                    crate::up::chain(root, super::treesit::node_at(root, p)).find(|n| {
+                        matches!(n.kind(), "string" | "raw_string" | "expansion")
+                            && n.end_byte() == p + 1
+                    })
+            {
+                pattern = true;
+                pos = word.start_byte();
             } else if c == '{' {
                 return pos > self.lo && matches!(t.char_before(pos), Some(' ' | '\t'));
             } else if c == '|' {

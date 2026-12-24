@@ -1,0 +1,11 @@
+# A quoted hash following a variable redirect does not begin a shell comment.
+--- file a.sh
+greet() {
+    echo hi
+    cat <<$foo
+a '# x'<point>
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+M-;

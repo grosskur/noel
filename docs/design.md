@@ -2299,8 +2299,17 @@ one column at a time.
 
 Interactive shell indentation uses the surrounding keywords, operators
 and comments when a line break leaves an incomplete command, test,
-case pattern or function header. A heredoc keeps its text through the
-closing word. In CMake a continuation can still use the command's
+case pattern or function header. The end of a `case` arm can return
+to the pattern column even if a string in the arm spans several lines.
+Even when an edit leaves `do` without a loop header, it can indent
+the next comment one level.
+A heredoc keeps its text through the exact closing word. The following
+command can inherit the indentation of the line with the redirect.
+For a bare variable in `<<$word`, Emacs's editing commands can treat
+the following lines as shell code, including for comments and filling.
+These rules apply during editing. The standalone formatter is unchanged.
+
+In CMake a continuation can still use the command's
 indentation while its arguments are incomplete. In HCL and Terraform,
 rebuilding a line's indentation deletes back from the first nonblank
 character. Undo can return point there even when the column did not
@@ -2492,9 +2501,10 @@ Indentation strategies, per language:
    `statement_list` and takes the block's indentation. Interactive
    indentation leaves later statements where they are, as in
    `go-ts-mode`. The standalone Go rules still follow gofmt.
-   When a new C# declaration at the end of the
-   buffer has no block node yet, its braces can still supply
-   indentation. In C, a missing alignment anchor stops electric
+   When a new C# declaration at the end of the buffer has no block
+   node yet, its braces can still supply indentation. A stray
+   operator after a complete declaration supplies no such anchor.
+   In C, a missing alignment anchor stops electric
    indentation quietly. An explicit indentation command reports the
    error and leaves the current batch untouched.
    The standalone formatter retains its bracket-based fallback.
@@ -2819,8 +2829,11 @@ formatter-clean code, reindenting every line must change nothing.
     command argument can contain an unmatched bracket even when
     tree-sitter reports no error.
     List motion enters double-quoted strings and skips
-    single-quoted patterns. A hash attached to a word is part of that
-    word, including after an escaped space.
+    single-quoted patterns. A shell `case` pattern can include adjacent
+    quoted words and parameter expansions. Its final parenthesis
+    needn't close a list. A hash attached to a word is part of that
+    word, including after an escaped space. A scan starting inside a
+    comment can match an opening bracket with one on the next line.
   - In CMake buffers, motion uses the major mode's hash comment and
     double quote syntax even within bracket arguments. A backslash
     can escape a hash. Standalone grammar queries keep the bracket

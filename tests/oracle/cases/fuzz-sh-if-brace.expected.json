@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {\n    echo\n       [ x ]\n  if yes; then\n x\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n    echo [ x ]\n  if yes; then\n x\n}\n"
+  },
+  "minibuffer": null
+}

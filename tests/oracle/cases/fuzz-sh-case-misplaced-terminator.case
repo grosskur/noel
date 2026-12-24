@@ -1,0 +1,10 @@
+# A terminator beyond a broken pattern aligns with the case subject.
+--- file a.sh
+case "$1" in
+    run "$@") start<point> ;;
+ x
+ <mark>
+esac
+--- mode bash-ts-mode
+--- keys
+RET

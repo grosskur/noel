@@ -1,0 +1,10 @@
+# The hash after a bare variable redirect still starts a line comment.
+--- file a.sh
+f() {
+    cat <<$word
+hello # one    two<point>
+END
+}
+--- mode bash-ts-mode
+--- keys
+M-q

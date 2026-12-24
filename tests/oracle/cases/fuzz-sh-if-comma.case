@@ -1,0 +1,10 @@
+# The then keyword still aligns with if before a comma.
+--- file a.sh
+foo() {
+  if [ x ]; echo
+    then,<point> "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

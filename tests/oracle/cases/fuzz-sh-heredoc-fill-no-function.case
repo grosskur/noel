@@ -1,0 +1,10 @@
+# Filling code after a bare variable redirect looks for a complete function.
+--- file a.sh
+f() {
+    cat <<$word
+hello<point>
+END
+}
+--- mode bash-ts-mode
+--- keys
+M-q

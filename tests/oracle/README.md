@@ -97,7 +97,8 @@ the [Bash, HCL and CMake replay](campaign.md#bash-hcl-and-cmake),
 the [Java, TypeScript and Ruby replay](campaign.md#java-typescript-and-ruby),
 the [JSON, text and Elixir replay](campaign.md#json-text-and-elixir),
 the [MHTML, Go and Bazel replay](campaign.md#mhtml-go-and-bazel),
-and the [Protobuf, Markdown and JavaScript replay](campaign.md#protobuf-markdown-and-javascript).
+the [Protobuf, Markdown and JavaScript replay](campaign.md#protobuf-markdown-and-javascript),
+and the [Bash editing replay](campaign.md#bash-editing).
 
 Choose an output directory per campaign. The default is
 `target/oracle-fuzz`. Worker count defaults to available parallelism.

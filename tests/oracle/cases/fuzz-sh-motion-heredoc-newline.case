@@ -1,0 +1,8 @@
+# The opening newline remains a fence without a heredoc body.
+--- file a.sh
+EOF }
+greet() { local name=${1:-world} cat <<EOF Hello, $name
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+C-M-u

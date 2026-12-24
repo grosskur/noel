@@ -1,0 +1,10 @@
+# An operand after a line break aligns with the first condition word.
+--- file a.sh
+foo() {
+  if a<point> "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

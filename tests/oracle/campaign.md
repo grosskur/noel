@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Fifteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Sixteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -22,8 +22,9 @@ The [eleventh](#bash-hcl-and-cmake) covered Bash, HCL and CMake.
 The [twelfth](#java-typescript-and-ruby) covered Java, TypeScript and Ruby.
 The [thirteenth](#json-text-and-elixir) covered JSON, text and Elixir.
 The [fourteenth](#mhtml-go-and-bazel) covered MHTML, Go and Bazel.
-The [fifteenth](#protobuf-markdown-and-javascript) covers Protobuf,
+The [fifteenth](#protobuf-markdown-and-javascript) covered Protobuf,
 Markdown and JavaScript.
+The [sixteenth](#bash-editing) covers Bash editing.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -1546,6 +1547,76 @@ Bash was `M-j` in 12, `RET` in seven, `TAB` in six, `C-M-\` in four,
 `M-;` in three, `C-M-u` and `C-M-b` in two each and `M-q` in one.
 The HTML case (2028123018) first differs on `C-M-t` in a damaged tag.
 
+## Bash editing
+
+The sixteenth replay gained **37 exact matches** over `8c10c1a`, all
+in the supplementary Bash sessions. Every previous match held.
+The supplementary set now includes the 3,500 inputs added in the
+fifteenth round. The counts use the original Emacs recordings.
+
+| Saved inputs | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,911 | 33 | 33 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Original review | 4,000 | 0 | 0 | 0 |
+| Primary total | 104,410 | 33 | 33 | 57 |
+| Supplementary | 47,439 | 82 | 45 | 16 |
+
+All 1,095 primary and 2,084 supplementary Bash sessions matched.
+Of 500 fresh Bash inputs per profile, 12 in `languages` and 30 in
+`varied` differed on the previous build. A further 500 general
+inputs found one C# difference. All 1,500 matched on replay and
+again in a second run against live Emacs. The 422 command prefixes
+from the 37 saved sessions and 493 from the 43 fresh sessions all
+matched. Of the 88 new batch cases, 86 failed on the previous build.
+
+- Interactive Bash indentation uses the surviving parts of a
+  function header, conditional, loop or pattern to find the next
+  column. A `case` arm ending after a multiline string can still
+  return to the pattern column. A closing parenthesis separated
+  from a function signature can supply an indentation anchor.
+  [Adjacent parentheses](cases/fuzz-sh-function-adjacent-close.case)
+  behave differently.
+- A here document can extend to its exact terminator even after
+  the parser loses the body. Indentation after it can use the
+  command that opened the redirect. With a bare variable after
+  `<<`, comment and fill commands can see shell syntax on the
+  following lines. Filling an empty comment into another preserves
+  the original padding and adds the joining space.
+- Expression motion recognizes quoted words and expansions within
+  a pattern. A bracket inside a comment can pair with a bracket in
+  code on the next line. Backward motion in an unfinished here
+  document can still reach the opening newline.
+- In C#, a stray operator after a closed declaration no longer
+  indents a new line as if it were inside an open block.
+
+All 12,005 earlier Bash position checks and 5,916 C# checks matched.
+Separate exploratory checks at 1,327 positions in incomplete examples
+found 252 differences, down from 583. These probes still expose gaps
+in indentation under malformed patterns and tests. Across 5,037
+additional Bash motion checks, differences fell from 219 to 116,
+including some in partially quoted strings and damaged here documents.
+All 165 checks for pattern motion and bracket matching passed.
+None of these sets lost a match.
+
+The headless fuzzer ran 2,000 ordinary and 500 narrowed sessions of
+150 steps without a panic or hang. It used `C-g` to end 59 ordinary
+sessions and one narrowed session.
+
+### Remaining comparisons
+
+Recording the 78 differences again with the current harness gave
+76 matches, including all 73 SQL inputs, one text input and both
+Markdown inputs. The original counts above retain these differences.
+In HTML seed 2028123018, `C-M-t` still transposes different text
+in a damaged tag. In MHTML seed 2027045220, point after redo still
+differs in batch mode. The [terminal case](../oracle-tty/cases/fuzz-pmj-mhtml-redo-80x24.case)
+matches with redisplay between commands.
+
+The 73 missing recordings are separate failures in HCL (44) and
+Terraform (29). Of those inputs, 68 include `C-M-h` or `C-M-e`.
+That count alone does not identify which command timed out.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1718,6 +1789,13 @@ done
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028623000
 just fuzz 2000 2028620000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028622000
+NOEL_FUZZ_PROFILE=languages NOEL_FUZZ_MODE=bash-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2028700000
+NOEL_FUZZ_PROFILE=varied NOEL_FUZZ_MODE=bash-ts-mode NOEL_FUZZ_REDUCE=0 \
+    just oracle-fuzz 500 2028710000
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028723000
+just fuzz 2000 2028720000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028722000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

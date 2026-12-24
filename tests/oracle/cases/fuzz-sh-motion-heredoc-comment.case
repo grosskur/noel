@@ -1,0 +1,10 @@
+# Scanning back past a comment reaches the open heredoc fence.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+# Hello, $name
+<point>}
+--- mode bash-ts-mode
+--- keys
+C-M-b

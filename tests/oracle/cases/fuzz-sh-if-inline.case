@@ -1,0 +1,10 @@
+# A misplaced then can use the enclosing brace for its virtual column.
+--- file a.sh
+<point>foo() {x
+  If [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-q

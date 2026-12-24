@@ -1,0 +1,8 @@
+# Punctuation after case leaves the following subject indented.
+--- file a.sh
+case.<point> "$1" in
+    start) run ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

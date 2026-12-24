@@ -1,0 +1,7 @@
+# A stray dot after a complete class cannot continue a member expression.
+--- file a.cs
+class A {}
+.<point><eof>
+--- mode csharp-ts-mode
+--- keys
+RET

@@ -1,0 +1,8 @@
+# A quoted command can anchor a continuation even across a blank line.
+--- file a.sh
+f() { if [ x ]; then echo "hi
+there" fi }
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+M-j

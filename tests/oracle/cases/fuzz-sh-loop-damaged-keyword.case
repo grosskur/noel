@@ -1,0 +1,9 @@
+# With a damaged do, the word list remains the continuation anchor.
+--- file a.sh
+for item in "$@"; go
+    echo x
+done
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+RET

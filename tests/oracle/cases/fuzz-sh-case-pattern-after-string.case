@@ -1,0 +1,8 @@
+# A detached closer after a multiline quoted shell word starts one level in.
+--- file a.sh
+x" in
+  pat "$x<point>) run ;;
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,11 @@
+# A blank in a broken test can line up with its first operand.
+--- file a.sh
+# shell comment
+foo() {
+  if [ -n "$1" <point>]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j C-j RET C-M-n C-M-n ) M-b M-t M-; RET

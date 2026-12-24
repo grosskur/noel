@@ -1,0 +1,11 @@
+# The nearest unmatched bracket wins inside an unclosed string.
+--- file a.sh
+#!/bin/bash
+for file in "$@"; do
+    grep -n '^key=' "$
+b | sort
+done
+(<point><eof>
+--- mode bash-ts-mode
+--- keys
+C-M-u

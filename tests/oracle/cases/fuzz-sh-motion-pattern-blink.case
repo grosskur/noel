@@ -1,0 +1,9 @@
+# A single word after in can be a case pattern while editing.
+--- file a.sh
+#!/bin/bash
+for file  in "$@"<point>; do
+    grep -n '^key=' "$file" | sort
+done
+--- mode bash-ts-mode
+--- keys
+)

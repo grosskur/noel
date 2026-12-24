@@ -8,8 +8,14 @@ use super::rules::{
 use super::{Cx, Indentation, children, generic, skip_blanks};
 
 mod editing;
+mod redirect;
 
 pub(crate) fn indent(cx: &Cx) -> Indentation {
+    if cx.opts.major_mode
+        && let Some(ind) = redirect::indent(cx)
+    {
+        return ind;
+    }
     // When splitting "<<word" before the delimiter the new line is
     // still a command continuation, not yet here-document data.
     if cx.opts.major_mode
@@ -324,7 +330,17 @@ fn column(cx: &Cx, leaf: Node) -> Option<usize> {
     }
     if parent.kind() == "program" {
         if !parent.has_error() {
-            return Some(cx.column(parent.start_byte()));
+            // A file starting with a comment has no command column
+            // to inherit. Its indentation belongs to the comment.
+            return Some(
+                if cx.opts.major_mode
+                    && parent.named_child(0).is_some_and(|n| n.kind() == "comment")
+                {
+                    0
+                } else {
+                    cx.column(parent.start_byte())
+                },
+            );
         }
         if cx.blank
             && generic::last_token_before(cx, parent, cx.start).is_some_and(|n| {

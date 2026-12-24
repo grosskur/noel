@@ -1,0 +1,11 @@
+# Indent the unfinished inner test after a detached then.
+--- file a.sh
+foo() {
+"$1" ]; then
+  if [ <point>-n
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+TAB

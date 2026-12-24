@@ -1,0 +1,9 @@
+# A missing fi leaves the bracket as a closing brace anchor.
+--- file a.sh
+foo() {
+  if [ -n "$1" ]; then
+    # echo hi
+<point>}
+--- mode bash-ts-mode
+--- keys
+RET

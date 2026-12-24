@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "for item in \"$@\"; go\n    echo x\ndone\n\n\t    ",
+  "point": 44,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "for item in \"$@\"; go\n    echo x\ndone\n"
+  },
+  "minibuffer": null
+}

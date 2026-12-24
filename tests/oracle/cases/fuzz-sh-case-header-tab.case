@@ -1,0 +1,10 @@
+# TAB after a broken case header applies the same pattern indentation as a newline.
+--- file a.sh
+case "$x" incase "$x" in
+
+<point>    start) run "$@" ;;
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

@@ -1,0 +1,10 @@
+# A comment does not hide the word list of a malformed loop.
+--- file a.sh
+<point>for item in "$@"; grep
+# comment
+    <mark>
+    do - x | sort
+done
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

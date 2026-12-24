@@ -1,0 +1,11 @@
+# A list starting in a comment can end in the code below it.
+--- file a.sh
+ # greet()<point> {
+ #    local name=${1:-world}
+    cat <<EOF
+Hello, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-n

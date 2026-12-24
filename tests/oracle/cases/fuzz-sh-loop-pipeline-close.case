@@ -1,0 +1,11 @@
+# A stray closer after a quoted pipeline aligns with its first argument.
+--- file a.sh
+for i in "$@"; do
+    grep -n x "$i" | sort
+# done
+
+    a
+    )<point><eof>
+--- mode bash-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "greet()     # local( name=${1:-world}\n <<EOF\nHello, $name\nEOF\n}\n",
+  "point": 63,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet()     # local( name=${1:-world}\n <<EOF\nHello, $name\nEOF\n}\n"
+  },
+  "minibuffer": null
+}

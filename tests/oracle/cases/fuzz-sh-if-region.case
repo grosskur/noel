@@ -1,0 +1,11 @@
+# Commenting part of the test first indents its remaining argument.
+--- file a.sh
+# shell comment
+foo() {<point>
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-\ C-/ M-t M-@ M-;

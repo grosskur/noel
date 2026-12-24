@@ -1,0 +1,11 @@
+# Quoting the delimiter leaves the body literal.
+--- file a.sh
+f() {
+    local x=1
+    cat <<"$word"
+line<point>
+END
+}
+--- mode bash-ts-mode
+--- keys
+RET

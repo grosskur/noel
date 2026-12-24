@@ -1,0 +1,12 @@
+# After removing fi the next command uses its sibling column.
+--- file a.sh
+foo() {
+    if [ -n
+    # "$1" ]; then
+    echo "$1"
+
+	 <point>
+}
+--- mode bash-ts-mode
+--- keys
+M-j

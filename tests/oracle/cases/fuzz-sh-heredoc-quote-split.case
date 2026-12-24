@@ -1,0 +1,11 @@
+# A line break after a quoted hash does not continue a comment.
+--- file a.sh
+greet() {
+    echo hi
+    cat <<$foo
+a '# x'<point>
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,8 @@
+# A closing parenthesis after the signature can start a command.
+--- file a.sh
+greet() )cal name=${1:-world}	#<point>
+    echo hello
+}
+--- mode bash-ts-mode
+--- keys
+RET

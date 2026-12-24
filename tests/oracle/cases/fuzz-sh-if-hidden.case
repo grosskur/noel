@@ -1,0 +1,10 @@
+# A commented header leaves then aligned with the enclosing block.
+--- file a.sh
+<point>foo() {
+  # if yes
+    echo x
+  then
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

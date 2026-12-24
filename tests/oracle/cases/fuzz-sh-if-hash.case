@@ -1,0 +1,11 @@
+# A hash attached to a word can leave the command outside its parse node.
+--- file a.sh
+foo() {
+  if [ yes ]; then
+    ecx# ho
+    "$1"<point>
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

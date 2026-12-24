@@ -1,0 +1,10 @@
+# Two commands in a damaged function can align just after its brace.
+--- file a.sh
+foo() {
+    echo<point> [ x ]
+  if yes; then
+ x
+}
+--- mode bash-ts-mode
+--- keys
+M-j

@@ -1,0 +1,9 @@
+# A closing parenthesis after the previous arm has punctuation syntax.
+--- file a.sh
+case "$1" in
+    start) run "$@" ;;
+<point>)* echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+C-M-k

@@ -1,0 +1,11 @@
+# At the end of the buffer the leading comment does not indent a new line.
+--- file a.sh
+
+ # note
+foo() {
+  echo hi
+}
+<point><eof>
+--- mode bash-ts-mode
+--- keys
+M-j

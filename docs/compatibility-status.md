@@ -1,5 +1,27 @@
 # Terminal Emacs compatibility after the review
 
+## Bash editing
+
+The [sixteenth replay](../tests/oracle/campaign.md#bash-editing)
+resolved **all 37 saved Bash differences**. All 3,179 Bash sessions
+now match, including edits to unfinished functions, conditionals,
+loops, `case` arms and here documents. The batch suite gained 88
+cases, including two for C# indentation. All 1,500 fresh sessions
+matched. Separate probes still found differences in malformed shell
+syntax, particularly when moving point or indenting a broken command.
+
+**Filling can change here-document text.** After `cat <<$word`,
+Emacs can treat a `#` on the following line as a comment marker.
+As in Emacs, pressing `M-q` on [this example](../tests/oracle/cases/fuzz-sh-heredoc-fill-variable.case)
+reduces four spaces between `one` and `two` to one.
+
+All previous matches held. Of 104,500 primary sessions, 104,410
+matched, 33 differed and 57 lacked recordings. Of 47,500 supplementary
+sessions, 47,439 matched, 45 differed and 16 lacked recordings.
+On recording the 78 differences again, 76 matched. HTML still
+differs when transposing expressions in a damaged tag. The MHTML
+redo case differs in batch mode and matches in the terminal.
+
 ## Protobuf, Markdown and JavaScript
 
 The [fifteenth replay](../tests/oracle/campaign.md#protobuf-markdown-and-javascript)

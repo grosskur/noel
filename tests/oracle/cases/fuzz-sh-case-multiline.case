@@ -1,0 +1,9 @@
+# A final double semicolon returns to the pattern column even when its body spans lines.
+--- file a.sh
+case "$1" in
+  a) echo "long
+word" ;;<point>
+esac
+--- mode bash-ts-mode
+--- keys
+M-j

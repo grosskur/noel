@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "\ngreet)(\n# b {\nlocal name=${1:-world}\n    cat <<EOF\nHello, $name\nEOF\n}\n",
+  "point": 16,
+  "mark": 10,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Indenting region...done",
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "greet() {\n    local name=${1:-world}\n    cat <<EOF\nHello, $name\nEOF\n}\n"
+  },
+  "minibuffer": null
+}

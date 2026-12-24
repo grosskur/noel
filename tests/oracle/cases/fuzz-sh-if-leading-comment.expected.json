@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "comment\n# note\n  if [ -n \"$then\" ]; 1\n    echo \"$1\"\n  fi\n}\n",
+  "point": 9,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "comment # note\n  if [ -n \"$then\" ]; 1\n    echo \"$1\"\n  fi\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,11 @@
+# Keep the existing padding and the joining space of an empty comment.
+--- file a.sh
+# sh<point>ell comment
+foo() {
+  if [ -n "$1" ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET M-; C-M-e M-f C-j C-M-p C-M-p C-x C-; M-DEL M-q

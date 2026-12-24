@@ -1,0 +1,12 @@
+# The next line’s comment does not supply a missing delimiter.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<
+    # <point>
+Hello, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+C-M-SPC

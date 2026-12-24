@@ -458,18 +458,19 @@ pub fn indent_for_tab_command(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
     let bol = ed.cur().text.line_beginning(ed.point());
     let old = current_indentation(&ed.cur().text, bol, tw);
     let t = &ed.cur().text;
-    if ed.cur().mode.lang() == Some(Lang::Bash)
+    let shell_literal = ed.cur().mode.lang() == Some(Lang::Bash)
         && !t.starts_with_at(skip_whitespace(t, bol, t.line_limit(bol)), "}")
-        && ed.structure().shell_string_continuation(bol)
-    {
-        return indent_relative(ed, false);
-    }
+        && ed.structure().shell_string_continuation(bol);
     let column = match lang_indentation(ed) {
-        Some(Indentation::Column(c)) => Some(c),
         Some(Indentation::Warning(c, message)) => {
             ed.message(message);
             Some(c)
         }
+        Some(Indentation::Column(c)) => Some(c),
+        // A malformed case header can leave the next command in a
+        // string node. Its indentation or scan error takes priority
+        // over the usual fallback inside shell strings.
+        _ if shell_literal => return indent_relative(ed, false),
         Some(Indentation::Cycle(cols)) if !cols.is_empty() => {
             Some(if ed.last_command == ed.this_command {
                 next_candidate(&cols, old)

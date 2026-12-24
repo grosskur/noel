@@ -1,0 +1,10 @@
+# The command after a terminator uses the redirecting command as its anchor.
+--- file a.sh
+echo hi
+    cat <<END
+text
+END
+    echo ok<point>
+--- mode bash-ts-mode
+--- keys
+TAB

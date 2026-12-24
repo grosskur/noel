@@ -1,0 +1,9 @@
+# An unmatched quote can leave the next parsed string on another line.
+--- file a.sh
+case "$1" in
+    start<point> "$@" ;;
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+C-M-t

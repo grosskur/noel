@@ -1,0 +1,10 @@
+# A stray word between in and the pattern prevents a pattern match.
+--- file a.sh
+case "$1" in
+ b
+   # start) run "$@" ;;
+   * <point>) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+C-M-f

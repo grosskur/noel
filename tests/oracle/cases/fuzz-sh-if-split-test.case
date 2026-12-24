@@ -1,0 +1,11 @@
+# A test split before and after its operand keeps both anchors.
+--- file a.sh
+foo() {
+    if [
+	-n "$1" ]aa<point>; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+RET

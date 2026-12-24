@@ -1,0 +1,19 @@
+{
+  "buffer": "a.sh",
+  "text": "foo() {\n    if [\n\t-n \"$1\" ]aa\n       ; then\n    echo \"$1\"\n  fi\n}\n",
+  "point": 38,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.sh",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.sh": "foo() {\n    if [\n\t-n \"$1\" ]aa; then\n    echo \"$1\"\n  fi\n}\n"
+  },
+  "minibuffer": null
+}

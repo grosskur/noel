@@ -1,0 +1,10 @@
+# An indented comment above a test does not anchor the condition.
+--- file a.sh
+ # {
+  <point>if [ x ]; then
+    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+M-j

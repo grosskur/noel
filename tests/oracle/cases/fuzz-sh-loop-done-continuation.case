@@ -1,0 +1,8 @@
+# A missing separator keeps a trailing command attached to the loop list.
+--- file a.sh
+for file in do
+    grep -n x | sort
+done; "$@"<point>
+--- mode bash-ts-mode
+--- keys
+M-j

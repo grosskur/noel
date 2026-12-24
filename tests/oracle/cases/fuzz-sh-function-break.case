@@ -1,0 +1,8 @@
+# A detached parameter list stays under the function name.
+--- file a.sh
+ greet<point>() {
+    echo hi
+}
+--- mode bash-ts-mode
+--- keys
+C-u - 2 M-j

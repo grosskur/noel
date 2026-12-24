@@ -1,0 +1,11 @@
+# A transposed signature with an intervening comment loses its body column.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+Hel<point>lo, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+M-{ RET C-M-p C-M-d C-t C-j C-y M-y b C-x C-; C-M-\

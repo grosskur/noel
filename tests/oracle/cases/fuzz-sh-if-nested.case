@@ -1,0 +1,9 @@
+# An unmatched fi in an inline function body aligns with the brace.
+--- file a.sh
+<point>if [ x ]; then
+foo() {    echo "$1"
+  fi
+}
+--- mode bash-ts-mode
+--- keys
+C-x h C-M-\

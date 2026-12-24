@@ -1,0 +1,11 @@
+# A damaged inline declaration can align immediately after the brace.
+--- file a.sh
+greet() {
+    local name=${1:-world}
+    cat <<EOF
+He<point>llo, $name
+EOF
+}
+--- mode bash-ts-mode
+--- keys
+RET M-q C-j C-M-k C-M-d M-j M-z o C-/ C-/ C-M-b C-b M-j

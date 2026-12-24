@@ -1772,6 +1772,13 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         // the parser calls a // comment or inside single quotes.
         return st.open_damaged_string(t.point_min()..pos).is_some();
     }
+    if st.shell_variable_redirect(pos) {
+        let end = t.line_limit(pos);
+        return st.open_quote_on_line(pos, "\"'").is_some()
+            || t.chars_from(t.line_beginning(pos))
+                .take_while(|&(p, _)| p < end)
+                .any(|(p, ch)| ch == '#' && !st.shell_symbol_hash(p));
+    }
     if st.ruby_heredoc_code(pos) {
         return st.open_quote_on_line(pos, "\"'`").is_some()
             || st
@@ -2016,7 +2023,10 @@ fn code_paragraph(ed: &mut Editor) -> Option<Option<Paragraph>> {
     }
     // In an Elixir heredoc or unquoted sigil, a hash introduces a
     // line comment for filling even if the parser sees interpolation.
-    let literal = if lang == Lang::Elixir
+    let literal = if st.shell_variable_redirect(pt) {
+        st.comment_between(t.line_beginning(pt), t.line_limit(pt))
+            .map(|r| (Context::Comment, r))
+    } else if lang == Lang::Elixir
         && let Some(hash) = elixir_hash(t, pt)
         && super::comment::elixir_quote_at(&st, hash) == Some(false)
     {
@@ -2372,7 +2382,14 @@ fn line_comment(
         let continued = ts == eol
             && matches!(
                 st.lang,
-                Some(Lang::Go | Lang::GoMod | Lang::Elixir | Lang::Php | Lang::JavaScript)
+                Some(
+                    Lang::Go
+                        | Lang::GoMod
+                        | Lang::Elixir
+                        | Lang::Php
+                        | Lang::JavaScript
+                        | Lang::Bash
+                )
             )
             && l + 1 < t.line_count()
             && comment_line(l + 1).is_some_and(|(_, text)| text < t.line_end(l + 1));

@@ -1,0 +1,9 @@
+# After a misplaced pattern the next leading quote reports an unbalanced scan.
+--- file a.sh
+case x) echo "$@" ;; in
+    "$1"<point>
+    *) echo "unknown" ;;
+esac
+--- mode bash-ts-mode
+--- keys
+TAB

@@ -1,0 +1,10 @@
+# An empty trailing comment after a variable redirect loses its padding.
+--- file a.sh
+f() {
+    cat <<$word
+hello # <point>
+END
+}
+--- mode bash-ts-mode
+--- keys
+M-q
