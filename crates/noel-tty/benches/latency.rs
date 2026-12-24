@@ -129,11 +129,15 @@ fn await_first_tree(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>)
     }
 }
 
-fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) {
+fn dispatch(h: &mut Harness, k: Key) {
     h.frontend.state.borrow_mut().queue.push_back(Event::Key(k));
     h.ed.input_closed = false;
     let _ = h.ed.command_loop_iteration();
     h.ed.redisplay();
+}
+
+fn frame(h: &mut Harness, renderer: &mut Renderer, out: &mut Vec<u8>, k: Key) {
+    dispatch(h, k);
     out.clear();
     if let Some(g) = &h.ed.last_grid {
         renderer.render(g, false, out);

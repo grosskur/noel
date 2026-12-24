@@ -2101,6 +2101,11 @@ Notes:
   parse gets 500 ms. After an edit, files over 1 MiB get 1 ms. Rust, Go,
   JavaScript, TypeScript, TSX, C and C++ files from 64 KiB through 1 MiB
   get 200 µs. Other edits get 50 ms.
+  - When a C or C++ buffer has at least 64 KiB and its translation unit
+    has at least 1,024 children, redisplay sends reparses directly to
+    the worker pool. Walking that many siblings can exceed the budget
+    between parser checkpoints. Syntax-sensitive commands still have
+    the usual foreground budget for decisions such as indentation.
   - If it runs out, keep the edited old tree, which stays positionally
     valid, and highlight with it.
   - A worker takes an O(1) rope clone and resumes a suspended parse.
@@ -3809,6 +3814,9 @@ particular volume. Use `NOEL_BENCH_WORKLOADS_ONLY=1` to run only these
 additional workloads. Set `NOEL_BENCH_LSP=/path/to/clangd` to include
 a live C server, with initialization in the open time and change
 notifications sent while typing. The server is skipped by default.
+The live C trace times both the first encoded frame and the complete
+command through its last frame and change flush. Both keep the 2 ms
+budget. A slow on-type formatting reply can separate them (§27.8).
 The benchmark also prints how many syntax trees were still pending
 after rendering and the latency until those trees became current.
 `NOEL_BENCH_STRICT=1` gives a failing exit status for any reported
@@ -4653,6 +4661,14 @@ having no obsolete commands, doesn't have them.)
   for that server before asking it to format. It queues diagnostics,
   semantic tokens and inlay hints for those changes immediately after
   the formatting request, even if formatting fails.
+  - If the request is still pending 500 µs after reading the key,
+    display the local edit once. Bring syntax tree positions up to
+    date for this frame and leave parsing to the regular redisplay.
+    Skip the intermediate frame during keyboard macro execution or
+    when replaying unread input.
+  - The request stays synchronous. Apply the reply before the next
+    command so undo covers both the keystroke and the formatting.
+    The usual version check, timeout and `C-g` handling still apply.
 - `format-on-save = { eglot = true }` in a language's config makes
   saving run `eglot-format-buffer` where a formatter would run (§19).
   `noel-format-timeout` and `C-g` cancel the save as they do for a

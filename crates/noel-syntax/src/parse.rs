@@ -143,10 +143,27 @@ impl SyntaxState {
         }
     }
 
-    /// Uses the editor's parse budgets (design §15.3). Reserve most of
-    /// a keystroke for command execution and redisplay. Even incremental
-    /// parses can visit thousands of declarations in these modes.
+    /// Redisplay can use the edited tree. In wide C translation units,
+    /// visiting thousands of siblings can take longer than the edit
+    /// budget between parser checkpoints. Hand those directly to a
+    /// worker. Commands such as electric indentation get their usual
+    /// chance to obtain a fresh tree before choosing a column.
     pub fn update_for_display(&mut self, text: &Text) {
+        if matches!(self.lang, Lang::C | Lang::Cpp)
+            && text.len() >= 64 << 10
+            && self
+                .tree
+                .as_ref()
+                .is_some_and(|tree| tree.root_node().child_count() >= 1024)
+        {
+            self.update(text, Duration::ZERO);
+        } else {
+            self.update_for_command(text);
+        }
+    }
+
+    /// Uses the editor's interactive parse budgets (design §15.3).
+    pub fn update_for_command(&mut self, text: &Text) {
         let edit = if text.len() > 1 << 20 {
             Duration::from_millis(1)
         } else if text.len() >= 64 << 10
@@ -185,10 +202,11 @@ impl SyntaxState {
     pub fn update(&mut self, text: &Text, budget: Duration) {
         self.budget = budget;
         self.adopt(text);
-        let changed = self.tick != text.tick();
         self.apply_edits(text);
         if let Some(worker) = &mut self.worker {
-            if changed
+            // An intermediate frame may already have moved the tree to
+            // this tick without touching the worker's older snapshot.
+            if worker.tick != text.tick()
                 && worker
                     .task
                     .supersede(text.changes_since(worker.tick).is_some())
@@ -364,7 +382,9 @@ impl SyntaxState {
             .filter(|t| !t.root_node().has_error())
     }
 
-    fn apply_edits(&mut self, text: &Text) {
+    /// Align existing trees with the new text for an intermediate
+    /// frame. Leave parsing and worker scheduling to the next update.
+    pub fn apply_edits(&mut self, text: &Text) {
         if self.tick == text.tick() {
             return;
         }
@@ -402,6 +422,10 @@ impl SyntaxState {
     /// Parses `text`, whose tick must be `self.tick`, within `budget`, or
     /// else starts a worker.
     fn parse(&mut self, text: &Text, budget: Duration) {
+        if budget.is_zero() {
+            self.start_worker(text);
+            return;
+        }
         let deadline = Instant::now() + budget;
         let expired = || Instant::now() >= deadline;
         let rope = text.rope();
@@ -964,6 +988,35 @@ mod tests {
     }
 
     #[test]
+    fn intermediate_frames_leave_parsing_to_the_next_update() {
+        for lang in [Lang::C, Lang::Cpp] {
+            let mut text = Text::from_str(&"int another_top_level_declaration;\n".repeat(2048));
+            let mut state = SyntaxState::new(lang);
+            let (notify, wait) = notifier();
+            state.set_notifier(notify);
+            state.update(&text, LONG);
+            text.insert(0, "// 🦀\n").unwrap();
+            state.apply_edits(&text);
+            assert!(!state.is_current() && !state.is_parsing());
+            assert_eq!(
+                state.tree_for(&text).unwrap().root_node().end_byte(),
+                text.len()
+            );
+            let (release, gate) = mpsc::channel();
+            state.gate = Some(gate);
+            state.update_for_display(&text);
+            assert!(state.is_parsing());
+            assert!(state.budget.is_zero());
+            release.send(()).unwrap();
+            wait(1);
+            assert!(state.poll(&text));
+            assert_eq!(sexp(&state), fresh(lang, &text).root_node().to_sexp());
+            state.update_for_command(&text);
+            assert_eq!(state.budget, Duration::from_micros(200));
+        }
+    }
+
+    #[test]
     fn an_overrun_keeps_the_edited_tree_and_parses_in_the_background() {
         let mut text = Text::from_str(&big(500));
         let mut state = SyntaxState::new(Lang::Rust);
@@ -995,6 +1048,8 @@ mod tests {
         state.gate = Some(gate);
         text.insert(text.len(), "}\n").unwrap();
         text.insert(text.len(), "fn tail() {}\n").unwrap();
+        state.apply_edits(&text);
+        assert!(!stop.load(Ordering::Relaxed));
         state.update(&text, LONG);
         assert!(stop.load(Ordering::Relaxed));
         assert!(!state.is_current() && !state.poll(&text));

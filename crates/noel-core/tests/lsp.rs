@@ -1361,6 +1361,75 @@ fn asks_for_a_program_when_none_is_found() {
 }
 
 #[test]
+fn a_slow_on_type_edit_is_visible_before_the_reply_and_undoes_with_it() {
+    // Batch snapshots only show the command's final text. Stop before
+    // the next read so the last draw is the one during the RPC.
+    let script = json!({
+        "capabilities": {"documentOnTypeFormattingProvider": {"firstTriggerCharacter": ";"}},
+        "responses": {"textDocument/onTypeFormatting": {"$delay": 50, "result": [
+            {"range": range(0, 0, 0, 0), "newText": "formatted "}
+        ]}}
+    });
+    let mut h = harness(script, "main.go", "x");
+    connect(&mut h);
+    h.type_keys("C-e");
+    let draws = h.frontend.state.borrow().draws;
+    h.frontend
+        .state
+        .borrow_mut()
+        .queue
+        .push_back(noel_core::Event::Key(noel_core::Key::char(';')));
+    h.ed.command_loop_iteration().unwrap();
+    assert_eq!(h.frontend.state.borrow().draws, draws + 1);
+    assert_eq!(h.screen().lines().next().unwrap().trim(), "x;");
+    assert_eq!(h.text(), "formatted x;");
+    assert_eq!(h.point(), h.text().len());
+    h.ed.redisplay();
+    assert!(h.screen().contains("formatted x;"));
+    h.type_keys("C-/");
+    assert_eq!(h.text(), "x");
+
+    // Macro replay must complete the edit without drawing inside it.
+    let draws = h.frontend.state.borrow().draws;
+    h.ed.kmacro.last = Some(vec![noel_core::editor::Input::Key(noel_core::Key::char(
+        ';',
+    ))]);
+    noel_core::commands::control::execute_kbd_macro(&mut h.ed, 1).unwrap();
+    assert_eq!(h.frontend.state.borrow().draws, draws);
+    assert_eq!(h.text(), "formatted x;");
+}
+
+#[test]
+fn timing_out_on_type_forgets_the_edit_and_keeps_the_typed_key() {
+    // The wire cancellation and late response are invisible to the oracle.
+    use noel_core::settings::{SettingId, Value as Setting};
+    let script = json!({
+        "capabilities": {"documentOnTypeFormattingProvider": {"firstTriggerCharacter": ";"}},
+        "responses": {"textDocument/onTypeFormatting": {"$delay": 100, "result": [
+            {"range": range(0, 0, 0, 0), "newText": "late "}
+        ]}}
+    });
+    let mut h = harness(script, "main.go", "x");
+    connect(&mut h);
+    let timeout = SettingId::JsonrpcDefaultRequestTimeout;
+    h.ed.settings.user.insert(timeout, Setting::Int(10));
+    h.type_keys("C-e ;");
+    let error = h.message().unwrap();
+    assert!(error.contains("Timed out"), "{error}");
+    h.ed.settings.user.remove(&timeout);
+    h.type_keys("y");
+    sync(&mut h);
+    assert_eq!(h.text(), "x;y");
+    let calls = received(&mut h);
+    let cancel = calls
+        .iter()
+        .find(|m| m["method"] == "$/cancelRequest")
+        .unwrap();
+    assert!(error.contains(&format!("request id={} failed", cancel["params"]["id"])));
+    assert_eq!(documents(&mut h)[uri(&h, "main.go")]["text"], h.text());
+}
+
+#[test]
 fn on_type_formatting_precedes_background_requests_even_on_error() {
     // A final batch snapshot cannot show the order on the wire. Both
     // the failed and the successful trigger must still refresh the file.

@@ -1,5 +1,50 @@
 # Terminal performance and keystroke latency
 
+## Typing while the language server formats
+
+Run `NOEL_BENCH_LSP=/opt/llvm-21/bin/clangd taskset -c 4-7 just bench-compare 488f115 7`.
+Both builds use the same driver. The live C trace now reports two
+measurements for each of its 405 keys, including 20 Returns.
+
+* **100 KB C, first frame** ends when the renderer encodes the first
+  grid displayed after the key. If clangd is still working, the grid
+  shows the local indentation.
+* **100 KB C with live server** keeps the original endpoint. Noel has
+  applied the formatting reply, encoded the final grid and queued
+  any further document changes. Both measurements enforce 2 ms p99.
+
+These are medians of seven alternating release pairs on Linux,
+AMD Ryzen 7 PRO 8845HS, CPUs 4–7. CPU time covers the command thread.
+
+| Endpoint | Wall p50 (ms), before → after | Wall p99 (ms), before → after | CPU p99 (ms), before → after |
+|---|---:|---:|---:|
+| First frame | 0.46 → 0.25 | 2.62 → 1.41 | 1.50 → 0.85 |
+| Complete command | 0.51 → 0.28 | 2.66 → 2.31 | 1.55 → 1.17 |
+
+The first frame met its target. **The full comparison still fails**
+because completion with clangd took 2.31 ms at p99. The other 16
+measurements passed.
+
+In 60 instrumented Returns, the median wait for the formatting reply
+was 1.28 ms. A key can now reach the screen while the server works.
+Noel gives a fast reply 500 µs from the key to avoid an extra frame.
+The next command still waits for formatting to finish or be canceled.
+An intermediate frame moves the syntax trees to their new coordinates
+without starting another parse of text that the server may replace.
+
+In a release pseudo-terminal session with a scripted 450 ms reply,
+the typed semicolon appeared in 0.76 ms and the formatted line in
+451 ms. In a second session `C-g` canceled the request. Saving after
+the late reply preserved the typed semicolon and subsequent input
+without applying the canceled edit.
+
+For large C and C++ files with many top-level nodes, ordinary redisplay
+can start a worker immediately. Applying this shortcut during electric
+indentation also changed whitespace in three of 108 probes. Keeping
+the command's foreground parse budget preserved the previous release's
+results on all 108. These probes cover 18 edits in each language with
+no extra text, 3,000 trailing declarations or 3,000 trailing comments.
+
 ## Incremental syntax and embedded languages
 
 Run `just bench-trees` to measure a release build on a headless 100 × 30
@@ -284,8 +329,9 @@ cross-revision runs avoids hanging old versions on a stalled FIFO.
   They wait for that tree before the next key. The other syntax traces
   allow the next key to arrive while parsing continues.
 * The process and live C workloads pause 1 ms between keys. The live
-  trace includes flushing edits to clangd. Server initialization is
-  outside key latency, and no wait for a diagnostic reply is imposed.
+  trace reports [first display and completion](#typing-while-the-language-server-formats)
+  separately. Server initialization is outside key latency, and no wait
+  for a diagnostic reply is imposed.
 
 ## Findings
 

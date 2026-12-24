@@ -1,17 +1,22 @@
 //! Additional frame workloads and filesystem latency. Setup, pacing and
 //! waiting for a pending syntax tree are outside the timed frame.
 
+use std::cell::RefCell;
 use std::fs;
 use std::io::Write;
 use std::process::Command;
+use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use noel_core::grid::Grid;
 use noel_core::process::{ProcKind, Program, Start};
 use noel_core::settings::{SettingId, Value};
-use noel_core::testing::Harness;
-use noel_core::{BufferKind, CmdError, Event, Mode, commands, files, lsp, parse_keys};
+use noel_core::testing::{Harness, HeadlessFrontend};
+use noel_core::{
+    BufferKind, CmdError, Event, Frontend, Mode, Poll, TermCaps, commands, files, lsp, parse_keys,
+};
 use noel_tty::Renderer;
 
 use super::{frame, percentile, report, text_file};
@@ -43,6 +48,46 @@ pub(super) fn run(keys: &str, rust: &str) {
     }
 }
 
+// An on-type request can draw before command_loop_iteration returns.
+// Encode every such frame with the same renderer as the final one.
+struct LiveFrontend {
+    inner: HeadlessFrontend,
+    renderer: Renderer,
+    out: Vec<u8>,
+    draws: Rc<RefCell<Vec<super::Start>>>,
+}
+
+impl Frontend for LiveFrontend {
+    fn draw(&mut self, grid: &Grid, full: bool) {
+        self.inner.draw(grid, full);
+        self.out.clear();
+        self.renderer.render(grid, full, &mut self.out);
+        self.draws.borrow_mut().push(super::Start::now());
+    }
+
+    fn poll(&mut self, deadline: Option<Instant>) -> Poll {
+        self.inner.poll(deadline)
+    }
+    fn input_pending(&mut self) -> bool {
+        self.inner.input_pending()
+    }
+    fn bell(&mut self) {
+        self.inner.bell();
+    }
+    fn copy_to_clipboard(&mut self, text: &str) {
+        self.inner.copy_to_clipboard(text);
+    }
+    fn suspend(&mut self) {
+        self.inner.suspend();
+    }
+    fn size(&self) -> (u16, u16) {
+        self.inner.size()
+    }
+    fn caps(&self) -> TermCaps {
+        self.inner.caps()
+    }
+}
+
 fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) {
     let mut renderer = Renderer::new(true);
     let mut out = Vec::new();
@@ -50,6 +95,17 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
     renderer.render(h.ed.last_grid.as_ref().unwrap(), true, &mut out);
     let open = start.elapsed();
     super::await_first_tree(h, &mut renderer, &mut out);
+    let live = h.ed.cur().lsp.is_some();
+    let draws = Rc::new(RefCell::new(Vec::with_capacity(2)));
+    let mut first = Vec::new();
+    if live {
+        h.ed.frontend = Box::new(LiveFrontend {
+            inner: h.frontend.clone(),
+            renderer: std::mem::replace(&mut renderer, Renderer::new(true)),
+            out: std::mem::take(&mut out),
+            draws: draws.clone(),
+        });
+    }
     let mut frames = Vec::new();
     let mut pending = Vec::new();
     for key in parse_keys(keys).unwrap() {
@@ -60,12 +116,25 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
             h.frontend.state.borrow_mut().queue.push_back(Event::Wake);
         }
         let started = super::Start::now();
-        frame(h, &mut renderer, &mut out, key);
+        if live {
+            super::dispatch(h, key);
+        } else {
+            frame(h, &mut renderer, &mut out, key);
+        }
         if h.ed.cur().lsp.is_some() {
             let b = h.ed.current;
             lsp::flush_changes(&mut h.ed, b);
         }
         frames.push(started.elapsed());
+        if live {
+            let mut draws = draws.borrow_mut();
+            let shown = &draws[0];
+            first.push(super::Sample {
+                wall: shown.wall - started.wall,
+                cpu: shown.cpu - started.cpu,
+            });
+            draws.clear();
+        }
         let b = h.ed.cur_mut();
         if let Some(syntax) = &mut b.syntax
             && !syntax.is_current()
@@ -87,6 +156,14 @@ fn measure(name: &str, h: &mut Harness, start: Instant, keys: &str, pace: bool) 
         if !pending.is_empty() {
             distribution("key to current syntax (pending)", pending);
         }
+    }
+    if live {
+        report(
+            "100 KB C, first frame",
+            open,
+            first,
+            Duration::from_millis(2),
+        );
     }
     report(name, open, frames, Duration::from_millis(2));
 }

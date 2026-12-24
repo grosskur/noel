@@ -813,10 +813,13 @@ impl Editor {
         self.cur().lang_at(pos)
     }
 
-    /// Brings each language buffer's syntax tree up to date before
-    /// redisplay. SyntaxState::update_for_display sets the foreground
-    /// budgets (design §15.3) and resumes longer parses on a worker.
+    /// Give syntax-sensitive commands the foreground parse budget
+    /// before falling back to a worker (design §15.3).
     pub fn update_syntax(&mut self) {
+        self.update_syntax_with(noel_syntax::SyntaxState::update_for_command);
+    }
+
+    fn update_syntax_with(&mut self, update: fn(&mut noel_syntax::SyntaxState, &noel_text::Text)) {
         let max = self.get::<s::SyntaxMaxFileSize>().max(0) as usize;
         let long = self.get::<s::LongLineThreshold>().max(0) as usize;
         let waker = self.frontend.waker();
@@ -838,7 +841,7 @@ impl Editor {
             if let Some(st) = &mut b.syntax {
                 let first = st.tree().is_none();
                 st.set_visible(id == self.current || self.windows.values().any(|w| w.buffer == id));
-                st.update_for_display(&b.text);
+                update(st, &b.text);
                 if first && st.tree().is_some() {
                     guess_python_offset(b, &self.settings);
                 }
@@ -863,7 +866,18 @@ impl Editor {
 
     /// Draws the frame if anything changed.
     pub fn redisplay(&mut self) {
-        self.update_syntax();
+        self.update_syntax_with(noel_syntax::SyntaxState::update_for_display);
+        self.draw_frame();
+    }
+
+    /// The server may change these lines again. Use the edited trees
+    /// for this frame and parse on the regular post-command redisplay.
+    pub(crate) fn redisplay_while_formatting(&mut self) {
+        self.update_syntax_with(noel_syntax::SyntaxState::apply_edits);
+        self.draw_frame();
+    }
+
+    fn draw_frame(&mut self) {
         // Override queries that failed to compile when first used.
         let errors = noel_syntax::take_query_errors();
         if !errors.is_empty() {

@@ -667,12 +667,13 @@ pub fn request_within(
     params: Value,
     timeout: Duration,
 ) -> Result<Result<Value, (i64, ResponseError)>, CmdError> {
-    // On a trigger character the frame waits for the formatter. Send
+    // On a trigger character the command waits for the formatter. Send
     // every edit first, then queue formatting ahead of the background
     // work those edits trigger. Other requests (including barriers)
     // keep their usual order.
+    let on_type = method == "textDocument/onTypeFormatting";
     let mut refresh = Vec::new();
-    if method == "textDocument/onTypeFormatting" {
+    if on_type {
         refresh = managed_buffers(ed, sid);
         refresh.retain(|&b| send_changes(ed, b));
     } else {
@@ -687,6 +688,12 @@ pub fn request_within(
         return Err(CmdError::user("[eglot] No current JSON-RPC connection"));
     };
     let start = Instant::now();
+    // Fast replies need just the final frame. For a slower formatter,
+    // show the local edit once while waiting. Count indentation against
+    // the time to that frame. The next key still sees the completed
+    // command, including the server's edits in the same undo group.
+    let mut display = (on_type && ed.kmacro.depth == 0 && ed.unread.is_empty())
+        .then(|| ed.clock.last_input + Duration::from_micros(500));
     loop {
         if let Some(r) = ed
             .lsp
@@ -710,13 +717,29 @@ pub fn request_within(
             forget_request(ed, sid, id);
             return Err(CmdError::Quit);
         }
-        if timeout > Duration::ZERO && start.elapsed() >= timeout {
-            forget_request(ed, sid, id);
-            return Err(CmdError::user(format!(
-                "jsonrpc-error: \"request id={id} failed:\", (jsonrpc-error-message . \"Timed out\")"
-            )));
+        let mut wait = Duration::from_millis(10);
+        if !timeout.is_zero() {
+            let left = timeout.saturating_sub(start.elapsed());
+            if left.is_zero() {
+                forget_request(ed, sid, id);
+                return Err(CmdError::user(format!(
+                    "jsonrpc-error: \"request id={id} failed:\", (jsonrpc-error-message . \"Timed out\")"
+                )));
+            }
+            wait = wait.min(left);
         }
-        match ed.lsp.rx.recv_timeout(Duration::from_millis(10)) {
+        if let Some(deadline) = display {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                display = None;
+                if ed.needs_redisplay && !ed.input_closed && ed.exiting.is_none() {
+                    ed.redisplay_while_formatting();
+                }
+                continue;
+            }
+            wait = wait.min(left);
+        }
+        match ed.lsp.rx.recv_timeout(wait) {
             Ok((s, ev)) => handle_incoming(ed, s, ev),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {}

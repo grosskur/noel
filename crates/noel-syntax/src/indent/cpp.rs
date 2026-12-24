@@ -21,7 +21,7 @@ use tree_sitter::Node;
 
 use super::c_common::{self, Lists, prev_line_node, standalone_from};
 use super::rules::{self, Anchor::*, Comments, Matcher, Matcher::*, Offset::*, Site, Table, rule};
-use super::{CStyle, Cx, Indentation, children, generic};
+use super::{CStyle, Cx, Indentation, generic};
 
 static TABLE: Table = Table {
     transparent: &[],
@@ -246,7 +246,7 @@ fn is(node: Option<Node>, texts: &[&str]) -> bool {
 fn leaf_at<'a>(cx: &Cx<'a>, pos: usize) -> Node<'a> {
     let down = |from: Node<'a>, pos: usize| {
         let mut n = from;
-        while let Some(c) = children(n).find(|c| c.end_byte() > pos) {
+        while let Some(c) = n.first_child_for_byte(pos) {
             n = c;
         }
         n
@@ -310,11 +310,7 @@ fn prev_sibling(s: &Site, cx: &Cx) -> Option<usize> {
     let mut prev = s
         .node
         .and_then(named_before)
-        .or_else(|| {
-            children(parent)
-                .find(|c| c.end_byte() > cx.bol)
-                .and_then(named_before)
-        })
+        .or_else(|| parent.first_child_for_byte(cx.bol).and_then(named_before))
         .or_else(|| parent.named_child(parent.named_child_count().checked_sub(1)? as u32))?;
     fn from_end(n: Node, back: u32) -> Option<Node> {
         n.child(n.child_count().checked_sub(back)?)
