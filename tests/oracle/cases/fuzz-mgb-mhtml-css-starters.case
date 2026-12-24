@@ -1,0 +1,10 @@
+# Before any comment command adjacent CSS comments belong to one markup paragraph.
+--- file app.html
+<style>
+  /* a */
+  /* <point>b */
+  .btn { color: red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-q

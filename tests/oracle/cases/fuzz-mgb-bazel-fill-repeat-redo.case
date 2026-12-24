@@ -1,0 +1,9 @@
+# Redo remembers where excess comment padding was removed.
+--- file BUILD
+<point># # one
+# # two
+#  three
+# four
+--- mode bazel-mode
+--- keys
+M-q C-/ C-?

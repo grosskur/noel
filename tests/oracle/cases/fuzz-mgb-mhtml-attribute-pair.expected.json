@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<main>\n  <\n   function add(a, b) { x; }\n</main>\n",
+  "point": 33,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<main>\n  <\n   function add(a, b) { x; }\n</main>\n"
+  },
+  "minibuffer": null
+}

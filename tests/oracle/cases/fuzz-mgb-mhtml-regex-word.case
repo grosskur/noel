@@ -1,0 +1,8 @@
+# JavaScript regular expression text has punctuation syntax.
+--- file app.html
+<script>
+,d.</p><point>a // js
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-b

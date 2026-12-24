@@ -70,29 +70,9 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     rules::indent_or_keep(cx, &TABLE)
 }
 
-/// A line break can turn an operand, or part of a keyword, into an
-/// expression_statement. Go permits only calls and receive operations
-/// to stand as statements. The other fragments have no gofmt shape.
-fn fragment(cx: &Cx, stmt: tree_sitter::Node) -> bool {
-    if stmt.kind() != "expression_statement" {
-        return false;
-    }
-    let mut expr = stmt.named_child(0);
-    while let Some(n) = expr {
-        match n.kind() {
-            "parenthesized_expression" => expr = n.named_child(0),
-            "call_expression" => return n.has_error(),
-            "unary_expression" => return !cx.has_at(n.start_byte(), "<-"),
-            _ => return true,
-        }
-    }
-    true
-}
-
-/// During editing, follow the partial tree even when error recovery
-/// has consumed a delimiter. Bracket nesting alone cannot distinguish
-/// an unfinished declaration from a block. Keep gofmt's indentation
-/// for real statements after the first, but leave fragments alone.
+/// The editor follows go-ts-mode's parent rules. A statement list
+/// starts on its first statement, so that line takes the enclosing
+/// block's indentation. Subsequent statements have no matching rule.
 fn editing_indent(cx: &Cx) -> Indentation {
     // The body and closing delimiter of a block comment follow the
     // opening line's indentation, even for a trailing comment.
@@ -101,52 +81,38 @@ fn editing_indent(cx: &Cx) -> Indentation {
     {
         return Indentation::Column(cx.bol_column(comment.start_byte()));
     }
+    // The mode keeps a raw literal's whitespace but moves point
+    // past that indentation, as on other lines with a matching rule.
+    if super::generic::inside(cx, &["raw_string_literal"]).is_some() {
+        return Indentation::Column(cx.current());
+    }
     if let Some(ind) = rules::keep(cx, &TABLE) {
         return ind;
     }
-    let site = Site::new(cx, TABLE.transparent);
-    let later = site.raw_parent.kind() == "statement_list" && site.raw_parent.start_byte() < cx.bol;
-    if later
-        && let Some(stmt) = site.node
-        && (stmt.is_error()
-            || stmt.kind() == "comment"
-            || fragment(cx, stmt)
-            || matches!(stmt.kind(), "labeled_statement" | "block")
-                && stmt
-                    .prev_named_sibling()
-                    .is_some_and(|prev| prev.is_error() || fragment(cx, prev)))
-    {
-        return Indentation::Keep;
-    }
+    let site = Site::new(cx, &[]);
     let parent = site.parent.kind();
+    if SWITCHES.contains(&parent) {
+        return Indentation::Column(cx.bol_column(site.parent.start_byte()));
+    }
+    if site.node.is_some_and(|n| n.kind() == "labeled_statement") {
+        return Indentation::Column(cx.current());
+    }
     let container = matches!(parent, "block" | "source_file" | "labeled_statement")
         || MODE.contains(&parent)
-        || SWITCHES.contains(&parent)
         || CASES.contains(&parent);
     // Before a new statement exists, a blank line follows its
     // enclosing syntax. A statement_list starts on its first line,
     // which may use a different indentation than gofmt would choose.
-    if site.node.is_none() && cx.blank && (site.raw_parent.kind() == "statement_list" || !container)
-    {
+    if site.node.is_none() && cx.blank && !container {
         return Indentation::Column(cx.bol_column(site.raw_parent.start_byte()));
     }
-    // A closer still aligns with the parent of the closing token in
-    // an ERROR. Other children of the error have no mode rule.
-    if site.parent.is_error() && !site.node.is_some_and(|n| CLOSE.contains(&n.kind())) {
+    // A closer aligns with its parent even in an incomplete
+    // expression. Extra gofmt continuation rules (after operators,
+    // commas or assignments) belong only to the standalone table.
+    if !container && !site.node.is_some_and(|n| CLOSE.contains(&n.kind())) {
         return Indentation::Keep;
     }
-    // A comment or line break can split a declaration where gofmt
-    // would never start a line. Don't manufacture another nesting level.
-    if !container && site.node.is_none_or(|n| n.kind() == "comment") {
-        return Indentation::Keep;
-    }
-    match rules::column(cx, &TABLE, &site) {
-        // go-ts-mode has no rule for a later statement. When gofmt's
-        // column already agrees, leave point before any indentation.
-        Some(col) if later && col == cx.current() => Indentation::Keep,
-        Some(col) => Indentation::Column(col),
-        None => Indentation::Keep,
-    }
+    rules::column(cx, &TABLE, &site).map_or(Indentation::Keep, Indentation::Column)
 }
 
 static TABLE: Table = Table {
@@ -313,21 +279,9 @@ fn later_name(s: &Site, cx: &Cx) -> Option<usize> {
 fn block_bol(s: &Site, cx: &Cx) -> Option<usize> {
     let block = s.parent;
     let owner = match block.parent() {
-        Some(p) if cx.opts.major_mode && (p.is_error() || p.kind() == "source_file") => block,
-        // A break just after "if" or just before the brace isn't a
-        // gofmt continuation. The partial header anchors at the brace.
-        Some(p)
-            if cx.opts.major_mode
-                && p.start_position().row != block.start_position().row
-                && (cx.standalone(block)
-                    || p.kind() == "if_statement"
-                        && p.child(1).is_some_and(|condition| {
-                            condition.start_position().row > p.start_position().row
-                        })
-                    || p.parent().is_some_and(|parent| parent.is_error())) =>
-        {
-            block
-        }
+        // Interactive indentation follows the line of the opening
+        // brace, even when the header started on an earlier line.
+        _ if cx.opts.major_mode => block,
         Some(p) if !matches!(p.kind(), "statement_list" | "block") => p,
         _ => block,
     };

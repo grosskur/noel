@@ -1,0 +1,14 @@
+# A split function header also anchors its nested switch.
+--- file a.go
+func name(n
+<point> int) string {
+	switch n {
+	case 1:
+		return "one"
+	default:
+		return "many"
+	}
+}
+--- mode go-ts-mode
+--- keys
+M-q

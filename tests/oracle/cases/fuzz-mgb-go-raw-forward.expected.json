@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "var x = `foo(bar)`\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "var x = `foo(bar)`\n"
+  },
+  "minibuffer": null
+}

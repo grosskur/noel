@@ -1,0 +1,8 @@
+# A hash inside a split string stays in the expression when transposing.
+--- file BUILD
+x = "hello
+# world"
+<point>y
+--- mode bazel-mode
+--- keys
+C-M-t

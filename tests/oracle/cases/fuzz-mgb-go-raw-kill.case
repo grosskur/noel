@@ -1,0 +1,6 @@
+# Killing a sexp does not consume an entire raw literal.
+--- file a.go
+var x = <point>`a[b]`
+--- mode go-ts-mode
+--- keys
+C-M-k

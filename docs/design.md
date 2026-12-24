@@ -64,7 +64,6 @@ unless a case names a mode) but otherwise as it comes. noel differs from
 | Classic modes for Python, JavaScript, JSON, TOML, shell scripts and C, and fundamental-mode for protobuf, Terraform, Bazel and justfiles | Emacs's tree-sitter modes, as `treesit-auto` picks them; where Emacs has none, the modes of the packages the author uses (`protobuf-ts-mode`, `terraform-mode`, `bazel-mode`) and noel's own for justfiles (§15). The recorders open files in the same modes (`tests/author.el`). |
 | Backup and lock files | None (§2.2). |
 | Recursive minibuffers, with `enable-recursive-minibuffers` | None: a command can't use the minibuffer while it is active. |
-| `go-ts-mode` leaves a block's statements after its first where they are, as its rules predate the Go grammar's `statement_list` | Indents them a level in, as gofmt does (§15.5). |
 
 So, as in `emacs -Q`: tabs are 8 columns wide and indentation uses them
 (`indent-tabs-mode`), except where a mode says otherwise (Python, Rust and
@@ -1922,15 +1921,20 @@ Notes:
       tag can leave an earlier single-line tag as the anchor.
     - When `M-=` counts a region inside a script or style, the
       narrowed parse of that fragment can affect the next `C-M-t`.
-      The next edit clears it. Redisplay always uses the full page.
-    - Filling in a block is its language's: a comment is filled as
-      css-ts-mode or js-ts-mode fills it, and code is left alone. Emacs
-      fills there as it fills HTML, the paragraph as text, which joins a
-      comment's lines with the code below them.
-    - `M-q` in the HTML fills the paragraph at point though the region
-      is active: the mode's command calls `fill-paragraph` with no
-      region. In a script or a style the region is filled, as in a
-      JavaScript or a CSS file.
+      The next edit or region indentation clears the restriction.
+      Redisplay always uses the full page.
+    - Word motion and dynamic abbreviation use the syntax at each
+      position. A JavaScript regular expression counts as punctuation.
+      When marking a definition, a leading comment can retain the
+      syntax of a previously scanned block even if an edit changed
+      its closing tag. Noel remembers the unchanged prefix of the
+      last raw text block scanned.
+    - Explicit `M-q` in a script or style uses the embedded language
+      to decide between reindenting a definition and filling text.
+      Filling initially uses HTML paragraphs. It can join code onto
+      a comment line, changing the program. Undo restores the original
+      lines. A comment command in a script installs JavaScript's
+      comment filling for the buffer.
     - `M-j` breaks a line as `comment-indent-new-line` does, wherever
       point is: a comment with an end (`<!-- -->`, `/* */`) goes on to
       the next line, indented as the mode indents it, or under the
@@ -2475,9 +2479,11 @@ Indentation strategies, per language:
    While editing incomplete Go, C, C++, C#, Java, JavaScript and
    TypeScript, the editor applies the mode's rules to the recovered
    tree. An opening parenthesis alone needn't make the next line a
-   continuation. Go keeps the indentation of a fragment left by
-   splitting a statement. Complete statements after the first still
-   follow gofmt (§2.3). When a new C# declaration at the end of the
+   continuation. In Go the first statement starts the grammar's
+   `statement_list` and takes the block's indentation. Interactive
+   indentation leaves later statements where they are, as in
+   `go-ts-mode`. The standalone Go rules still follow gofmt.
+   When a new C# declaration at the end of the
    buffer has no block node yet, its braces can still supply
    indentation. In C, a missing alignment anchor stops electric
    indentation quietly. An explicit indentation command reports the
@@ -2746,10 +2752,12 @@ formatter-clean code, reindenting every line must change nothing.
     there aren't any.
   - `M-q` outside comments and strings reindents the innermost defun
     around point, or says "No defun detected at point".
-  - Strings still come from the tree where the mode's syntax table
-    disagrees: go-ts-mode gives a raw string's backquotes no string
-    syntax, so Emacs takes a bracket or `//` in one for code; noel
-    doesn't. rust-ts-mode starts a raw string at its quote, so `r` is a
+  - In Go the character scan gives backquotes punctuation syntax.
+    Brackets and comment openers inside raw strings can affect motion.
+    A forward scan from inside a line comment can pair a bracket with
+    a closing bracket on a later line.
+  - In other modes the tree can still determine string boundaries.
+    rust-ts-mode starts a raw string at its quote, so `r` is a
     symbol of its own; noel moves over `r"..."` as one string.
     cmake-ts-mode's has no bracket arguments or bracket comments, so
     Emacs takes `[[a b]]` for two lists; noel takes it for one string.

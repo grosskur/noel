@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "\",\n    srcs = [\"hello.cc\"],\n)\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At bottom level",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "\",\n    srcs = [\"hello.cc\"],\n)\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# A double quote inside raw text participates in up-list.
+--- file a.go
+x := `a "b<point>" c`
+--- mode go-ts-mode
+--- keys
+C-M-u

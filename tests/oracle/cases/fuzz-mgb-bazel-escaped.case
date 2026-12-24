@@ -1,0 +1,6 @@
+# The backslash before point cannot quote the first character scanned.
+--- file BUILD
+name = "say \<point>"hello\""
+--- mode bazel-mode
+--- keys
+C-M-f

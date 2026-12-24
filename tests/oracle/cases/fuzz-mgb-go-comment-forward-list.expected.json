@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "// var labels = []string{\n    \"café\",\n    `a[b]`,\n}\n",
+  "point": 52,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "// var labels = []string{\n    \"café\",\n    `a[b]`,\n}\n"
+  },
+  "minibuffer": null
+}

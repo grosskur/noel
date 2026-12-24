@@ -1,0 +1,11 @@
+# A second label and its body use the current column.
+--- file a.go
+func f() {
+ a()
+ <point>label:
+  b()
+ c()
+}
+--- mode go-ts-mode
+--- keys
+M-q

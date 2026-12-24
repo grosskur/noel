@@ -1,0 +1,10 @@
+# A split opening tag supplies no indentation anchor.
+--- file app.html
+<style
+>
+    /* c */
+<point>    .a { color: red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+RET

@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<script>\n  function x() { return 1; } // note b </script>\n",
+  "point": 47,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<script>\n  function x() {\n    return 1;\n  }\n  // note\t\nb    </script>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# A damaged closing tag has its own opening bracket.
+--- file app.html
+<nav><a href="a">Home<,<point>/a></nav>
+--- mode mhtml-ts-mode
+--- keys
+C-M-u

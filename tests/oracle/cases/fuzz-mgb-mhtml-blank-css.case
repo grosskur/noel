@@ -1,0 +1,11 @@
+# Indent a blank line after an unfinished declaration.
+--- file app.html
+<style>
+  /* Main menu. */
+  nav a {
+    padding: <point>
+
+</style>
+--- mode mhtml-ts-mode
+--- keys
+RET

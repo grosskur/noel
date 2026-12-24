@@ -1,0 +1,11 @@
+# A closing quote at the start of the scan pairs with the next opening quote.
+--- file BUILD
+rule(
+    name = "hello
+    <point>
+",
+    srcs = ["hello.cc"],
+)
+--- mode bazel-mode
+--- keys
+C-M-f

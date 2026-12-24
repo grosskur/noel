@@ -1,0 +1,11 @@
+# The quote before a label can pair with one on the preceding line.
+--- file BUILD
+cc_binary(
+    name = "app",
+    deps = select({
+        ":<point>debug": [":log"],
+    }),
+)
+--- mode bazel-mode
+--- keys
+C-M-b

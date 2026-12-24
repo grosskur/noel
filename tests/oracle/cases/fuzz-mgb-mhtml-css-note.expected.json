@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<style>\n  /* Main menu. */ nav a { color: navy; padding: 2px; }\n</style>\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<style>\n  /* Main menu. */\n  nav a {\n    color: navy;\n    padding: 2px;\n  }\n</style>\n"
+  },
+  "minibuffer": null
+}

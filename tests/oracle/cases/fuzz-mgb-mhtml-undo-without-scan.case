@@ -1,0 +1,21 @@
+# An immediate undo restores comment motion inside the script.
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return<point> a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+M-z o C-/ C-M-h

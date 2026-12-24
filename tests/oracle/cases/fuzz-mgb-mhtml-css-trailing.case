@@ -1,0 +1,9 @@
+# A trailing comment created in a style block can fill the preceding declaration too.
+--- file app.html
+<style>
+  prefix
+  .btn { color: red; }<point>
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-; M-q

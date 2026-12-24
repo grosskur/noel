@@ -1289,7 +1289,11 @@ fn fixup_whitespace(ed: &mut Editor) -> CmdResult {
     let close = tag_end
         || matches!(t.char_at(p), Some(']' | '}'))
         || (!yaml && t.char_at(p) == Some(')'))
-        || (markup && t.char_at(p) == Some('>'));
+        || (markup
+            && t.char_at(p) == Some('>')
+            && !(ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
+                && p >= 2
+                && t.starts_with_at(p - 2, "-->")));
     let after_open = match t.char_before(p) {
         Some('[' | '{' | '\n') | None => true,
         Some('(') => !yaml,

@@ -1,0 +1,12 @@
+# On the opening slash the guest reindents the declaration instead.
+--- file app.html
+<style>
+  <point>/* Main menu. */
+  nav a {
+    color: navy;
+    padding: 2px;
+  }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-q

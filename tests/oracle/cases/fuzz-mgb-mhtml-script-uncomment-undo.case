@@ -1,0 +1,9 @@
+# Undo a JavaScript block uncomment at the opening slash.
+--- file app.html
+<script>
+  <point>/* note */
+  f();
+</script>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; C-/

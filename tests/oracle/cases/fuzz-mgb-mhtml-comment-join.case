@@ -1,0 +1,8 @@
+# Keep a space before the end of the joined comment.
+--- file app.html
+<div>
+<!-- </div> --
+><point><eof>
+--- mode mhtml-ts-mode
+--- keys
+M-^

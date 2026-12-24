@@ -1,0 +1,9 @@
+# A backward scan from inside a string encounters the unmatched closing bracket.
+--- file BUILD
+rule(
+    name = "hel)
+<point>lo",
+)
+--- mode bazel-mode
+--- keys
+C-M-b

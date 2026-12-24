@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "rule(\n    name = \"hel)\nlo\",\n)\n",
+  "point": 24,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No previous sexp",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "rule(\n    name = \"hel)\nlo\",\n)\n"
+  },
+  "minibuffer": null
+}

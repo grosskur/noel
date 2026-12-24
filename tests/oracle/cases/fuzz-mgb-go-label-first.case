@@ -1,0 +1,10 @@
+# A first label belongs to the block rather than a later statement.
+--- file a.go
+func f() {
+ <point>label:
+  a()
+  b()
+}
+--- mode go-ts-mode
+--- keys
+M-q

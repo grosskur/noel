@@ -1,0 +1,9 @@
+# An open quote keeps mark-sexp from accepting a recovered close parenthesis.
+--- file BUILD
+cc_library<point>(
+    name = ,
+    "],
+)
+--- mode bazel-mode
+--- keys
+C-M-SPC

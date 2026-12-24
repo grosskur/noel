@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "x := `bad](`)\n",
+  "point": 14,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "x := `bad](`\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,13 @@
+# A blank after an empty case stays level with the case.
+--- file a.go
+func f() {
+	switch n {
+	case 1:
+		// hi
+
+<point>
+	}
+}
+--- mode go-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "cc_library(\n    name = ,\n    \"],\n)\n",
+  "point": 11,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Unbalanced parentheses",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "cc_library(\n    name = ,\n    \"],\n)\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,10 @@
+# A previous comment starter in raw text sets the comment column.
+--- file a.go
+func f() {
+  x := `a //  foo
+   <point>bar`
+  y()
+}
+--- mode go-ts-mode
+--- keys
+M-;

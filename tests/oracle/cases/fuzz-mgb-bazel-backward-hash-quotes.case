@@ -1,0 +1,7 @@
+# A pair of quotes after a hash in a split label lets the backward scan skip it.
+--- file BUILD
+r("one # "x"
+<point>  t")
+--- mode bazel-mode
+--- keys
+C-M-b

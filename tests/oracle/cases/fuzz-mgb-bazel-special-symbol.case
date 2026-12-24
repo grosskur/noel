@@ -1,0 +1,6 @@
+# Dollar and percent have word syntax in bazel-mode.
+--- file BUILD
+rule(name = "<point>x$var%name")
+--- mode bazel-mode
+--- keys
+C-M-k

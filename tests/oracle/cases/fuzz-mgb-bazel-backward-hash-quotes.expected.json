@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "r(\"one # \"x\"\n  t\")\n",
+  "point": 4,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "r(\"one # \"x\"\n  t\")\n"
+  },
+  "minibuffer": null
+}

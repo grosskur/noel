@@ -1,0 +1,9 @@
+# The start of an unfinished comment still opens a list.
+--- file app.html
+<main>
+  <!-- Greeting. --
+  <point>  <p>Hi</p>
+</main>
+--- mode mhtml-ts-mode
+--- keys
+C-M-u

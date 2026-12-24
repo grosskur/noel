@@ -1,0 +1,8 @@
+# A stray selector does not anchor a new blank line.
+--- file app.html
+<style>
+    .<point>
+  /* </style> */
+--- mode mhtml-ts-mode
+--- keys
+RET

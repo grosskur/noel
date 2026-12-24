@@ -1,0 +1,12 @@
+# Inside the CSS comment, explicitly fill the HTML paragraph through the following declaration.
+--- file app.html
+<style>
+  /* Main men<point>u. */
+  nav a {
+    color: navy;
+    padding: 2px;
+  }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-q

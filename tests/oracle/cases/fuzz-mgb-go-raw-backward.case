@@ -1,0 +1,6 @@
+# A closing backtick is punctuation to backward-sexp.
+--- file a.go
+x := `a[b]`<point>
+--- mode go-ts-mode
+--- keys
+C-M-b

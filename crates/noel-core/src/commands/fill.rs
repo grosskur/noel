@@ -77,7 +77,12 @@ fn cjk_close(c: char) -> bool {
 
 /// The words of `lines`, the text of a paragraph's lines without their
 /// prefixes.
-fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
+fn words<'s>(lines: &[&'s str], lang: Option<Lang>) -> Vec<Word<'s>> {
+    let html_tags = lang.is_some_and(Lang::is_markup);
+    let ends_sentence = |s: &str| {
+        s.trim_end_matches(|c| super::motion::sentence_closer(c, html_tags))
+            .ends_with(|c| super::motion::sentence_punctuation(c, html_tags))
+    };
     let mut out = Vec::new();
     // A newline adjacent to Chinese or Japanese text joins
     // without a space. Preserve explicit spaces between words.
@@ -86,7 +91,21 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
     for (i, line) in lines.iter().enumerate() {
         let mut rest = line.trim_start_matches([' ', '\t']);
         while !rest.is_empty() {
-            let end = rest.find([' ', '\t']).unwrap_or(rest.len());
+            let mut end = rest.find([' ', '\t']).unwrap_or(rest.len());
+            // A tag attached to sentence punctuation is part of the
+            // sentence ending. Leave its own spacing intact, including
+            // the padding in an empty comment after a closing tag.
+            if lang == Some(Lang::Mhtml)
+                && let Some((before, tag)) = rest[..end].rsplit_once('<')
+                && !tag.contains('>')
+                && ends_sentence(strip_trailing_html_tags(before))
+                && let Some(close) = rest[end..].find(['<', '>'])
+                && rest.as_bytes()[end + close] == b'>'
+                && (end + close + 1 == rest.len()
+                    || rest[end + close + 1..].starts_with([' ', '\t']))
+            {
+                end += close + 1;
+            }
             let (text, after) = rest.split_at(end);
             // Filling turns each tab into one space. Joining lines
             // supplies a second space after a lone trailing blank.
@@ -97,10 +116,6 @@ fn words<'s>(lines: &[&'s str], html_tags: bool) -> Vec<Word<'s>> {
                 strip_trailing_html_tags(text)
             } else {
                 text
-            };
-            let ends_sentence = |s: &str| {
-                s.trim_end_matches(|c| super::motion::sentence_closer(c, html_tags))
-                    .ends_with(|c| super::motion::sentence_punctuation(c, html_tags))
             };
             // The tag after a sentence can itself contain blanks or
             // a line break. Its last word carries the sentence end.
@@ -404,7 +419,7 @@ pub fn fill_text(text: &str, width: usize, double_space: bool) -> String {
             _ => l.strip_prefix(rest.as_str()).unwrap_or(l),
         })
         .collect();
-    fill_words(&words(&parts, false), first, &rest, width, double_space, 8)
+    fill_words(&words(&parts, None), first, &rest, width, double_space, 8)
 }
 
 /// One paragraph to refill: lines `first..=last`, each with the text
@@ -441,7 +456,12 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     // These modes remove the padding before */ and restore the
     // same number of spaces. Redo ends where that padding starts.
     let suffix = p.suffix.trim_start_matches([' ', '\t']);
-    let fills_padding = ed.cur().mode.lang().is_some_and(fills_padding);
+    let lang = if ed.cur().mode.lang() == Some(Lang::Mhtml) && ed.cur().script_comment_breaks {
+        ed.cur().lang_at(ed.point())
+    } else {
+        ed.cur().mode.lang()
+    };
+    let fills_padding = lang.is_some_and(fills_padding);
     let block_close =
         (fills_padding && suffix.starts_with("*/")).then(|| p.range.end - suffix.len());
     let padded = block_close.is_some() && suffix.len() < p.suffix.len();
@@ -461,7 +481,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
     let lines: Vec<String> = p.texts.iter().map(|r| t.slice_string(r.clone())).collect();
     let line_refs: Vec<&str> = lines.iter().map(String::as_str).collect();
     let html_tags = ed.cur().mode.lang().is_some_and(Lang::is_markup);
-    let mut ws = words(&line_refs, html_tags);
+    let mut ws = words(&line_refs, ed.cur().mode.lang());
     if matches!(ed.cur().mode.lang(), Some(Lang::C | Lang::Cpp))
         && p.suffix.is_empty()
         && let Some(line) = lines.first()
@@ -727,6 +747,13 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
         for (ow, nw) in old_spans.iter().zip(&new_spans) {
             let old_gap = separator(prev_old, ow.start);
             let new_gap = &new[prev_new..nw.start];
+            // An SGML sentence ending can include an entire tag.
+            // Its internal blanks stay put along with the characters.
+            if (start + ow.start..start + ow.end).contains(&pt)
+                && old[ow.clone()].contains([' ', '\t'])
+            {
+                retained_space = Some(pt - ow.start + nw.start);
+            }
             // Keep point between the two sentence spaces even when
             // the rest of the gap (such as a line break) disappears.
             if keep_space
@@ -899,6 +926,7 @@ fn refill_from(ed: &mut Editor, p: Paragraph, initial: usize, reserve: usize) ->
                         | Lang::Make
                         | Lang::Heex
                         | Lang::Mhtml
+                        | Lang::Starlark
                         | Lang::Diff
                         | Lang::Ruby
                 )
@@ -1088,6 +1116,12 @@ pub(super) fn fill_paragraph_at_point(ed: &mut Editor) -> CmdResult {
     // Markdown's filling is its own (`fill-paragraph-function`).
     if let Some(r) = super::mdfill::fill_paragraph(ed) {
         return r;
+    }
+    // In MHTML the guest language decides whether M-q reindents code
+    // or fills text. The actual paragraph still belongs to the HTML
+    // buffer, until a script comment command installs its own filler.
+    if ed.cur().mode.lang() == Some(Lang::Mhtml) && !ed.cur().script_comment_breaks {
+        return fill_text_paragraph(ed);
     }
     if ed.cur().mode.lang() == Some(Lang::Css) {
         let st = ed.structure();
@@ -1511,13 +1545,14 @@ pub(super) fn loose_prefix_len(line: &str, prefix: &str) -> usize {
 /// with the first line's indentation.
 fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
     let pt = ed.point();
-    // At the end of a style block, point is already in HTML, but a
-    // preceding comment command in CSS made /* start a paragraph.
-    let starters = if ed.cur().mode.lang() == Some(Lang::Mhtml)
-        && ed.cur().style_comment_starts
-        && ed.lang_at(pt) == Some(Lang::Html)
-    {
-        &["/*"][..]
+    // Comment commands set up the active paragraph delimiters for
+    // the whole page. Entering embedded CSS or JS alone doesn't.
+    let starters = if ed.cur().mode.lang() == Some(Lang::Mhtml) {
+        if ed.cur().style_comment_starts {
+            &["/*"][..]
+        } else {
+            &["<!--"][..]
+        }
     } else {
         comment_starters(ed)
     };
@@ -1619,6 +1654,7 @@ fn fill_text_paragraph(ed: &mut Editor) -> CmdResult {
         // In HTML a tag and one blank can introduce the comment
         // at the paragraph start, e.g. `</p> <!-- note -->`.
         let after_tag = matches!(ed.cur().mode.lang(), Some(Lang::Html | Lang::Mhtml))
+            && starters.contains(&"<!--")
             // A preceding empty line starts the paragraph before
             // the tag, so the first line participates in filling.
             && !(ed.cur().mode.lang() == Some(Lang::Mhtml)
@@ -1706,16 +1742,28 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let php_html = ed.cur().mode.lang() == Some(Lang::Php) && ed.lang_at(pos) == Some(Lang::Html);
     let lua = ed.cur().mode.lang() == Some(Lang::Lua);
     let sql_comments = ed.cur().sql_comments_normalized;
-    // Before a script's comment settings have been installed, a
-    // starter later on this line doesn't put point in comment text.
+    // Before a guest's comment settings have been installed, point
+    // must already be inside the comment or string. Merely sharing a
+    // line with one still selects reindentation.
     if ed.cur().mode.lang() == Some(Lang::Mhtml)
-        && !ed.cur().script_comment_breaks
-        && ed.lang_at(pos) == Some(Lang::JavaScript)
+        && match ed.lang_at(pos) {
+            Some(Lang::JavaScript) => !ed.cur().script_comment_breaks,
+            Some(Lang::Css) => !ed.cur().style_comment_starts,
+            _ => false,
+        }
     {
-        return ed
-            .structure()
-            .literal_at(pos)
-            .is_some_and(|(kind, r)| kind != Context::Comment || pos >= r.start + 2);
+        let st = ed.structure();
+        return st.literal_at(pos).is_some_and(|(kind, r)| {
+            if kind == Context::Comment {
+                // JavaScript's parser accepts legacy HTML comments.
+                // Only its own two comment forms enter the text path.
+                pos >= r.start + 2
+                    && (st.text.starts_with_at(r.start, "//")
+                        || (pos < r.end && st.text.starts_with_at(r.start, "/*")))
+            } else {
+                pos > r.start && pos < r.end
+            }
+        });
     }
     let st = ed.structure();
     let t = st.text;
@@ -1745,11 +1793,6 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
     let literal_at = |p: usize| {
         st.literal_at(p).filter(|(kind, r)| {
             if *kind == Context::Comment && st.shell_symbol_hash(r.start) {
-                return false;
-            }
-            // go-ts-mode's syntax table treats backticks as punctuation.
-            // M-q in a raw literal still tries to indent the defun.
-            if st.lang == Some(Lang::Go) && t.char_at(r.start) == Some('`') {
                 return false;
             }
             !lua || match kind {
@@ -1815,6 +1858,12 @@ fn text_at(ed: &mut Editor, pos: usize) -> bool {
         if let Some(s) = starters.iter().find(|s| t.starts_with_at(p, s)) {
             if st.lang == Some(Lang::Bash) {
                 return !st.shell_symbol_hash(p);
+            }
+            // A comment starter in a Go raw literal selects filling.
+            // The parsed node is still a string, so there is no
+            // comment paragraph to reflow.
+            if st.go_raw_literal(p).is_some() {
+                return true;
             }
             // At the edge of an HTML fragment point can be in PHP even
             // though the comment marker is in the embedded range.
@@ -2270,8 +2319,10 @@ fn line_comment(
         let continued = st.lang == Some(Lang::Make)
             && bol > t.point_min()
             && t.char_before(bol - 1) == Some('\\');
-        let php_prefix = st.lang == Some(Lang::Php) && marker == "//";
-        if !continued && !php_prefix && comment_between(m, eol).is_none_or(|c| c.start != m) {
+        // A // line above a script's first comment can include the
+        // opening tag itself, outside the JavaScript syntax tree.
+        let slash_prefix = matches!(st.lang, Some(Lang::Php | Lang::Mhtml)) && marker == "//";
+        if !continued && !slash_prefix && comment_between(m, eol).is_none_or(|c| c.start != m) {
             return None;
         }
         Some((m, skip_blanks(t, m + marker.len())))
@@ -2435,6 +2486,18 @@ fn line_comment(
             member(l).unwrap()
         }
     };
+    // Bazel uses the whole repeated prefix, including the comment
+    // marker. A line missing its second hash contributes the first
+    // hash as paragraph text.
+    let bazel_prefix = (st.lang == Some(Lang::Starlark) && Some(first) != code_top && first < last)
+        .then(|| {
+            let marks = |l| {
+                let body = t.slice_string(t.line_start(l)..t.line_end(l));
+                adaptive_prefix(&body).to_owned()
+            };
+            context_prefix(&marks(first), Some(&marks(first + 1)), 8)
+        })
+        .filter(|s| s.split_whitespace().count() > 1);
     let elixir_prefix = (st.lang == Some(Lang::Elixir) && Some(first) != code_top)
         .then(|| {
             let marks = |l| {
@@ -2452,7 +2515,9 @@ fn line_comment(
         .filter(|s| !s.is_empty());
     let text_start = |l: usize| {
         let (m, at) = marker_text(l);
-        if inner_doc && t.starts_with_at(m, "//!") {
+        if let Some(prefix) = &bazel_prefix {
+            m + loose_prefix_len(&t.slice_string(m..t.line_end(l)), prefix)
+        } else if inner_doc && t.starts_with_at(m, "//!") {
             skip_blanks(t, m + 3)
         } else if let Some(prefix) = &elixir_prefix
             && (l != first || !prefix.starts_with('*'))
@@ -2471,7 +2536,9 @@ fn line_comment(
     if texts[0].is_empty() && texts.len() > 1 {
         first_prefix.push(' ');
     }
-    let rest_prefix = if let Some(prefix) = &elixir_prefix {
+    let rest_prefix = if let Some(prefix) = bazel_prefix {
+        prefix
+    } else if let Some(prefix) = &elixir_prefix {
         let (_, at) = marker_text(first);
         let end = at + loose_prefix_len(&t.slice_string(at..t.line_end(first)), prefix);
         t.slice_string(t.line_start(first)..end)

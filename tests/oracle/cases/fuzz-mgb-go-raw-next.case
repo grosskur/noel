@@ -1,0 +1,9 @@
+# A backquoted bracket pair participates in list motion.
+--- file a.go
+var tags = []string{
+	"café",<point>
+	`a[b]`,
+}
+--- mode go-ts-mode
+--- keys
+C-M-n

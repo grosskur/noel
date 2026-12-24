@@ -7,7 +7,7 @@ retained per seed. A missing result is a failed check. A reviewed
 difference is counted separately and requires the exact input, recorded
 state and previously accepted field changes.
 
-Thirteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
+Fourteen rounds replayed the same inputs. The [first](#language-mode-follow-up)
 focused on HCL, Terraform, Bazel, Protobuf and Diff. The
 [second](#toml-sql-and-markdown) focused on TOML, SQL and Markdown.
 The [third](#gomod-yaml-and-dockerfile) covered go.mod, YAML and Dockerfile
@@ -20,7 +20,8 @@ The [ninth](#lua-css-and-html) covered Lua, CSS and HTML.
 The [tenth](#python-rust-and-mhtml) covered Python, Rust and MHTML.
 The [eleventh](#bash-hcl-and-cmake) covered Bash, HCL and CMake.
 The [twelfth](#java-typescript-and-ruby) covered Java, TypeScript and Ruby.
-The [thirteenth](#json-text-and-elixir) covers JSON, text and Elixir.
+The [thirteenth](#json-text-and-elixir) covered JSON, text and Elixir.
+The [fourteenth](#mhtml-go-and-bazel) covers MHTML, Go and Bazel.
 The initial campaign results below are preserved for comparison.
 
 ## Original 4,000
@@ -1380,6 +1381,77 @@ damaged Elixir strings, filling malformed JSON at some positions and
 displaying non-ASCII character properties. Four raw control characters
 also differed in the file encoding reported by character help.
 
+## MHTML, Go and Bazel
+
+The fourteenth replay gained **30 exact matches** over `2cf3d98`.
+All previous matches held, including all 4,000 original review inputs.
+
+| Saved inputs | Matches | Differences before | Differences now | Missing |
+|---|---:|---:|---:|---:|
+| Campaign | 99,894 | 80 | 50 | 56 |
+| Reserve | 499 | 0 | 0 | 1 |
+| Expanded total | 100,393 | 80 | 50 | 57 |
+| Including original review | 104,393 | 80 | 50 | 57 |
+
+The 57 missing results remain the HCL and Terraform timeouts. The
+50 differences include 30 SQL sessions and one text session that match
+with the corrected harness. The other groups are Protobuf (9),
+Markdown (5), JavaScript (4) and MHTML (1).
+
+### Mode results
+
+| Mode | Saved matches / inputs | First 500 fresh, differences before → now | Next 500 fresh, differences before → now |
+|---|---:|---:|---:|
+| MHTML | 1,081 / 1,082 | 14 → 0 | 13 → 0 |
+| Go | 1,066 / 1,066 | 6 → 0 | 17 → 0 |
+| Bazel | 1,054 / 1,054 | 9 → 0 | 38 → 0 |
+
+Each mode gained ten saved matches. The fresh sets used `languages`
+and `varied`, respectively. Filtering `varied` to Bazel adds two
+BUILD files and a Starlark rule file. Unfiltered inputs are unchanged.
+
+- In MHTML, explicit paragraph filling can join an embedded comment
+  and the code below it. For example, moving a JavaScript statement
+  onto a `//` line can disable it. The headless test verifies undo
+  across both a style and a script. Other changes cover damaged tags,
+  CSS indentation, comment editing, word and sentence motion, dynamic
+  abbreviation and selecting functions after editing a closing tag.
+- In Go, the first statement of a block takes the block's indentation.
+  Interactive indentation leaves subsequent statements where they are.
+  The standalone rules retain their gofmt behavior. The character scan
+  treats backquotes as punctuation, so brackets and comment starters
+  inside raw literals affect movement, transposition and comment editing.
+- Bazel uses its syntax for strings and hashes in structural motion,
+  including incomplete lists, docstrings and trailing comments. Filling
+  handles repeated comment prefixes and the point restored by redo.
+
+### Remaining difference and checks
+
+Of 1,549 intermediate states from 147 previously differing sessions,
+1,548 matched. In MHTML seed 2027045220, after `C-x C-; C-/ C-?`,
+Emacs leaves point at 52 and Noel at 36. All other recorded fields
+agree. Emacs recorded an extra undo entry for the `fontified` text
+property. Noel does not keep that property in its undo history.
+This remains a failing comparison.
+
+All 101 new case pairs matched the pinned Emacs. On the previous
+build 94 failed and seven already matched. Six Go exceptions were
+removed. Additional checks included 124 sequences that change the
+syntax of a script or style, 3,492 probes in Go raw literals and
+510 probes of Bazel comment filling. All matched.
+
+A separate sweep at every character position in short MHTML examples
+matched 3,440 of 3,476 checks. Eighteen differences involved structural
+motion in damaged tags, 13 involved removing multiline CSS comments,
+one involved comment insertion and four involved dynamic abbreviation.
+
+Across 40,500 earlier supplementary sessions, 40,396 matched, 88
+differed and 16 lacked recordings. The changes gained 14 matches in
+Go and five in MHTML. All 500 new `all` sessions matched. The
+headless fuzzer ran 2,000 ordinary and 500 narrowed sessions of 150
+steps without a panic or hang. It used `C-g` to end 223 ordinary
+sessions and 18 narrowed ones.
+
 ## Reproduction
 
 The [run instructions](README.md#campaigns-and-replay) describe the
@@ -1530,6 +1602,17 @@ NOEL_FUZZ_PROFILE=workflows NOEL_FUZZ_REDUCE=0 just oracle-fuzz 500 2028410500
 NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028423000
 just fuzz 2000 2028420000
 NOEL_FUZZ_NARROW=1 just fuzz 500 2028422000
+for profile in languages varied; do
+    if [ "$profile" = languages ]; then first=2028500000; else first=2028510000; fi
+    for mode in mhtml-ts-mode go-ts-mode bazel-mode; do
+        NOEL_FUZZ_PROFILE="$profile" NOEL_FUZZ_MODE="$mode" NOEL_FUZZ_REDUCE=0 \
+            just oracle-fuzz 500 "$first"
+        first=$((first + 500))
+    done
+done
+NOEL_FUZZ_PROFILE=all just oracle-fuzz 500 2028523000
+just fuzz 2000 2028520000
+NOEL_FUZZ_NARROW=1 just fuzz 500 2028522000
 ```
 
 Runs with remaining differences or missing recordings exit unsuccessfully.

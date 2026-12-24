@@ -1,0 +1,9 @@
+# Look past CSS punctuation to a symbol in the opening tag.
+--- file app.html
+/* <style> */
+    <point>/* c */
+    .a {}
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-/

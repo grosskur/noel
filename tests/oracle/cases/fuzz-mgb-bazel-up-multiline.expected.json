@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "r(\n    key = \"app\n    #\n   \n  \"//conditions\": [],\n)\n",
+  "point": 32,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "r(\n    key = \"app\n    #\n   \n  \"//conditions\": [],\n)\n"
+  },
+  "minibuffer": null
+}

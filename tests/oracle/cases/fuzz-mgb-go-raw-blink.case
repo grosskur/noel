@@ -1,0 +1,6 @@
+# A closing bracket can pair with one inside a complete raw literal.
+--- file a.go
+x := `bad](`<point>
+--- mode go-ts-mode
+--- keys
+)

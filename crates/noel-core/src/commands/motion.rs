@@ -515,21 +515,30 @@ pub fn forward_word(t: &Text, pos: usize, n: i64) -> (usize, bool) {
 }
 
 /// [`forward_word`] with a mode's word punctuation.
-pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize, bool) {
+pub fn forward_word_in(t: &Text, pos: usize, n: i64, punct: &str) -> (usize, bool) {
+    scan_words(t, pos, n, |_, c| is_word_char_in(c, punct))
+}
+
+fn scan_words(
+    t: &Text,
+    mut pos: usize,
+    n: i64,
+    word: impl Fn(usize, char) -> bool,
+) -> (usize, bool) {
     let mut count = n;
     while count > 0 {
         // Skip non-word characters, then the word.
         let mut chars = t
             .chars_from(pos)
             .take_while(|&(at, _)| at < t.point_max())
-            .skip_while(|&(_, c)| !is_word_char_in(c, punct));
+            .skip_while(|&(at, c)| !word(at, c));
         let Some((at, first)) = chars.next() else {
             return (t.point_max(), false);
         };
         let sc = script(first);
         pos = at + first.len_utf8();
         for (at, c) in chars {
-            if !is_word_char_in(c, punct) || (script(c) != sc && !is_combining(c)) {
+            if !word(at, c) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
             pos = at + c.len_utf8();
@@ -540,14 +549,14 @@ pub fn forward_word_in(t: &Text, mut pos: usize, n: i64, punct: &str) -> (usize,
         let mut chars = t
             .chars_before(pos)
             .take_while(|&(at, _)| at >= t.point_min())
-            .skip_while(|&(_, c)| !is_word_char_in(c, punct));
+            .skip_while(|&(at, c)| !word(at, c));
         let Some((at, first)) = chars.next() else {
             return (t.point_min(), false);
         };
         let sc = script(first);
         pos = at;
         for (at, c) in chars {
-            if !is_word_char_in(c, punct) || (script(c) != sc && !is_combining(c)) {
+            if !word(at, c) || (script(c) != sc && !is_combining(c)) {
                 break;
             }
             pos = at;
@@ -571,6 +580,14 @@ fn move_word(ed: &mut Editor, n: i64) -> CmdResult {
     {
         let (p, _) = forward_word_in(&scan.text, scan.point, n, ed.word_punct());
         scan.set_point(ed, p.min(scan.input));
+    } else if ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml) {
+        ed.scan_page_syntax();
+        let (p, _) = scan_words(&ed.cur().text, ed.point(), n, |at, c| {
+            ed.cur()
+                .word_mode_at(at)
+                .is_some_and(|mode| is_word_char_in(c, mode.word_punct()))
+        });
+        ed.set_point(p);
     } else {
         let (p, _) = forward_word_in(&ed.cur().text, ed.point(), n, ed.word_punct());
         ed.set_point(p);

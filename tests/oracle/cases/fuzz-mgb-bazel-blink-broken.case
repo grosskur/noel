@@ -1,0 +1,7 @@
+# A typed closer encounters an unmatched quote in the backward scan.
+--- file BUILD
+client(name = "web", srcs = glob(["*.js<point>
+    ]), )
+--- mode bazel-mode
+--- keys
+)

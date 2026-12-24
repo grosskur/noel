@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "# sources(names):\n    \"\"\"Return the source labels.\"\"\"\n    return names\n",
+  "point": 25,
+  "mark": 23,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Mark set",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "# sources(names):\n    \"\"\"Return the source labels.\"\"\"\n    return names\n"
+  },
+  "minibuffer": null
+}

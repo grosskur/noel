@@ -1,0 +1,11 @@
+# Forward up-list exits the split quoted value before the surrounding call.
+--- file BUILD
+r(
+    key = "app
+    #
+   <point>
+  "//conditions": [],
+)
+--- mode bazel-mode
+--- keys
+M-- C-M-u

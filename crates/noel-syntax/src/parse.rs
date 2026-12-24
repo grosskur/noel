@@ -217,6 +217,31 @@ impl SyntaxState {
         self.mhtml.as_ref().filter(|_| self.tick == text.tick())
     }
 
+    /// Record the syntax table used in the raw text up to point.
+    /// An incomplete block has HTML syntax until its tags pair again.
+    pub fn note_page_scan(&mut self, pos: usize) {
+        if self.lang == Lang::Mhtml
+            && let (Some(page), Some(tree)) = (&mut self.mhtml, &self.tree)
+            && !page
+                .scanned
+                .as_ref()
+                .is_some_and(|(r, _)| r.start <= pos && pos <= r.end)
+            && let Some(at) = pos.checked_sub(1)
+            && let Some(node) = tree.root_node().descendant_for_byte_range(at, pos)
+            && node.kind() == "raw_text"
+        {
+            page.scanned = Some((node.start_byte()..pos, page.edit_lang_at(at).lang()));
+        }
+    }
+
+    /// Indent-region consults the whole page even when every
+    /// line in the selection already has the requested indentation.
+    pub fn widen_page(&mut self) {
+        if let Some(page) = &mut self.mhtml {
+            page.narrowed = None;
+        }
+    }
+
     /// SGML syntax properties survive widening. If the start of a
     /// region cuts a tag, its closing angle bracket was a stray '>'
     /// during the scan and remains punctuation until the next edit.

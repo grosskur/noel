@@ -1,0 +1,9 @@
+# A split function header anchors the body at the brace line.
+--- file a.go
+func (u *User) Name(a
+<point> int) string {
+	return u.First
+}
+--- mode go-ts-mode
+--- keys
+M-q

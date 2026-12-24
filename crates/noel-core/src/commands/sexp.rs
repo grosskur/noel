@@ -178,6 +178,7 @@ fn sexps_from_point(ed: &mut Editor, n: i64) -> Result<usize, CmdError> {
 }
 
 fn move_sexp(ed: &mut Editor, n: i64) -> CmdResult {
+    ed.scan_page_syntax();
     if let Some(scan) = ed.mini_scan() {
         let p = noel_syntax::Structure::new(&scan.text, None, None)
             .forward_sexp(scan.point, n)
@@ -306,9 +307,15 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         ':' | '@' if lang == Some(Lang::Elixir) => true,
         '$' if matches!(lang, Some(Lang::Bash | Lang::Cmake)) => true,
         // An escape starts a sexp, including inside a comment.
-        '\\' if matches!(lang, Some(Lang::Go | Lang::C | Lang::Cmake | Lang::Json)) => true,
+        '\\' if matches!(
+            lang,
+            Some(Lang::Go | Lang::C | Lang::Cmake | Lang::Json | Lang::Starlark)
+        ) =>
+        {
+            true
+        }
         '(' | ')' | '`' if lang == Some(Lang::Yaml) => false,
-        '\'' | '`' if lang == Some(Lang::Cmake) => false,
+        '\'' | '`' if matches!(lang, Some(Lang::Cmake | Lang::Starlark)) => false,
         '\'' | '`'
             if matches!(
                 lang,
@@ -322,7 +329,7 @@ fn punct_or_space(ed: &Editor, c: char) -> bool {
         '"' | '`' if matches!(lang, None | Some(Lang::Sql)) => false,
         // Markdown pairs backquotes around a code span.
         '"' if lang == Some(Lang::Markdown) => false,
-        '`' => !(sgml || matches!(lang, Some(Lang::Css | Lang::Scss))),
+        '`' => !(sgml || matches!(lang, Some(Lang::Css | Lang::Scss | Lang::Go))),
         _ => "()[]{}\"'".contains(c),
     };
     c.is_whitespace() || !(starts_comment || symbol_constituent(ed, c) || delimiter)
@@ -631,6 +638,7 @@ fn up_lists(ed: &mut Editor, n: i64) -> CmdResult {
 }
 
 pub fn down_list(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.scan_page_syntax();
     let error = |e: ScanError| {
         if e.reason.is_some() {
             user("At bottom level")

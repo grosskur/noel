@@ -1,0 +1,11 @@
+# In a script a legacy HTML comment still selects reindentation.
+--- file app.html
+<body>
+
+.    <script> <!-- <point> -->
+    // js function foo() { return 1; }
+  </script>
+</body>
+--- mode mhtml-ts-mode
+--- keys
+M-q

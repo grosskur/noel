@@ -1,0 +1,9 @@
+# Undo and redo a joined CSS paragraph.
+--- file app.html
+<style>
+  /* no<point>te */
+  .btn { color: red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-q C-/ C-?

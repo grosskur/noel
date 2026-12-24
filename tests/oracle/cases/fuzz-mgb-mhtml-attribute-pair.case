@@ -1,0 +1,9 @@
+# A pair of parentheses spans two recovered attribute names.
+--- file app.html
+<main>
+  <
+   function add<point>(a, b) { x; }
+</main>
+--- mode mhtml-ts-mode
+--- keys
+C-M-f

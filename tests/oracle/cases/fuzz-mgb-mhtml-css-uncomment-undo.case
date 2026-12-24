@@ -1,0 +1,9 @@
+# Undo a CSS uncomment at the opening slash.
+--- file app.html
+<style>
+  <point>/* note */
+  .btn { color: red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; C-/

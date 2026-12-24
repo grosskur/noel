@@ -229,7 +229,9 @@ impl<'a> Structure<'a> {
     /// the body of a Dockerfile heredoc.
     pub(super) fn line_comment_delimiter(&self) -> Option<&'static str> {
         match self.lang {
-            Some(Lang::Dockerfile | Lang::Make) => Some("#"),
+            // bazel-mode pairs double quotes across lines and treats
+            // a single quote as punctuation even in a parsed string.
+            Some(Lang::Dockerfile | Lang::Make | Lang::Starlark) => Some("#"),
             // cmake-ts-mode scans # and double quotes even inside
             // bracket arguments. Structural queries on the grammar
             // alone retain its bracket strings and comments.
@@ -342,32 +344,42 @@ impl<'a> Structure<'a> {
         })
     }
 
-    /// In a backward scan, a Makefile or CMake line with no quotes can have
-    /// a comment even when an earlier line left a string open. A quote
-    /// on this line makes the starting context significant.
+    /// In a backward scan, a hash can start a comment even when an
+    /// earlier line left a string open. Bazel pairs double quotes from
+    /// the newline. An unmatched quote may require earlier context.
     pub(super) fn hash_comment_on_line(&self, pos: usize) -> Result<Option<usize>, ()> {
         let t = self.text;
         if self.continued_newline(pos) {
             return Ok(None);
         }
         let mut start = None;
+        let mut quoted = false;
         for (p, c) in t.chars_before(pos).take_while(|&(p, _)| p >= t.point_min()) {
             match c {
                 '\n' if !self.continued_newline(p) => break,
-                '"' | '\'' | '`' => return Err(()),
-                '#' if !self.make_symbol_hash(p) => {
+                '"' | '\'' | '`' if self.lang != Some(Lang::Starlark) => return Err(()),
+                '#' | '"' if !self.make_symbol_hash(p) => {
                     let escapes = t
                         .chars_before(p)
                         .take_while(|&(p, c)| p >= t.point_min() && c == '\\')
                         .count();
-                    if escapes % 2 == 0 {
+                    if escapes % 2 != 0 {
+                        continue;
+                    }
+                    if c == '"' {
+                        quoted = !quoted;
+                    } else if !quoted {
                         start = Some(p);
                     }
                 }
                 _ => {}
             }
         }
-        Ok(start)
+        if quoted && start.is_none() {
+            Err(())
+        } else {
+            Ok(start)
+        }
     }
 
     /// The literal enclosing point including its delimiters, as for a
@@ -1640,6 +1652,11 @@ impl Units<'_, '_> {
         // A shell command can have a lone bracket parsed as a
         // word, even in an otherwise complete function.
         !n.has_error()
+            // A syntactically complete Go subtree can still contain
+            // an unmatched bracket in a raw literal. Its backticks
+            // have no quote syntax in the character scan.
+            && !(self.st.lang == Some(Lang::Go)
+                && self.st.text.slice(n.byte_range()).chunks().any(|s| s.contains('`')))
             && !(self.st.lang == Some(Lang::Bash)
                 && !matches!(
                     n.kind(),
@@ -1649,8 +1666,10 @@ impl Units<'_, '_> {
                 .st
                 .sgml_punctuation
                 .is_some_and(|q| n.byte_range().contains(&q))
+            // In a damaged start tag two attribute names can
+            // contain the two halves of a parenthesized expression.
             && !(self.st.lang == Some(Lang::Mhtml)
-                && matches!(n.kind(), "script_element" | "style_element"))
+                && matches!(n.kind(), "script_element" | "style_element" | "attribute" | "attribute_name"))
     }
 
     /// The next unit. With `skip`, a whole node whose brackets balance is
@@ -1882,10 +1901,15 @@ impl<'s, 't> Items<'s, 't> {
     }
 
     fn class_in(&self, u: Unit, at: usize, c: char) -> Class {
+        if self.st.lang == Some(Lang::Starlark) && matches!(c, '$' | '%') {
+            return Class::Word;
+        }
         // Inside an HTML string the scan sees the angle brackets
         // in its text. HEEx can also leave tags in a gap of an error
         // node or recover a typed bracket as an attribute name.
-        if matches!(self.st.lang, Some(Lang::Heex | Lang::Html)) && matches!(u, Unit::Chars(..)) {
+        if matches!(self.st.lang, Some(Lang::Heex | Lang::Html | Lang::Mhtml))
+            && matches!(u, Unit::Chars(..))
+        {
             match c {
                 '<' => return Class::Open,
                 '>' => return Class::Close,
@@ -2062,12 +2086,13 @@ impl<'s, 't> Items<'s, 't> {
         {
             return Some(comment.start_byte());
         }
-        let delim = self
-            .st
-            .line_comment_delimiter()
-            .or_else(|| matches!(self.st.lang, Some(Lang::Php | Lang::Json)).then_some("//"))?;
-        if matches!(self.st.lang, Some(Lang::Make | Lang::Cmake))
-            && let Ok(start) = self.st.hash_comment_on_line(self.at)
+        let delim = self.st.line_comment_delimiter().or_else(|| {
+            matches!(self.st.lang, Some(Lang::Php | Lang::Json | Lang::Go)).then_some("//")
+        })?;
+        if matches!(
+            self.st.lang,
+            Some(Lang::Make | Lang::Cmake | Lang::Starlark)
+        ) && let Ok(start) = self.st.hash_comment_on_line(self.at)
         {
             return start;
         }
@@ -2130,7 +2155,7 @@ impl<'s, 't> Items<'s, 't> {
                 true
             }
             Some(Lang::Markdown) if delim == '`' => true,
-            Some(Lang::Hcl | Lang::Terraform | Lang::Json) if delim == '"' => true,
+            Some(Lang::Hcl | Lang::Terraform | Lang::Json | Lang::Starlark) if delim == '"' => true,
             Some(Lang::Cmake) if self.st.major_mode && delim == '"' => true,
             Some(Lang::Make | Lang::Php | Lang::Ruby) => true,
             Some(Lang::Sql) if delim == '\'' => true,
@@ -2173,9 +2198,12 @@ impl<'s, 't> Items<'s, 't> {
             t.char_at(start) == t.char_at(start + 1) && t.char_at(start) == t.char_at(start + 2)
         };
         let opening = fence(self.at - usize::from(self.forward));
-        // In CMake and JSON the forward scan consumes escapes from point.
+        // In these modes the forward scan consumes escapes from point.
         // A backslash before point cannot quote the first character.
-        let lo = if matches!(self.st.lang, Some(Lang::Cmake | Lang::Json)) {
+        let lo = if matches!(
+            self.st.lang,
+            Some(Lang::Cmake | Lang::Json | Lang::Starlark)
+        ) {
             start
         } else {
             0
@@ -2200,6 +2228,7 @@ impl<'s, 't> Items<'s, 't> {
                     Lang::Toml
                         | Lang::Yaml
                         | Lang::Json
+                        | Lang::Starlark
                         | Lang::Cmake
                         | Lang::Dockerfile
                         | Lang::GoMod

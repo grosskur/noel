@@ -120,7 +120,8 @@ fn normalize_comments(ed: &mut Editor) {
         ed.cur_mut().php_comment_use_syntax = Some(use_syntax);
     }
     if ed.cur().mode.lang() == Some(Lang::Mhtml) {
-        let lang = ed.lang_at(ed.point());
+        ed.scan_page_syntax();
+        let lang = ed.cur().lang_at(ed.point());
         ed.cur_mut().style_comment_starts = lang == Some(Lang::Css);
         if lang == Some(Lang::JavaScript) {
             ed.cur_mut().script_comment_breaks = true;
@@ -253,7 +254,7 @@ fn known_syntax(ed: &Editor) -> Option<Syntax> {
         starters.push(";".to_string());
     }
     let quotes = match lang {
-        Go | JavaScript | TypeScript | Tsx | Astro | Nu | Odin => "\"'`",
+        JavaScript | TypeScript | Tsx | Astro | Nu | Odin => "\"'`",
         Rego => "\"`",
         Rust | C | Proto | Json | Nix | Hcl | Terraform | Make | Query | Cmake | Html | Swift
         | Graphql | Prisma | Typst | Haskell | Ocaml | OcamlInterface | Clojure | Gleam | Glsl => {
@@ -325,6 +326,9 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
     if matches!(st.lang, Some(Lang::Proto | Lang::GoWork)) {
         return false;
     }
+    if st.lang == Some(Lang::Starlark) {
+        return st.context_at(pos) == Context::String;
+    }
     if let Some(tree) = st.tree {
         if st.context_at(pos) == Context::String
             // A broken block comment opener can be parsed as the
@@ -343,7 +347,6 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
                     Lang::Ruby
                         | Lang::Elixir
                         | Lang::Json
-                        | Lang::Starlark
                         | Lang::Toml
                         | Lang::TypeScript
                         | Lang::JavaScript
@@ -354,7 +357,7 @@ fn in_string(st: &noel_syntax::Structure, pos: usize, quotes: &str) -> bool {
             return false;
         }
     }
-    if matches!(st.lang, Some(Lang::Json | Lang::Starlark | Lang::Toml))
+    if matches!(st.lang, Some(Lang::Json | Lang::Toml))
         || (st.lang == Some(Lang::Elixir) && st.tree.is_some())
     {
         return st.open_damaged_string(st.text.point_min()..pos).is_some();
@@ -704,9 +707,9 @@ fn comment_indent(ed: &mut Editor) -> CmdResult {
                 | noel_syntax::Lang::Proto
                 | noel_syntax::Lang::Html
                 | noel_syntax::Lang::Heex
+                | noel_syntax::Lang::Mhtml
         )
-    ) || (ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml)
-        && syn.start.starts_with("<!--"));
+    );
     if !line_only
         && (found.is_none()
             || matches!(
@@ -1269,7 +1272,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             let make = ed.cur().mode.lang() == Some(noel_syntax::Lang::Make);
             let start = if matches!(
                 ed.cur().mode.lang(),
-                Some(Lang::Make | Lang::Cmake | Lang::Ruby | Lang::Elixir)
+                Some(Lang::Make | Lang::Cmake | Lang::Ruby | Lang::Elixir | Lang::Starlark)
             ) {
                 let p = super::motion::skip_whitespace(t, pos, lim);
                 (p < lim && t.char_at(p) == Some('#')).then_some(p)
@@ -1309,6 +1312,7 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             let lang = ed.cur().mode.lang();
             let html = matches!(lang, Some(Lang::Html | Lang::Mhtml)) && st == "<!--";
             let opener_first = html
+                || (lang == Some(Lang::Mhtml) && st == "/*")
                 || matches!(
                     lang,
                     Some(
@@ -1433,8 +1437,10 @@ fn uncomment_region_1(ed: &mut Editor, beg: usize, end: usize) -> CmdResult {
             pos = ept.saturating_sub(removed).max(spt).min(ed.text_len());
             // Uncovering a tab can make the spaces before it redundant.
             // Keep complete tab stops so the text stays in its column.
-            if matches!(lang, Some(Lang::CSharp | Lang::Java | Lang::TypeScript))
-                && ed.cur().text.char_at(spt) == Some('\t')
+            if matches!(
+                lang,
+                Some(Lang::CSharp | Lang::Java | Lang::Starlark | Lang::TypeScript)
+            ) && ed.cur().text.char_at(spt) == Some('\t')
             {
                 let tw = ed.get::<s::TabWidth>().max(1) as usize;
                 let redundant = column(ed, spt) % tw;
@@ -1550,10 +1556,23 @@ fn comment_only(ed: &mut Editor, beg: usize, end: usize) -> Result<bool, CmdErro
             pos = t.line_limit(pos);
             continue;
         }
-        // A hash starting a selected line is a comment, even when
-        // the surrounding string makes it an interpolation.
-        if matches!(ed.cur().mode.lang(), Some(Lang::Ruby | Lang::Elixir))
-            && t.char_at(pos) == Some('#')
+        // When the selection crosses </style>, the remainder
+        // of an unfinished CSS comment still counts as comment
+        // text. The HTML delimiters govern what can be removed.
+        if ed.cur().mode.lang() == Some(Lang::Mhtml)
+            && syn.start.starts_with("<!--")
+            && ed.cur().lang_at(pos) == Some(Lang::Css)
+            && t.starts_with_at(pos, "/*")
+        {
+            pos = comment_end_pos(t, pos);
+            continue;
+        }
+        // A hash starting a selected line is a comment, even inside
+        // an interpolated or unfinished string.
+        if matches!(
+            ed.cur().mode.lang(),
+            Some(Lang::Ruby | Lang::Elixir | Lang::Starlark)
+        ) && t.char_at(pos) == Some('#')
         {
             pos = t.line_limit(pos);
             continue;

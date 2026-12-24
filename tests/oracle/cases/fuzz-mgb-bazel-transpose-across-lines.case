@@ -1,0 +1,9 @@
+# C-M-t moves a quoted value across punctuation and a line break.
+--- file BUILD
+<point>	.
+",
+    srcs = ["hello.cc"],
+)
+--- mode bazel-mode
+--- keys
+C-M-t

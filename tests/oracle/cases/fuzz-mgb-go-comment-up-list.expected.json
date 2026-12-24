@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "// (x\nfunc f() {}\n// ",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "At top level",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "// (x\nfunc f() {}\n// "
+  },
+  "minibuffer": null
+}

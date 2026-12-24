@@ -2920,8 +2920,7 @@ impl<'a> Structure<'a> {
                 // enclose subsequent siblings of the broken tag.
                 if inc < 0
                     && self.lang == Some(Lang::Mhtml)
-                    && self.text.byte_at(d) == Some(b'<')
-                    && self.text.byte_at(d + 1) != Some(b'>')
+                    && self.text.starts_with_at(d, "</")
                     && parent.is_some_and(|q| q.start_byte() < d && q.has_error())
                     && let Some(tree) = self.tree
                     && crate::up::chain(tree.root_node(), node_at(tree.root_node(), d))
@@ -2998,6 +2997,26 @@ impl<'a> Structure<'a> {
             {
                 return Some(end);
             }
+        }
+        // After exhausting the sentences, stop at the nearest
+        // embedded language boundary in the direction of travel.
+        if self.lang == Some(Lang::Mhtml)
+            && let Some(page) = self.mhtml
+        {
+            let ranges = page.js_ranges.iter().chain(&page.css_ranges);
+            return Some(if forward {
+                ranges
+                    .map(|r| if pos < r.start { r.start } else { r.end })
+                    .filter(|&q| pos < q)
+                    .min()
+                    .unwrap_or(edge)
+            } else {
+                ranges
+                    .map(|r| if pos > r.end { r.end } else { r.start })
+                    .filter(|&q| q < pos)
+                    .max()
+                    .unwrap_or(edge)
+            });
         }
         // A directive can be the first thing in a template. Before
         // the first HTML sentence, stop at its embedded language.

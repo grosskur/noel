@@ -1,0 +1,9 @@
+# C-M-p cannot pair a closing bracket through an unfinished string.
+--- file BUILD
+rule(
+    name = "srcs",
+    hello.cc"],  # <point>
+)
+--- mode bazel-mode
+--- keys
+C-M-p

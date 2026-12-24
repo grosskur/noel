@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() int {\n\ta()\n\nreturn b\n}\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() int {\n\ta()\n\treturn b\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1318,6 +1318,27 @@ mod fuzz {
             false,
             false,
         ),
+        (
+            "BUILD",
+            "bazel-mode",
+            "load(\"//tools:rules.bzl\", \"client\")\n\n# Café assets\nclient(\n    name = \"web\",\n    srcs = glob([\"*.js\"]),\n)\n",
+            false,
+            false,
+        ),
+        (
+            "BUILD",
+            "bazel-mode",
+            "cc_binary(\n    name = \"app\",\n    deps = select({\n        \":debug\": [\":log\"],\n        \"//conditions:default\": [],\n    }),\n)\n",
+            false,
+            false,
+        ),
+        (
+            "rules.bzl",
+            "bazel-mode",
+            "def sources(names):\n    \"\"\"Return the source labels.\"\"\"\n    return [\":\" + name for name in names]\n",
+            false,
+            false,
+        ),
     ];
 
     // Each group is a complete step so reduction never splits a

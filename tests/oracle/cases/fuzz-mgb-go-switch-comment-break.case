@@ -1,0 +1,13 @@
+# Splitting a comment after default aligns the first line with the switch.
+--- file a.go
+func f(n int) {
+	switch n {
+	case 1:
+		return
+	default:
+		// hello<point>"
+	,
+}
+--- mode go-ts-mode
+--- keys
+RET

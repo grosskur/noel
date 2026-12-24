@@ -1,0 +1,8 @@
+# Backward motion still respects the start of a line comment.
+--- file a.go
+// (x
+func f() {}
+// <point><eof>
+--- mode go-ts-mode
+--- keys
+C-M-u

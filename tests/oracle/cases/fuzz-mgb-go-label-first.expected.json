@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() {\n\tlabel:\n\t\ta()\n  b()\n}\n",
+  "point": 12,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() {\n label:\n  a()\n  b()\n}\n"
+  },
+  "minibuffer": null
+}

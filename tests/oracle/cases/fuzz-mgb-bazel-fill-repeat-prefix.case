@@ -1,0 +1,10 @@
+# The repeated prefix is absent on the last lines of a commented rule.
+--- file BUILD
+<point># # client
+# # cc_library(
+# 	name = "hello",
+#     srcs = ["hello.cc"],
+# )
+--- mode bazel-mode
+--- keys
+M-q

@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<nav><a href=\"a\">Home<,/a></nav>\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<nav><a href=\"a\">Home<,/a></nav>\n"
+  },
+  "minibuffer": null
+}

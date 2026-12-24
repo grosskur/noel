@@ -1,0 +1,10 @@
+# A closer on its own line has no opener on that line.
+--- file app.html
+<style>
+  /*
+<point> */
+.a {}
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-;

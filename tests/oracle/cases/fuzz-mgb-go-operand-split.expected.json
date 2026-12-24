@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f(a int) {\n\tif a >\n 0 {\n\t\treturn\n\t}\n}\n",
+  "point": 25,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f(a int) {\n\tif a > 0 {\n\t\treturn\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,6 @@
+# A line comment marker in raw text selects filling without a comment node.
+--- file a.go
+const raw = `foo//<point>bar[0]`
+--- mode go-ts-mode
+--- keys
+M-q

@@ -1,0 +1,8 @@
+# In a docstring, C-M-u stops at the innermost opening double quote.
+--- file BUILD
+def sources(names):
+    """Return the source<point> labels."""
+    return names
+--- mode bazel-mode
+--- keys
+C-M-u

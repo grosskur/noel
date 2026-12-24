@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "cc_binary(\n    name = \"app\",\n    deps = select({\n        \":debug\": [\":log\"],\n    }),\n)\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "cc_binary(\n    name = \"app\",\n    deps = select({\n        \":debug\": [\":log\"],\n    }),\n)\n"
+  },
+  "minibuffer": null
+}

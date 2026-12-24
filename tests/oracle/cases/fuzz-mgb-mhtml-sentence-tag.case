@@ -1,0 +1,8 @@
+# An adjacent tag is part of the sentence ending, including its internal padding.
+--- file app.html
+<body>
+(    <p>Hello.</p><point><!--  -->
+</body>
+--- mode mhtml-ts-mode
+--- keys
+M-q

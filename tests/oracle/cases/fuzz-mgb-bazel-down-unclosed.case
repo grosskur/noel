@@ -1,0 +1,8 @@
+# Brackets between the quotes are invisible to down-list.
+--- file BUILD
+<point>",
+    srcs = ["hello.cc"],
+)
+--- mode bazel-mode
+--- keys
+C-M-d

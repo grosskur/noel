@@ -47,11 +47,6 @@ const BRACKET_IN_STRING: &str = "a bracket in a string or comment with no \
     partner there: Emacs scans out of the string and matches it with a \
     bracket elsewhere; noel matches brackets within one string or comment";
 
-/// go.go's line 14 holds `]` in a raw string.
-const GO_RAW_STRING: &str = "go-ts-mode's syntax table gives a raw string's \
-    backquotes no string syntax, so the character scan its commands fall \
-    back to takes the `]` in one for code; noel knows it's in a string";
-
 /// java.java's lines 22 and 23 hold a text block.
 const JAVA_TEXT_BLOCK: &str = "java-ts-mode's syntax table knows no text \
     blocks: its character scan takes the opening `\"\"\"` for an empty \
@@ -93,19 +88,9 @@ const DEVIATIONS: &[Deviation] = &[
          beginning-of-defun goes to the table around it, and mark-defun \
          marks that; noel goes to the inline table's start, and marks it",
     ),
-    dev("go.go", &["ul1"], 1, 251, GO_RAW_STRING),
-    dev(
-        "go.go",
-        &[
-            "fs1", "fs-1", "fs2", "fs-2", "dl-1", "ul-1", "ul-2", "paren",
-        ],
-        240,
-        266,
-        GO_RAW_STRING,
-    ),
     dev("go.go", &["paren"], 193, 193, BRACKET_IN_STRING),
     dev("go.go", &["paren"], 216, 216, BRACKET_IN_STRING),
-    dev("go.go", &["paren", "blink"], 245, 245, BRACKET_IN_STRING),
+    dev("go.go", &["paren"], 245, 245, BRACKET_IN_STRING),
     dev("rust.rs", &["paren"], 231, 231, BRACKET_IN_STRING),
     dev("rust.rs", &["paren"], 284, 284, BRACKET_IN_STRING),
     dev("rust.rs", &["paren"], 364, 364, BRACKET_IN_STRING),
@@ -286,6 +271,11 @@ fn in_delimiter(s: &Structure, state: Option<&SyntaxState>, pos: usize) -> bool 
         let mut n = tree.root_node().descendant_for_byte_range(pos, pos);
         while let Some(node) = n {
             let k = node.kind();
+            // Go's backticks have no quote syntax. Compare every
+            // position within a raw literal as code.
+            if s.lang == Some(Lang::Go) && k.starts_with("raw_string_literal") {
+                return false;
+            }
             let atom = k.contains("comment")
                 || k.contains("string")
                 || k.ends_with("char_literal")

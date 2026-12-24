@@ -1,0 +1,9 @@
+# Uncomment strips all padding before a CSS closer.
+--- file app.html
+<style>
+  /*   note<point>   */
+  .btn { color: red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-;

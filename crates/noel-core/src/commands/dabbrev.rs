@@ -321,7 +321,22 @@ fn constituent(mode: Mode) -> impl Fn(char) -> bool {
 /// and point is part of the abbreviation. In the minibuffer, the word
 /// doesn't extend into the prompt, but with no word in the input before
 /// point, the last one in the prompt ends the abbreviation.
-fn abbrev_at_point(ed: &Editor) -> Result<String, CmdError> {
+fn abbrev_at_point(ed: &mut Editor) -> Result<String, CmdError> {
+    if ed.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml) {
+        ed.scan_page_syntax();
+        let t = &ed.cur().text;
+        let sym = |&(at, c): &(usize, char)| {
+            ed.cur()
+                .word_mode_at(at)
+                .is_some_and(|mode| symbol_constituent_in(mode, c))
+        };
+        let mut chars = t.chars_before(t.point()).skip_while(|v| !sym(v));
+        let Some((end, _)) = chars.next() else {
+            return Err(CmdError::user("No possible abbreviation preceding point"));
+        };
+        let start = chars.take_while(sym).last().map_or(end, |(at, _)| at);
+        return Ok(t.slice_string(start..t.point()));
+    }
     let st = SearchText::new(ed, &Source::Buffer(ed.current));
     let t = st.text();
     let sym = constituent(st.mode);

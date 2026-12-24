@@ -238,6 +238,7 @@ pub fn mark_word(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
 }
 
 pub fn mark_paragraph(ed: &mut Editor, arg: PrefixArg) -> CmdResult {
+    ed.scan_page_syntax();
     let n = arg.count();
     if n == 0 {
         return Err(CmdError::user("Cannot mark zero paragraphs"));

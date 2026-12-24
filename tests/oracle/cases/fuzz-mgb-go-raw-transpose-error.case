@@ -1,0 +1,9 @@
+# A failed transposition backs over the closing backtick.
+--- file a.go
+var tags = []string{
+	"café",
+	`a[b]`<point>,
+}
+--- mode go-ts-mode
+--- keys
+C-M-t

@@ -1,0 +1,8 @@
+# Point inside the attached comment follows its preserved padding.
+--- file app.html
+<body>
+(    <p>Hello.</p><!-- <point>    -->
+</body>
+--- mode mhtml-ts-mode
+--- keys
+M-q

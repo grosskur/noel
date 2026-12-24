@@ -1,0 +1,8 @@
+# Comment-line treats the selected line in isolation even inside a split string.
+--- file BUILD
+x = "hello
+# <point>world"
+y
+--- mode bazel-mode
+--- keys
+C-x C-;

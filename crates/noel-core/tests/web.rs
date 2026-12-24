@@ -26,8 +26,8 @@
 //! - The `indent-offset` of `[language.css]` and `[language.javascript]`
 //!   in a `<style>` and a `<script>`: a case's `--- set` lines are global
 //!   settings, and these are a language's.
-//! - Filling in a `<style>` or a `<script>`, where noel fills as the
-//!   block's language does and Emacs as HTML text.
+//! - Undo after filling comments in both a `<style>` and a `<script>`.
+//!   Batch cases check the individual fills against Emacs.
 //! - `indent-region` over an embedded block of more than the 400 lines
 //!   treesit's `indent-region` works out at a time: past the first 400
 //!   Emacs indents a `<script>`'s lines from where they were, not from
@@ -293,11 +293,9 @@ return 1;
 }
 
 #[test]
-fn filling_in_embedded_code_is_its_language() {
-    // In mhtml-ts-mode Emacs fills here as it fills HTML, the paragraph
-    // as text: the comment's lines and the code below them become one
-    // line, the code part of the comment. noel fills the comment as
-    // css-ts-mode and js-ts-mode do, and leaves the code.
+fn filling_embedded_comments_uses_html_paragraphs() {
+    // Explicit filling can join a comment and the line of code below
+    // it. In a script this can change the program. Undo each fill.
     let words = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm";
     let src = format!(
         "<style>\n  /* {words} nnnn oooo */\n  .a {{ color: red; }}\n</style>\n\
@@ -306,20 +304,20 @@ fn filling_in_embedded_code_is_its_language() {
     let mut h = Harness::new().file("app.html", &src);
     h.ed.set_point(src.find("oooo").unwrap());
     h.type_keys("M-x fill-paragraph RET");
+    let after_css = h.text();
     h.ed.set_point(h.text().rfind("oooo").unwrap());
     h.type_keys("M-q");
     assert_eq!(
         h.text(),
         format!(
-            "<style>\n  /* {words}\n     nnnn oooo */\n  .a {{ color: red; }}\n</style>\n\
-             <script>\n  // {words}\n  // nnnn oooo\n  let a = 1;\n</script>\n"
+            "<style>\n  /* {words}\n  nnnn oooo */ .a {{ color: red; }}\n</style>\n\
+             <script>\n  // {words}\n  nnnn oooo let a = 1;\n</script>\n"
         )
     );
-    // And code is left alone, where Emacs joins the statements.
-    h.ed.set_point(h.text().find("let a").unwrap());
-    let before = h.text();
-    h.type_keys("M-x fill-paragraph RET");
-    assert_eq!(h.text(), before);
+    h.type_keys("C-/");
+    assert_eq!(h.text(), after_css);
+    h.type_keys("C-/");
+    assert_eq!(h.text(), src);
 }
 
 #[test]

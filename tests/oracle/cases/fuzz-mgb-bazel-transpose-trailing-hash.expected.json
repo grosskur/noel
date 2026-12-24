@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "load(\"//tools:rules.bzl\", \"t #\n\t\t\t\tclien\")\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "load(\"//tools:rules.bzl\", \"clien #\n\t\t\t\tt\")\n"
+  },
+  "minibuffer": null
+}

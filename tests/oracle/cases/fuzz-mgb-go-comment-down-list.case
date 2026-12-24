@@ -1,0 +1,7 @@
+# Enter parentheses from between the characters of a comment opener.
+--- file a.go
+/<point>* ok (f) */
+f(a)
+--- mode go-ts-mode
+--- keys
+C-M-d

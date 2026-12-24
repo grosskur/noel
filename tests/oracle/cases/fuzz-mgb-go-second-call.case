@@ -1,0 +1,10 @@
+# An explicit region command leaves later calls at their existing column.
+--- file a.go
+func f() {
+<point>one()
+  two()
+ three()
+}
+--- mode go-ts-mode
+--- keys
+C-x h C-M-\

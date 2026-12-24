@@ -1,0 +1,10 @@
+# From the next line, skip a comment inside a raw string.
+--- file a.go
+func f() {
+  x := `a //  foo
+   <point>bar`
+  y()
+}
+--- mode go-ts-mode
+--- keys
+C-M-b

@@ -1,0 +1,6 @@
+# Transposition backs over the opening backtick.
+--- file a.go
+x := `<point>a[b]`
+--- mode go-ts-mode
+--- keys
+C-M-t

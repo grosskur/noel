@@ -57,6 +57,9 @@ pub struct MhtmlTrees {
     /// An embedded parser's temporary restriction after counting
     /// sentences inside a script or style, until the next edit.
     pub(crate) narrowed: Option<(Range<usize>, Tree)>,
+    /// A syntax scan can leave properties on the unchanged prefix
+    /// of a raw-text block, even if its closing tag is later removed.
+    pub(crate) scanned: Option<(Range<usize>, Lang)>,
     /// What the edits since the trees were parsed cover, where the next
     /// parse looks for the elements again.
     dirty: Option<Range<usize>>,
@@ -137,6 +140,12 @@ impl MhtmlTrees {
     /// right until the next parse.
     pub(crate) fn edit(&mut self, e: &InputEdit) {
         self.narrowed = None;
+        if let Some((r, _)) = &mut self.scanned {
+            r.end = r.end.min(e.start_byte);
+            if r.start >= r.end {
+                self.scanned = None;
+            }
+        }
         if let Some(tree) = &mut self.elixir {
             tree.edit(e);
         }
@@ -453,7 +462,10 @@ pub(crate) fn parse_embedded(
         let js = with_kept(found.js, &old.js);
         let css = with_kept(found.css, &old.css);
         match parse_both(&js, &css, rope, Some(old), progress) {
-            Ok(trees) => return Some(trees),
+            Ok(mut trees) => {
+                trees.scanned = old.scanned.clone();
+                return Some(trees);
+            }
             Err(Failed::Stopped) => return None,
             // An element was missed: look for them all.
             Err(Failed::Ranges) => {}

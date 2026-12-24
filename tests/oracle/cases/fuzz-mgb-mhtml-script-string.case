@@ -1,0 +1,9 @@
+# A point inside a script string selects the HTML paragraph.
+--- file app.html
+<script>
+  const el = getElement("ab<point>c");
+  el.hidden = false;
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-q

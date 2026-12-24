@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "name = \"say \\\"hello\\\"\"\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "name = \"say \\\"hello\\\"\"\n"
+  },
+  "minibuffer": null
+}

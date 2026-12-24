@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() {\n\tfirst()\n\nsecond()\n}\n",
+  "point": 21,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "Redo",
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() {\n\tfirst()\n\tsecond()\n}\n"
+  },
+  "minibuffer": null
+}

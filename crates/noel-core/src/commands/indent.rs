@@ -604,6 +604,9 @@ fn indent_region_to(ed: &mut Editor, r: std::ops::Range<usize>, column: usize) -
 /// in the tree-sitter modes whose `indent-region` is treesit's, the lines
 /// of only blanks.
 pub(crate) fn indent_region_lines(ed: &mut Editor, r: std::ops::Range<usize>) -> CmdResult {
+    if let Some(state) = &mut ed.cur_mut().syntax {
+        state.widen_page();
+    }
     let tw = ed.get::<s::TabWidth>().max(1) as usize;
     let p = ed.point();
     let pt = ed

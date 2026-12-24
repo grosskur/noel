@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "rule(\n    name = \"hello\n    \n\",\n    srcs = [\"hello.cc\"],\n)\n",
+  "point": 46,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "rule(\n    name = \"hello\n    \n\",\n    srcs = [\"hello.cc\"],\n)\n"
+  },
+  "minibuffer": null
+}

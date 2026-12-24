@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "# # client cc_library( # name = \"hello\", # srcs = [\"hello.cc\"], # )\n",
+  "point": 1,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "# # client\n# # cc_library(\n# \tname = \"hello\",\n#     srcs = [\"hello.cc\"],\n# )\n"
+  },
+  "minibuffer": null
+}

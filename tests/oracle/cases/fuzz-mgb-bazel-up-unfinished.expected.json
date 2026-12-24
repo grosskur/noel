@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "f(\"a\n",
+  "point": 3,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "Scan error: \"Unbalanced parentheses\", 3, 6",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "f(\"a\n"
+  },
+  "minibuffer": null
+}

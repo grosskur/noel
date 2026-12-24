@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<style>\n  /* a */ /* b */ .btn { color: red; }\n</style>\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<style>\n  /* a */\n  /* b */\n  .btn { color: red; }\n</style>\n"
+  },
+  "minibuffer": null
+}

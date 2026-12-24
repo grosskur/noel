@@ -1,0 +1,11 @@
+# A comment after an empty case uses the switch indentation.
+--- file a.go
+func f() {
+	switch n {
+	case 1:
+<point>		// hi
+	}
+}
+--- mode go-ts-mode
+--- keys
+TAB

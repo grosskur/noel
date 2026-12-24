@@ -1,0 +1,9 @@
+# Undo and redo a split before a complete second statement.
+--- file a.go
+func f() {
+	first()
+	<point>second()
+}
+--- mode go-ts-mode
+--- keys
+RET C-/ C-?

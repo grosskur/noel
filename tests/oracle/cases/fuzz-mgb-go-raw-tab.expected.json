@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() {\n\tx := `alpha\n  beta\n\tgamma`\n}\n",
+  "point": 27,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() {\n\tx := `alpha\n  beta\n\tgamma`\n}\n"
+  },
+  "minibuffer": null
+}

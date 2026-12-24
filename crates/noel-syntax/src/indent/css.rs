@@ -20,8 +20,8 @@ pub(crate) fn indent(cx: &Cx) -> Indentation {
     indent_with_top(cx, None, cx.opts.major_mode)
 }
 
-pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: usize, interactive: bool) -> Indentation {
-    indent_with_top(cx, Some(top_col), interactive)
+pub(crate) fn indent_in_mhtml(cx: &Cx, top_col: Option<usize>, interactive: bool) -> Indentation {
+    indent_with_top(cx, top_col, interactive)
 }
 
 fn indent_with_top(cx: &Cx, top_col: Option<usize>, interactive: bool) -> Indentation {
@@ -41,6 +41,11 @@ fn indent_with_top(cx: &Cx, top_col: Option<usize>, interactive: bool) -> Indent
             || generic::last_token_before(cx, cx.root, cx.start)
                 .is_some_and(|token| !matches!(token.kind(), "{" | "}" | ";" | "(")))
     {
+        // An unfinished declaration belongs to the enclosing
+        // stylesheet. A stray selector still has no anchor.
+        if site.parent == cx.root {
+            return top_col.map_or(Indentation::Keep, Indentation::Column);
+        }
         return Indentation::Keep;
     }
     // When typing a rule at the end of the buffer, keep the level

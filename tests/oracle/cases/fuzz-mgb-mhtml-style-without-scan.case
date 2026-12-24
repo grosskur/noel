@@ -1,0 +1,21 @@
+# An unscanned style block loses comment syntax with its end tag.
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a <point>{ color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-u C-k C-M-h

@@ -779,6 +779,18 @@ impl Editor {
         self.cur().structure()
     }
 
+    /// Character scans consult MHTML's syntax properties, which
+    /// can outlive a change to the block's closing tag.
+    pub(crate) fn scan_page_syntax(&mut self) {
+        if self.cur().mode.lang() == Some(noel_syntax::Lang::Mhtml) {
+            self.update_syntax();
+            let pos = self.point();
+            if let Some(state) = &mut self.cur_mut().syntax {
+                state.note_page_scan(pos);
+            }
+        }
+    }
+
     /// The language whose commands work at `pos` in the current buffer
     /// ([`Buffer::lang_at`]), its syntax brought up to date first.
     ///

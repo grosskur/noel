@@ -1,0 +1,9 @@
+# The inner opening bracket is unbalanced inside the declaration.
+--- file app.html
+<!DOCTYPE <point>
+<html>
+<body>x</body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-M-k

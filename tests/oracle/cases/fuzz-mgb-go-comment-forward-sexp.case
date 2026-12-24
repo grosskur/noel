@@ -1,0 +1,8 @@
+# Scan the braces starting in a line comment.
+--- file a.go
+// Name returns a string<point> {
+    return user.Name
+}
+--- mode go-ts-mode
+--- keys
+C-M-f

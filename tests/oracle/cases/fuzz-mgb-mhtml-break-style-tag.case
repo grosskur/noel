@@ -1,0 +1,21 @@
+# Comment syntax before the edit survives a damaged closing tag.
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a <point>{ color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+      // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+M-/ C-u C-k C-M-h

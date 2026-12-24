@@ -1,0 +1,10 @@
+# Transposition skips the line comment in either direction.
+--- file a.go
+func f() {
+  x := `a //  foo
+   <point>bar`
+  y()
+}
+--- mode go-ts-mode
+--- keys
+C-M-t

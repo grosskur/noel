@@ -1,0 +1,10 @@
+# A break after a comparison operator preserves the following space.
+--- file a.go
+func f(a int) {
+	if a ><point> 0 {
+		return
+	}
+}
+--- mode go-ts-mode
+--- keys
+RET

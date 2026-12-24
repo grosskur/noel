@@ -1,0 +1,9 @@
+# Code filling indents only the first statement in a block.
+--- file a.go
+func f() {
+  fir<point>st()
+  second()
+}
+--- mode go-ts-mode
+--- keys
+M-q

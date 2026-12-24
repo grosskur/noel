@@ -1,0 +1,21 @@
+# Region indentation widens the script parser after counting words.
+--- file app.html
+<!DOCTYPE html>
+<html>
+  <style>
+    /* c */
+    .a { color: red; }
+  </style>
+  <body>
+    <p>Hello world.</p>
+    <script>
+  <point>    // js
+      function add(a, b) {
+          return a + b;
+      }
+    </script>
+  </body>
+</html>
+--- mode mhtml-ts-mode
+--- keys
+C-/ C-/ C-/ RET C-p M-@ C-x C-; M-j M-= C-M-\ C-M-e

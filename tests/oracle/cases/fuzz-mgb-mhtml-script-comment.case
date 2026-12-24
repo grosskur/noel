@@ -1,0 +1,11 @@
+# Explicit fill from a JavaScript comment joins the following function.
+--- file app.html
+<script>
+  // <point>note
+  function x() {
+    return 1;
+  }
+</script>
+--- mode mhtml-ts-mode
+--- keys
+M-q

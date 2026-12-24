@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "/* <style> */\n    /* c */\n    .a {}\n</style>\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": "No dynamic expansion for ‘style> */\n    ’ found",
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "/* <style> */\n    /* c */\n    .a {}\n</style>\n"
+  },
+  "minibuffer": null
+}

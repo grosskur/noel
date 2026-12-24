@@ -1,0 +1,9 @@
+# A list starting in comment text can end on a later line.
+--- file a.go
+// var labels = []<point>string{
+    "café",
+    `a[b]`,
+}
+--- mode go-ts-mode
+--- keys
+C-M-n

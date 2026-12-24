@@ -1,5 +1,25 @@
 # Terminal Emacs compatibility after the review
 
+## MHTML, Go and Bazel
+
+The [fourteenth replay](../tests/oracle/campaign.md#mhtml-go-and-bazel)
+gained **30 exact matches** over `2cf3d98`, ten per mode. Of 104,500
+saved sessions, 104,393 matched, 50 differed and 57 lacked an Emacs
+recording. Every previous match held. All 3,000 fresh sessions for
+these modes matched. The batch suite gained 101 cases and retired
+six Go exceptions.
+
+**Explicit `M-q` in MHTML can change what runs.** As in Emacs,
+filling a paragraph can move a statement onto a JavaScript `//`
+comment line. Undo restores the original lines. In Go, interactive
+indentation now leaves later statements in a block where Emacs does.
+The standalone indentation rules still follow gofmt.
+
+Of the 50 differences, 30 in SQL and one in text mode depend on the
+old test setup and already match in fresh recordings. The others are
+Protobuf (9), Markdown (5), JavaScript (4) and MHTML (1). The MHTML
+case differs only in point after redoing a comment edit.
+
 ## JSON, text and Elixir
 
 The [thirteenth replay](../tests/oracle/campaign.md#json-text-and-elixir)
@@ -24,7 +44,7 @@ Thirty archived SQL differences and one text difference depend on
 test setup. With the corrected harness, all 2,530 SQL sessions and
 the text sequence matched in fresh recordings. The archived results
 above still count the original differences. The largest other groups
-are MHTML (11), Go (10), Bazel (10) and Protobuf (9).
+then were MHTML (11), Go (10), Bazel (10) and Protobuf (9).
 
 ## Java, TypeScript and Ruby
 
@@ -134,9 +154,9 @@ differences. Go closed 41 of 51. Four text-mode cases also match, along
 with two previously reviewed differences in the original 4,000.
 
 Across the three modes and 3,000 additional sessions, **6,088 of 6,112**
-matched. All 24 differences are in Go. Noel follows gofmt for 17
-indentation decisions and treats raw strings as strings during motion
-in seven cases. The campaign counts every one as a difference.
+matched. All 24 differences at that stage were in Go. Noel followed
+gofmt for 17 indentation decisions and treated raw strings as strings
+during motion in seven cases. All 24 matched in the fourteenth replay.
 
 This round added 116 batch recordings and retired six exceptions.
 The expanded set then had 99,823 matches, 620 differences and 57 missing

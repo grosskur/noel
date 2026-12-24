@@ -1,0 +1,9 @@
+# After a script comment command, fill treats the padding as part of the block closer.
+--- file app.html
+<script>
+  /* a <point>*/
+  let x = 1;
+</script>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-; C-/ M-q

@@ -1,0 +1,9 @@
+# An operand of a split expression keeps its indentation.
+--- file a.go
+func f() int {
+	return a +
+<point>  b
+}
+--- mode go-ts-mode
+--- keys
+TAB

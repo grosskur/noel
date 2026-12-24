@@ -1,0 +1,8 @@
+# Sentence motion stops where the embedded language starts.
+--- file app.html
+<style>
+.a { color: <point>red; }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+C-u M-a

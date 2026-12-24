@@ -1,0 +1,9 @@
+# A line split before a later return has no block rule.
+--- file a.go
+func f() int {
+	a()
+	<point>return b
+}
+--- mode go-ts-mode
+--- keys
+RET

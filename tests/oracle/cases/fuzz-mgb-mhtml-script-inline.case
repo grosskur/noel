@@ -1,0 +1,11 @@
+# A comment following a function and the closing tag share one paragraph.
+--- file app.html
+<script>
+  function x() {
+    return 1;
+  }
+  // note	<point>
+b    </script>
+--- mode mhtml-ts-mode
+--- keys
+M-q

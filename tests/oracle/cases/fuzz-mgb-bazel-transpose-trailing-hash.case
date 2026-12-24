@@ -1,0 +1,7 @@
+# A backward scan from the following line skips the hash before the newline.
+--- file BUILD
+load("//tools:rules.bzl", "clien #
+<point>				t")
+--- mode bazel-mode
+--- keys
+C-M-t

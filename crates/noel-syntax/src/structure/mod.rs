@@ -108,6 +108,21 @@ impl<'a> Structure<'a> {
         }
     }
 
+    /// Go raw literals are strings to the parser but their backticks
+    /// are punctuation to the editor's character scan.
+    pub fn go_raw_literal(&self, pos: usize) -> Option<Range<usize>> {
+        if self.lang != Some(Lang::Go) {
+            return None;
+        }
+        let root = self.tree?.root_node();
+        let at = root.descendant_for_byte_range(pos, pos)?;
+        crate::up::chain(root, at)
+            .find(|n| {
+                n.kind() == "raw_string_literal" && n.start_byte() < pos && pos < n.end_byte()
+            })
+            .map(|n| n.byte_range())
+    }
+
     /// Use the buffer's current syntax properties and trees.
     pub fn for_buffer(
         text: &'a Text,
@@ -254,7 +269,9 @@ impl<'a> Structure<'a> {
     /// The comment that starts at `pos`, or with `before` the one that
     /// ends there: what `forward-comment` passes from `pos`.
     pub fn comment_beside(&self, pos: usize, before: bool) -> Option<Range<usize>> {
-        if self.lang == Some(Lang::Make) || (self.lang == Some(Lang::Cmake) && self.major_mode) {
+        if matches!(self.lang, Some(Lang::Make | Lang::Starlark))
+            || (self.lang == Some(Lang::Cmake) && self.major_mode)
+        {
             let t = self.text;
             if before {
                 if pos < t.point_max() && t.char_at(pos) != Some('\n') {
@@ -269,6 +286,23 @@ impl<'a> Structure<'a> {
                 return None;
             }
             return Some(pos..self.line_comment_end(pos, t.point_max()));
+        }
+        // In Go a line comment can start inside a raw literal and
+        // run past the closing backquote. Transpose-sexps skips the
+        // same text as the character scan in either direction.
+        if self.lang == Some(Lang::Go) {
+            let t = self.text;
+            if !before && t.starts_with_at(pos, "//") && self.go_raw_literal(pos).is_some() {
+                return Some(pos..t.line_limit(pos));
+            }
+            if before
+                && t.char_at(pos) == Some('\n')
+                && self.comment_at(t.prev_char_pos(pos)).is_none()
+                && let Some(r) = self.line_comments(pos, "//").find(|r| r.end == pos)
+                && self.go_raw_literal(r.start).is_some()
+            {
+                return Some(r);
+            }
         }
         // YAML's character scan recognizes a hash at point even in
         // the middle of a scalar. Going back from the following line,
@@ -479,7 +513,6 @@ impl<'a> Structure<'a> {
                 Lang::Json
                     | Lang::Python
                     | Lang::Elixir
-                    | Lang::Starlark
                     | Lang::Proto
                     | Lang::Php
                     | Lang::Hcl
@@ -497,10 +530,10 @@ impl<'a> Structure<'a> {
         let single_quotes = matches!(
             self.lang,
             Some(
-                Lang::Css
+                Lang::Go
+                    | Lang::Css
                     | Lang::Mhtml
                     | Lang::Python
-                    | Lang::Starlark
                     | Lang::Toml
                     | Lang::Yaml
                     | Lang::Ruby
@@ -851,6 +884,21 @@ impl<'a> Structure<'a> {
     /// Strictly inside a multi-character opener (`/|/ text`), scan
     /// forward inside the comment instead of skipping it as a unit.
     fn scan_opener(&self, pos: usize, region: Region<'a>) -> Region<'a> {
+        // Forward scans starting inside a Go line comment can pair
+        // a bracket with one on a later line. Backward scans starting
+        // on the same line still stop at the comment opener.
+        if self.lang == Some(Lang::Go)
+            && pos > self.floor
+            && self
+                .comment_at(self.text.prev_char_pos(pos))
+                .is_some_and(|n| self.line_comment(n))
+        {
+            return Region {
+                lo: pos,
+                hi: self.text.point_max(),
+                kind: RegionKind::Plain(syntax::Table::code(self.lang)),
+            };
+        }
         if matches!(region.kind, RegionKind::Code { .. })
             && let Some(node) = self.own_comment_at(pos)
             && node.start_byte() < pos
@@ -1087,7 +1135,7 @@ impl<'a> Structure<'a> {
                     // A list scan cannot end inside a damaged string.
                     if step > 0
                         && !sexp
-                        && matches!(self.lang, Some(Lang::Proto | Lang::Starlark))
+                        && self.lang == Some(Lang::Proto)
                         && let Some(start) = self.open_damaged_string(p..q)
                     {
                         return Err(self.scan_error("Unbalanced parentheses", start, region.hi));
@@ -1211,7 +1259,7 @@ impl<'a> Structure<'a> {
         let mut left = n;
         let mut p = pos;
         if inc < 0
-            && matches!(self.lang, Some(Lang::Proto | Lang::Starlark))
+            && self.lang == Some(Lang::Proto)
             && let Some(quote) = self.open_damaged_string(self.floor..p)
         {
             p = quote;
@@ -1219,12 +1267,20 @@ impl<'a> Structure<'a> {
         }
         while left != 0 {
             let mut region = self.region_at(p);
-            // Up-list in JSON first looks for a surrounding pair
+            // In these modes up-list first looks for a surrounding pair
             // inside the string. Otherwise escape the string itself,
             // without pairing its delimiter with an adjacent string's.
-            if self.lang == Some(Lang::Json)
-                && let Some(start) = self.syntax_quote(p)
-            {
+            let quote = match self.lang {
+                Some(Lang::Go) => self
+                    .go_raw_literal(p)
+                    .and_then(|r| self.unclosed_quote(r.start.max(self.floor)..p)),
+                Some(Lang::Json) => self.syntax_quote(p),
+                Some(Lang::Starlark) => self
+                    .line_literal(p, "#")
+                    .and_then(|(kind, r)| (kind == Context::String).then_some(r.start)),
+                _ => None,
+            };
+            if let Some(start) = quote {
                 region.lo = start + 1;
                 if inc > 0
                     && let Ok(end) = self.forward_sexp_default(start, 1)
@@ -1318,7 +1374,10 @@ impl<'a> Structure<'a> {
                         return Err(ScanError::user("At top level", p));
                     }
                 } else {
-                    if inc > 0 && self.lang == Some(Lang::Make) && r.end == region.hi {
+                    if inc > 0
+                        && matches!(self.lang, Some(Lang::Make | Lang::Starlark))
+                        && r.end == region.hi
+                    {
                         // An unclosed string reaches the buffer end.
                         // Escaping it forwards first visits the opener.
                         self.forward_sexp_default(r.start, 1)
@@ -1332,19 +1391,14 @@ impl<'a> Structure<'a> {
                 }
                 continue;
             }
-            if matches!(
-                self.lang,
+            let escape = match self.lang {
+                Some(Lang::Go | Lang::Json) => quote,
                 Some(
-                    Lang::Yaml
-                        | Lang::Toml
-                        | Lang::GoWork
-                        | Lang::Html
-                        | Lang::Mhtml
-                        | Lang::Css
-                        | Lang::Json
-                )
-            ) && let Some(start) = self.syntax_quote(p)
-            {
+                    Lang::Yaml | Lang::Toml | Lang::GoWork | Lang::Html | Lang::Mhtml | Lang::Css,
+                ) => self.syntax_quote(p),
+                _ => None,
+            };
+            if let Some(start) = escape {
                 p = if inc < 0 {
                     start
                 } else {
@@ -1515,7 +1569,7 @@ impl<'a> Structure<'a> {
         }
         if self.context_at(pos) != Context::Code
             || (self.lang == Some(Lang::GoWork) && self.syntax_quote(pos).is_some())
-            || (matches!(self.lang, Some(Lang::Starlark | Lang::Proto))
+            || (self.lang == Some(Lang::Proto)
                 && self.open_damaged_string(self.floor..pos).is_some())
         {
             return Err(ScanError::user(
@@ -1542,7 +1596,12 @@ impl<'a> Structure<'a> {
     /// `down-list` starts from: `None` if there's none to enter.
     fn down_list_default(&self, pos: usize, inc: i64) -> Option<usize> {
         let mut region = self.region_at(pos);
-        if inc > 0 && matches!(self.lang, Some(Lang::Rust | Lang::Java | Lang::TypeScript)) {
+        if inc > 0
+            && matches!(
+                self.lang,
+                Some(Lang::Rust | Lang::Java | Lang::TypeScript | Lang::Go)
+            )
+        {
             region = self.scan_opener(pos, region);
         }
         // An incomplete Ruby interpolation can leave the quote, the

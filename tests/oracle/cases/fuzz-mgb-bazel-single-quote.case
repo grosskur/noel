@@ -1,0 +1,6 @@
+# Single quotes are punctuation for sexp motion in bazel-mode.
+--- file BUILD
+filegroup(name = <point>'a.b')
+--- mode bazel-mode
+--- keys
+C-M-f

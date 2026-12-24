@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func name(n\n int) string {\n\t switch n {\n\t case 1:\n\t\t return \"one\"\n\t default:\n\t\t return \"many\"\n\t }\n }\n",
+  "point": 13,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func name(n\n int) string {\n\tswitch n {\n\tcase 1:\n\t\treturn \"one\"\n\tdefault:\n\t\treturn \"many\"\n\t}\n}\n"
+  },
+  "minibuffer": null
+}

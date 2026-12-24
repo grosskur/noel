@@ -1,0 +1,6 @@
+# A forward sexp may end before the raw closing delimiter.
+--- file a.go
+var x = <point>`foo(bar)`
+--- mode go-ts-mode
+--- keys
+C-M-f

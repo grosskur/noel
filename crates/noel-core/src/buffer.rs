@@ -467,6 +467,32 @@ impl Buffer {
         self.syntax.as_ref()?.mhtml_trees_for(&self.text)
     }
 
+    /// The syntax table used for word motion and abbreviation
+    /// lookup. MHTML treats every character of a JavaScript regular
+    /// expression as punctuation.
+    pub(crate) fn word_mode_at(&self, pos: usize) -> Option<Mode> {
+        use noel_syntax::Lang;
+        if self.mode.lang() != Some(Lang::Mhtml) {
+            return Some(self.mode);
+        }
+        let Some(page) = self.mhtml_trees() else {
+            return Some(self.mode);
+        };
+        let lang = page.edit_lang_at(pos).lang();
+        if lang == Lang::JavaScript
+            && let Some(tree) = &page.js
+        {
+            let mut node = tree.root_node().descendant_for_byte_range(pos, pos + 1);
+            while let Some(n) = node {
+                if n.kind() == "regex" {
+                    return None;
+                }
+                node = n.parent();
+            }
+        }
+        Some(Mode::Lang(lang))
+    }
+
     /// The language whose commands work at `pos`: the buffer's, or in
     /// `mhtml-ts-mode` that of the `<script>` or `<style>` around `pos`
     /// (a JSDoc comment being JavaScript), and HTML outside them. It

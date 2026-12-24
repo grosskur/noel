@@ -1,0 +1,9 @@
+# An unclosed attribute exposes the next opening bracket.
+--- file app.html
+<main>
+  <p id="hellO, Zoë<point>.</p>
+  <script>f("hi");</script>
+</main>
+--- mode mhtml-ts-mode
+--- keys
+C-M-d

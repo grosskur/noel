@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func (u *User) Name(a\n int) string {\n\t return u.First\n }\n",
+  "point": 23,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func (u *User) Name(a\n int) string {\n\treturn u.First\n}\n"
+  },
+  "minibuffer": null
+}

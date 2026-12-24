@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "func f() int {\n\treturn a +\n  b\n}\n",
+  "point": 28,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "func f() int {\n\treturn a +\n  b\n}\n"
+  },
+  "minibuffer": null
+}

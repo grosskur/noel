@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "client(name = \"web\", srcs = glob([\"*.js)\n    ]), )\n",
+  "point": 41,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": "No matching parenthesis found",
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "client(name = \"web\", srcs = glob([\"*.js\n    ]), )\n"
+  },
+  "minibuffer": null
+}

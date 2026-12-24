@@ -83,7 +83,14 @@ pub(crate) fn indent(tree: &Tree, cx: &Cx, embedded: Option<&MhtmlTrees>) -> Ind
     sub.batch = cx.batch;
     match (kind, lang) {
         (EmbeddedKind::Css, Lang::Scss) => scss::indent_in_mhtml(&sub, top_col),
-        (EmbeddedKind::Css, _) => css::indent_in_mhtml(&sub, top_col, interactive),
+        (EmbeddedKind::Css, _) => {
+            // Without a complete opening tag the top-level rule
+            // leaves both indentation and point alone.
+            let top = (anchor.is_some()
+                || matches!(cx.opts.tag_relative_indent, TagRelativeIndent::Ignore))
+            .then_some(top_col);
+            css::indent_in_mhtml(&sub, top, interactive)
+        }
         (EmbeddedKind::Js | EmbeddedKind::Frontmatter, _) => {
             js::indent_in_mhtml(&sub, top_col, interactive)
         }
@@ -247,7 +254,7 @@ pub(super) fn template_indent(
         let mut sub = Cx::new(lang, body, cx.text, cx.line, cx.opts);
         sub.batch = cx.batch;
         return Some(match lang {
-            Lang::Css => css::indent_in_mhtml(&sub, top, false),
+            Lang::Css => css::indent_in_mhtml(&sub, Some(top), false),
             Lang::Scss => scss::indent_in_mhtml(&sub, top),
             _ => js::indent_in_mhtml(&sub, top, false),
         });

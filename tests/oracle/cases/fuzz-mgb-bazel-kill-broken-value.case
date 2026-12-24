@@ -1,0 +1,9 @@
+# C-M-k pairs quotes across a line break in an unfinished rule.
+--- file BUILD
+rule(
+    name = <point>"hello
+    .cc",
+)
+--- mode bazel-mode
+--- keys
+C-M-k

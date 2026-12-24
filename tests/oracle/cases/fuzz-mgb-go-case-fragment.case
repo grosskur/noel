@@ -1,0 +1,13 @@
+# A label created by splitting a switch keyword keeps its column.
+--- file a.go
+func f(n int) {
+	switch n {
+	case 1:
+		return
+	defaul<point>t:
+		return
+	}
+}
+--- mode go-ts-mode
+--- keys
+RET

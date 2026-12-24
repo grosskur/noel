@@ -1,0 +1,12 @@
+# Before the delimiters a region around the style still selects reindentation.
+--- file app.html
+<style>
+  /* Main men<point>u. */
+  nav a {
+    color: navy;
+    padding: 2px;
+  }
+</style>
+--- mode mhtml-ts-mode
+--- keys
+M-h M-q

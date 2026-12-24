@@ -1,0 +1,8 @@
+# Only the HTML comment can be unwrapped from the end of this line.
+--- file app.html
+<style>
+    /* x </style> <!-- y<point> -->
+<p>Hi</p>
+--- mode mhtml-ts-mode
+--- keys
+C-x C-;

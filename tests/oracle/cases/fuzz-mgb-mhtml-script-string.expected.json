@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<script>\n  const el = getElement(\"abc\"); el.hidden = false;\n</script>\n",
+  "point": 37,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<script>\n  const el = getElement(\"abc\");\n  el.hidden = false;\n</script>\n"
+  },
+  "minibuffer": null
+}

@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "x = y\n\"hello\n# world\"\n",
+  "point": 22,
+  "mark": null,
+  "mark_active": false,
+  "modified": true,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "x = \"hello\n# world\"\ny\n"
+  },
+  "minibuffer": null
+}

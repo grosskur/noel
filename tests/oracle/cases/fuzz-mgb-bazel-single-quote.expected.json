@@ -1,0 +1,19 @@
+{
+  "buffer": "BUILD",
+  "text": "filegroup(name = 'a.b')\n",
+  "point": 20,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "BUILD",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "BUILD": "filegroup(name = 'a.b')\n"
+  },
+  "minibuffer": null
+}

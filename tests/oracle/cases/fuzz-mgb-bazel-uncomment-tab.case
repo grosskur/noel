@@ -1,0 +1,7 @@
+# Uncommenting drops spaces that become redundant before a tab.
+--- file BUILD
+rule()
+    # 	<point>value
+--- mode bazel-mode
+--- keys
+C-x C-;

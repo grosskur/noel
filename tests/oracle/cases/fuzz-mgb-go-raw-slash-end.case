@@ -1,0 +1,6 @@
+# The comment extends past the closing backquote to the newline.
+--- file a.go
+const z = `foo<point>//bar[0]`
+--- mode go-ts-mode
+--- keys
+C-M-t

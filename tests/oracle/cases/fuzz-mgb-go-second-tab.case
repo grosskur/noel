@@ -1,0 +1,9 @@
+# Even a complete second statement has no TAB rule.
+--- file a.go
+func f() {
+	first()
+<point>  second()
+}
+--- mode go-ts-mode
+--- keys
+TAB

@@ -1,0 +1,19 @@
+{
+  "buffer": "a.go",
+  "text": "const raw = `foo//bar[0]`\n",
+  "point": 19,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "a.go",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "a.go": "const raw = `foo//bar[0]`\n"
+  },
+  "minibuffer": null
+}

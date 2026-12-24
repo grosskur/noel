@@ -203,7 +203,7 @@ impl Kinds {
                     f &= !INTERPOLATION;
                 }
                 // The inherited table makes backquotes punctuation.
-                if lang == Lang::GoWork && name == "raw_string_literal" {
+                if matches!(lang, Lang::Go | Lang::GoWork) && name == "raw_string_literal" {
                     f &= !STRING;
                 }
                 f

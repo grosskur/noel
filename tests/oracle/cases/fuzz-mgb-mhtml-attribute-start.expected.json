@@ -1,0 +1,19 @@
+{
+  "buffer": "app.html",
+  "text": "<main>\n  <p id=\"hellO, Zoë.</p>\n  <script>f(\"hi\");</script>\n</main>\n",
+  "point": 29,
+  "mark": null,
+  "mark_active": false,
+  "modified": false,
+  "kill_ring": [],
+  "message": null,
+  "buffers": [
+    "app.html",
+    "*scratch*",
+    "*Messages*"
+  ],
+  "files": {
+    "app.html": "<main>\n  <p id=\"hellO, Zoë.</p>\n  <script>f(\"hi\");</script>\n</main>\n"
+  },
+  "minibuffer": null
+}

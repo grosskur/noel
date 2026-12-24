@@ -1,0 +1,6 @@
+# A backward list scan enters a raw literal.
+--- file a.go
+var x = `a[b]`<point>
+--- mode go-ts-mode
+--- keys
+C-M-p

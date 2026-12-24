@@ -319,6 +319,21 @@ impl Structure<'_> {
             {
                 return true;
             }
+            // Marking a definition looks for comments using syntax
+            // properties. An edit to the closing tag can change the
+            // embedded parser without changing those earlier lines.
+            if self.lang == Some(Lang::Mhtml)
+                && let Some(page) = self.mhtml
+                && let Some((range, lang)) = &page.scanned
+                && range.contains(&p)
+                && page.edit_lang_at(p).lang() != *lang
+            {
+                let line = self.text.slice_string(p..eol);
+                return (*lang == Lang::JavaScript && line.starts_with("//"))
+                    || (matches!(lang, Lang::Css | Lang::JavaScript)
+                        && line.starts_with("/*")
+                        && line.trim_end().ends_with("*/"));
+            }
             // HEEx template comments don't count as preceding HTML
             // comments when marking the next element.
             if self.lang == Some(Lang::Heex) && self.text.starts_with_at(p, "<%!--") {

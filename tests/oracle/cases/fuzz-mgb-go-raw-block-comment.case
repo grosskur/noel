@@ -1,0 +1,9 @@
+# A block comment marker in raw text does not reindent its function.
+--- file a.go
+func f() {
+  x := `a /* foo<point>    bar */`
+  y()
+}
+--- mode go-ts-mode
+--- keys
+M-q

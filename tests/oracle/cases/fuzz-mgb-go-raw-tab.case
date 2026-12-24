@@ -1,0 +1,10 @@
+# Raw literal text keeps its whitespace and moves point past it.
+--- file a.go
+func f() {
+	x := `alpha
+ <point> beta
+	gamma`
+}
+--- mode go-ts-mode
+--- keys
+TAB

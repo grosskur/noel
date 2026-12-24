@@ -1,0 +1,8 @@
+# C-M-t sees the adjacent pair of quotes before a docstring.
+--- file BUILD
+def sources(names):
+    """<point>Return the source labels."""
+    return names
+--- mode bazel-mode
+--- keys
+C-M-t

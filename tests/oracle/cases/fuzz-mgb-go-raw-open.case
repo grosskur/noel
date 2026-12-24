@@ -1,0 +1,6 @@
+# A complete literal can contain an unmatched opening bracket.
+--- file a.go
+x := `bad](`<point>
+--- mode go-ts-mode
+--- keys
+C-M-u
