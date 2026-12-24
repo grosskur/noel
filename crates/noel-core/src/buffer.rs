@@ -709,12 +709,13 @@ impl Buffer {
         {
             return Some(d.clone());
         }
-        let tree = self.syntax.as_ref().and_then(|s| s.tree_for(&self.text))?;
-        let d: MarkupDisplays =
-            noel_syntax::markdown::hidden_markup(tree, &self.text, self.mode == Mode::MarkdownView)
-                .into_iter()
-                .map(|(r, s)| (r, compact_str::CompactString::from(s)))
-                .collect();
+        let d: MarkupDisplays = self
+            .syntax
+            .as_ref()?
+            .hidden_markup(&self.text, self.mode == Mode::MarkdownView)?
+            .into_iter()
+            .map(|(r, s)| (r, compact_str::CompactString::from(s)))
+            .collect();
         *self.markup_cache.borrow_mut() = Some((tick, d.clone()));
         Some(d)
     }

@@ -820,7 +820,7 @@ impl Editor {
         let max = self.get::<s::SyntaxMaxFileSize>().max(0) as usize;
         let long = self.get::<s::LongLineThreshold>().max(0) as usize;
         let waker = self.frontend.waker();
-        for (_, b) in self.buffers.iter_mut() {
+        for (id, b) in self.buffers.iter_mut() {
             let lang = b.mode.lang();
             if b.syntax_lang != lang {
                 b.syntax_lang = lang;
@@ -837,6 +837,7 @@ impl Editor {
             }
             if let Some(st) = &mut b.syntax {
                 let first = st.tree().is_none();
+                st.set_visible(id == self.current || self.windows.values().any(|w| w.buffer == id));
                 st.update_for_display(&b.text);
                 if first && st.tree().is_some() {
                     guess_python_offset(b, &self.settings);

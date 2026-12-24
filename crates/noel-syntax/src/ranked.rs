@@ -437,7 +437,7 @@ thread_local! {
 /// inline one over a run of emphasis marks, and seconds over one of a
 /// few thousand.
 pub(crate) fn parse_node(parser: &mut Parser, text: &Text, node: Node) -> Option<Tree> {
-    parse_range(parser, text, node.range())
+    parse_range(parser, text, node.range(), None)
 }
 
 /// Parse an embedded language at its buffer offsets, with the same
@@ -446,6 +446,7 @@ pub(crate) fn parse_range(
     parser: &mut Parser,
     text: &Text,
     range: tree_sitter::Range,
+    old: Option<&Tree>,
 ) -> Option<Tree> {
     parser.set_included_ranges(&[range]).ok()?;
     let grammar = (*parser.language()?).clone();
@@ -464,7 +465,7 @@ pub(crate) fn parse_range(
         return None;
     }
     let expired = node_timeout(r.len());
-    let tree = crate::parse::parse_rope(parser, rope, None, &expired);
+    let tree = crate::parse::parse_rope(parser, rope, old, &expired);
     if tree.is_none() && expired() {
         SLOW.with_borrow_mut(|slow| {
             if slow.len() == SLOW_KEPT {
@@ -494,6 +495,7 @@ pub(crate) fn slow_texts() -> usize {
 /// JavaScript's doc comments in `range`, `/**` ones, highlighted by the
 /// jsdoc grammar and query as js-ts-mode does.
 pub(crate) fn collect_jsdoc(
+    layers: &crate::layers::Layers,
     tree: &Tree,
     text: &Text,
     range: &Range<usize>,
@@ -516,7 +518,7 @@ pub(crate) fn collect_jsdoc(
         if n.kind() == "comment" {
             if r.len() >= 3
                 && text.starts_with_at(r.start, "/**")
-                && let Some(t) = parse_node(&mut parser, text, n)
+                && let Some(t) = layers.parse(&mut parser, text, n.range())
             {
                 collect(&q, &t, text, range, out);
             }

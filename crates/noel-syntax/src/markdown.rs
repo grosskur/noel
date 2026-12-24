@@ -95,7 +95,7 @@ pub fn highlight_markup(
     let mut parser = Parser::new();
     if parser.set_language(&inline_language()).is_ok() {
         for node in inlines {
-            let Some(t) = ranked::parse_node(&mut parser, text, node) else {
+            let Some(t) = state.layers.parse(&mut parser, text, node.range()) else {
                 continue;
             };
             let mut stack = vec![t.root_node()];
@@ -214,10 +214,11 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
     let mut html_spans = Vec::new();
     if parser.set_language(&inline_language()).is_ok() {
         for node in inline_nodes(tree, &range) {
-            if let Some(t) = ranked::parse_node(&mut parser, text, node) {
+            if let Some(t) = state.layers.parse(&mut parser, text, node.range()) {
                 ranked::collect(&inline, &t, text, &range, &mut apps);
                 if html_ready {
                     collect_html_nodes(
+                        &state.layers,
                         &t,
                         "html_tag",
                         &range,
@@ -231,6 +232,7 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
     }
     if html_ready {
         collect_html_nodes(
+            &state.layers,
             tree,
             "html_block",
             &range,
@@ -257,17 +259,23 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
         if parser.set_language(&grammar).is_err() {
             continue;
         }
-        if let Some(t) = ranked::parse_node(&mut parser, text, node) {
-            let r = node.start_byte().max(range.start)..node.end_byte().min(range.end);
-            let page = if lang.is_page() {
-                crate::mhtml::parse_page(lang, &t, text.rope(), None, &|| false)
-            } else {
-                None
-            };
-            let spans =
-                crate::highlight::highlight_layers(lang, &t, page.as_ref(), text, r.clone());
-            code.extend(overlay(spans, fence_overrides(lang, &t, text, &r)));
-        }
+        let r = node.start_byte().max(range.start)..node.end_byte().min(range.end);
+        state.layers.with_tree(
+            &mut parser,
+            text,
+            node.range(),
+            lang.is_page().then_some(lang),
+            |t, page| {
+                // Share the buffer's one screen of spans across fences.
+                // Never retain a separate viewport for each language.
+                let spans = state
+                    .items
+                    .highlight(state, lang, text, t, r.clone(), |part| {
+                        crate::highlight::highlight_layers(&state.layers, lang, t, page, text, part)
+                    });
+                code.extend(overlay(spans, fence_overrides(lang, t, text, &r)));
+            },
+        );
     }
     let spans = overlay(spans, code);
     html_spans.sort_by_key(|s| s.range.start);
@@ -278,6 +286,7 @@ fn highlight_shown(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec
 /// with the HTML grammar and appends its spans, matching markdown-ts-mode's
 /// embedded HTML fontification.
 fn collect_html_nodes(
+    layers: &crate::layers::Layers,
     tree: &Tree,
     kind: &str,
     range: &Range<usize>,
@@ -292,15 +301,21 @@ fn collect_html_nodes(
             continue;
         }
         if n.kind() == kind {
-            if let Some(t) = ranked::parse_node(parser, text, n) {
+            if let Some(t) = layers.parse(parser, text, n.range()) {
                 let sub = r.start.max(range.start)..r.end.min(range.end);
                 out.extend(crate::highlight::highlight_tree(
+                    layers,
                     crate::Lang::Html,
                     &t,
                     text,
                     sub,
                 ));
             }
+            continue;
+        }
+        // A fence can have thousands of punctuation children. Its
+        // contents are opaque to the Markdown block grammar.
+        if n.kind() == "fenced_code_block" {
             continue;
         }
         let mut c = n.walk();
@@ -367,16 +382,26 @@ fn node_at_in<'t>(root: Node<'t>, pos: usize, named: bool) -> Node<'t> {
     }
 }
 
-fn parse_local(text: &Text, node: Node, language: tree_sitter::Language) -> Option<Tree> {
+fn parse_local(
+    layers: Option<&crate::layers::Layers>,
+    text: &Text,
+    node: Node,
+    language: tree_sitter::Language,
+) -> Option<Tree> {
     let mut parser = Parser::new();
     parser.set_language(&language).ok()?;
-    ranked::parse_node(&mut parser, text, node)
+    crate::layers::parse_local(layers, &mut parser, text, node)
 }
 
 /// The local parsers covering point, innermost first. For navigation a
 /// range includes its start but not its end. Seek directly to the branch
 /// at point, even in a buffer with thousands of paragraphs.
-pub(crate) fn local_trees_at(tree: &Tree, text: &Text, pos: usize) -> Vec<Tree> {
+pub(crate) fn local_trees_at(
+    layers: Option<&crate::layers::Layers>,
+    tree: &Tree,
+    text: &Text,
+    pos: usize,
+) -> Vec<Tree> {
     let mut trees = Vec::new();
     let mut cursor = tree.walk();
     let mut quoted = false;
@@ -387,12 +412,13 @@ pub(crate) fn local_trees_at(tree: &Tree, text: &Text, pos: usize) -> Vec<Tree> 
         }
         let local = match node.kind() {
             "inline" => {
-                if let Some(inline) = parse_local(text, node, inline_language()) {
+                if let Some(inline) = parse_local(layers, text, node, inline_language()) {
                     let root = inline.root_node();
                     if let Some(at) = root.descendant_for_byte_range(pos, pos + 1)
                         && let Some(tag) =
                             crate::up::chain(root, at).find(|n| n.kind() == "html_tag")
-                        && let Some(html) = parse_local(text, tag, crate::Lang::Html.grammar())
+                        && let Some(html) =
+                            parse_local(layers, text, tag, crate::Lang::Html.grammar())
                     {
                         trees.push(html);
                     }
@@ -400,10 +426,10 @@ pub(crate) fn local_trees_at(tree: &Tree, text: &Text, pos: usize) -> Vec<Tree> 
                 }
                 break;
             }
-            "html_block" => parse_local(text, node, crate::Lang::Html.grammar()),
+            "html_block" => parse_local(layers, text, node, crate::Lang::Html.grammar()),
             "fenced_code_block" if !quoted => fenced_code(node, text)
                 .filter(|(_, code)| code.byte_range().contains(&pos))
-                .and_then(|(lang, code)| parse_local(text, code, lang.grammar())),
+                .and_then(|(lang, code)| parse_local(layers, text, code, lang.grammar())),
             kind => {
                 quoted |= kind == "block_quote";
                 continue;
@@ -420,7 +446,7 @@ fn inline_tree(tree: &Tree, text: &Text, pos: usize) -> Option<Tree> {
     let inline = inline_nodes(tree, &(pos.saturating_sub(1)..pos + 1))
         .into_iter()
         .find(|n| n.start_byte() <= pos && pos <= n.end_byte())?;
-    parse_local(text, inline, inline_language())
+    parse_local(None, text, inline, inline_language())
 }
 
 /// The emphasis, strong emphasis, strikethrough or code span around `pos`,
@@ -454,6 +480,22 @@ pub fn emphasis_at(tree: &Tree, text: &Text, pos: usize) -> Option<(Range<usize>
 /// trailing space) in editing mode, and an entity as its character.
 /// In view mode the breaks themselves stay hidden.
 pub fn hidden_markup(tree: &Tree, text: &Text, view: bool) -> Vec<(Range<usize>, String)> {
+    markup(tree, None, text, view)
+}
+
+impl SyntaxState {
+    /// Reuse the inline trees also used to resolve the Markdown faces.
+    pub fn hidden_markup(&self, text: &Text, view: bool) -> Option<Vec<(Range<usize>, String)>> {
+        Some(markup(self.tree_for(text)?, Some(&self.layers), text, view))
+    }
+}
+
+fn markup(
+    tree: &Tree,
+    layers: Option<&crate::layers::Layers>,
+    text: &Text,
+    view: bool,
+) -> Vec<(Range<usize>, String)> {
     let mut out: Vec<(Range<usize>, String)> = Vec::new();
     let mut hide = |r: Range<usize>, s: &str| {
         if r.start < r.end {
@@ -572,7 +614,7 @@ pub fn hidden_markup(tree: &Tree, text: &Text, view: bool) -> Vec<(Range<usize>,
     let mut parser = Parser::new();
     if parser.set_language(&inline_language()).is_ok() {
         for node in inlines {
-            if let Some(t) = ranked::parse_node(&mut parser, text, node) {
+            if let Some(t) = crate::layers::parse_local(layers, &mut parser, text, node) {
                 inline_markup(t.root_node(), text, view, &mut out);
             }
         }
@@ -909,7 +951,13 @@ pub struct IndentBlock {
 /// A recognized fence installs tree-sitter indentation for the document,
 /// leaving lines outside those parsers alone. Parse only the blocks the
 /// command visits, once even when it visits every line.
-pub fn indent_blocks(tree: &Tree, text: &Text, range: Range<usize>) -> Option<Vec<IndentBlock>> {
+pub fn indent_blocks(
+    state: &SyntaxState,
+    text: &Text,
+    range: Range<usize>,
+) -> Option<Vec<IndentBlock>> {
+    let tree = state.tree_for(text)?;
+    let layers = Some(&state.layers);
     let blocks = code_blocks(tree, text, &(0..text.len()));
     if blocks.is_empty() {
         return None;
@@ -924,7 +972,7 @@ pub fn indent_blocks(tree: &Tree, text: &Text, range: Range<usize>) -> Option<Ve
                 Some(IndentBlock {
                     lang,
                     range: node.byte_range(),
-                    tree: parse_local(text, node, lang.grammar())?,
+                    tree: parse_local(layers, text, node, lang.grammar())?,
                 })
             })
             .collect(),
@@ -970,6 +1018,11 @@ fn inline_nodes<'t>(tree: &'t Tree, range: &Range<usize>) -> Vec<Node<'t>> {
             if r.end > range.start && r.start < range.end {
                 out.push(n);
             }
+            continue;
+        }
+        // A fence can have thousands of punctuation children. Its
+        // contents are opaque to the Markdown block grammar.
+        if n.kind() == "fenced_code_block" {
             continue;
         }
         let mut c = n.walk();

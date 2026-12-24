@@ -52,6 +52,9 @@ pub struct Edit {
     pub start_point: Point,
     pub old_end_point: Point,
     pub new_end_point: Point,
+    /// A single ASCII letter was inserted or removed. The old byte
+    /// is no longer available when an incremental parser sees the edit.
+    pub ascii_letter: bool,
     /// The modification tick after this edit.
     pub tick: u64,
 }
@@ -327,6 +330,7 @@ impl Text {
         self.tick += 1;
         self.push_change(Edit {
             start: 0,
+            ascii_letter: false,
             old_end: old_len,
             new_end: new_len,
             start_point: Point::default(),
@@ -452,6 +456,10 @@ impl Text {
         let new_end_point = self.point_at(new_end);
         self.push_change(Edit {
             start,
+            ascii_letter: match (old_text.as_deref().map(str::as_bytes), new.as_bytes()) {
+                (None, [b]) | (Some([b]), []) => b.is_ascii_alphabetic(),
+                _ => false,
+            },
             old_end: end,
             new_end,
             start_point,

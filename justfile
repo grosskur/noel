@@ -139,6 +139,10 @@ bench:
 bench-tty:
     cargo test --release -p noel --test startup terminal_budget -- --ignored --nocapture
 
+# Measure editing and scrolling through visible embedded languages.
+bench-trees:
+    cargo test --locked --release -p noel-tty --test tree_latency -- --ignored --nocapture
+
 # Compare stock terminal sessions with the pinned Emacs and Helix.
 bench-editors runs="3": _oracle-emacs
     #!/usr/bin/env bash

@@ -1,5 +1,100 @@
 # Terminal performance and keystroke latency
 
+## Incremental syntax and embedded languages
+
+Run `just bench-trees` to measure a release build on a headless 100 × 30
+grid. Each workload runs in a fresh process. The test checks point,
+inserted text, scroll direction and final contents. It times command
+execution and redisplay separately and together, excluding startup,
+terminal encoding and PTY transport. Each run warms up with 10 keys
+then times 100. The reported p99 is the last of those 100 sorted times,
+so individual stalls matter. Linux peak RSS covers the whole process,
+including setup.
+
+The Markdown cases put [ring.rs](../tests/highlight/samples/ring.rs)
+in a fence, using one copy for the small example and 23 copies for
+the 99 KB example. Each control substitutes an unrecognized tag of
+the same length. Typing alternates insertion of `x` and Backspace at
+the start of the introductory paragraph or just before `MAX_CAPACITY`.
+Scrolling alternates `C-v` and `M-v`. The 100 KB JavaScript cases edit
+a function name, a JSDoc comment and an SQL template literal.
+
+### December 21, 2026 measurement
+
+The [same driver](../crates/noel-tty/tests/tree_latency.rs) was linked
+against release builds of Noel before (`869a5fd`) and after the syntax
+changes, before tuning the worker count below. The table gives medians
+of three alternating pairs on Linux, AMD Ryzen 7 PRO 8845HS, CPUs 4–7,
+on a shared host. Times are microseconds per key through grid redisplay.
+
+| Workload | p50 (µs), before → after | p99 (µs), before → after | Peak MiB, before → after |
+|---|---:|---:|---:|
+| unknown-above-small | 179 → 92 | 248 → 218 | 13.9 → 14.1 |
+| rust-above-small | 676 → 135 | 791 → 209 | 16.6 → 16.6 |
+| unknown-above | 4,044 → 97 | 6,424 → 154 | 25.8 → 24.6 |
+| rust-above | 14,542 → 129 | 18,720 → 195 | 27.3 → 29.8 |
+| unknown-inside | 18,122 → 91 | 24,964 → 133 | 25.7 → 20.0 |
+| rust-inside | 29,302 → 286 | 36,354 → 431 | 27.3 → 25.8 |
+| unknown-scroll | 3,523 → 156 | 5,753 → 200 | 20.9 → 19.8 |
+| rust-scroll | 12,378 → 213 | 15,306 → 270 | 26.0 → 25.9 |
+| js-host | 371 → 271 | 509 → 443 | 25.3 → 25.2 |
+| js-doc | 351 → 250 | 933 → 494 | 25.1 → 25.1 |
+| js-sql | 347 → 314 | 615 → 480 | 25.1 → 24.9 |
+
+For the large Rust fence, typing above it fell from 14.54 ms to
+0.13 ms per key at the median, with a 2.5 MiB increase in peak
+resident memory. The unrecognized tag also improved. Markdown used to
+walk the punctuation inside the fence while looking for inline text
+and HTML. The host now skips that work. Letter edits within a fenced
+word can also bypass reparsing the block grammar. The embedded tree
+still receives each edit. The result for this particular workload
+does not predict the cost of changing a fence delimiter or pasting a
+large block.
+
+### Sizing the parser pool
+
+The [general comparison](#reproduce-a-comparison) used the same CPUs,
+base revision and clangd 21.1.8. Five alternating pairs flagged wall
+p99 regressions when typing `)` in 100 KB TSX (0.61 → 0.93 ms) and
+2 MB Rust (1.83 → 2.27 ms). Neither repeated in seven more pairs with
+the same binaries (0.53 → 0.54 ms and 2.07 → 1.85 ms respectively).
+In the second run, 15 of 16 workloads passed both checks.
+
+With three parser workers started on first use, live C editing exceeded
+the 2 ms budget in both runs. Wall p99 went from 2.88 to 3.70 ms in
+five pairs and 2.89 to 3.56 ms in seven. In the latter run command-thread
+CPU p99 fell from 1.59 to 1.50 ms.
+
+Three experiments used nine alternating pairs apiece with
+`NOEL_BENCH_WORKLOADS_ONLY=1`. The full pool increased live C wall p99
+from 2.74 to 3.15 ms against the base revision. Keeping both new caches
+and changing only the parser scheduling gave 2.66 ms for the previous
+thread per parse and 2.91 ms for the pool. Starting just one persistent
+worker gave 2.74 ms against 2.83 ms on the base revision. The editor
+now starts one worker and adds others when multiple buffers have ready
+work. This trace edits one buffer at a time.
+
+**Final comparison against `869a5fd`.** With the pool growing on demand,
+seven alternating pairs passed both checks on 15 of 16 workloads.
+No workload crossed the regression threshold. Live C wall p99 improved
+from 2.81 to 2.64 ms and CPU p99 went from 1.57 to 1.59 ms. The
+comparison failed because live C still exceeded the 2 ms wall budget.
+Typing `)` in 100 KB TSX took 0.48 ms at p99 against 0.55 ms before.
+For 2 MB Rust the same edit went from 2.18 to 1.91 ms.
+
+Nine additional pairs with `NOEL_BENCH_WORKLOADS_ONLY=1` put live C
+at 2.89 → 2.86 ms. The improvement is small compared with the variation
+between runs. A final `just bench-trees` run measured medians of
+125 µs above the large Rust fence, 268 µs inside and 206 µs scrolling.
+All four real-terminal fixtures passed `NOEL_BENCH_STRICT=1 just bench-tty`.
+
+The [layer tests](../crates/noel-syntax/src/layers.rs) compare node
+positions and faces with cold parses. The [item tests](../crates/noel-syntax/src/items.rs)
+check how much text is queried again after edits and scrolling.
+[Worker tests](../crates/noel-syntax/src/parse/pool.rs) control job
+order with gates to test the concurrency bound, priority changes,
+cancellation and progress during continuous editing.
+
 ## Comparing terminal editors
 
 Run `just bench-editors` with the [pinned Emacs](design.md#4-reference-material)

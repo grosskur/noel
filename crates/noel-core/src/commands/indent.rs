@@ -129,9 +129,9 @@ fn markdown_plan(ed: &mut Editor, lines: std::ops::Range<usize>) -> Option<Vec<I
     ed.update_syntax();
     let b = ed.cur();
     let t = &b.text;
-    let tree = b.syntax.as_ref()?.tree()?;
+    let state = b.syntax.as_ref()?;
     let range = t.line_start(lines.start)..t.line_limit(t.line_start(lines.end - 1));
-    let blocks = noel_syntax::markdown::indent_blocks(tree, t, range)?;
+    let blocks = noel_syntax::markdown::indent_blocks(state, t, range)?;
     let mut plan = vec![Indentation::Keep; lines.len()];
     for block in blocks {
         let mut opts = indent_options(ed, block.lang);

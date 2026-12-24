@@ -2601,7 +2601,7 @@ impl<'a> Structure<'a> {
         parser.set_language(&lang.grammar()).ok()?;
         Some((
             lang,
-            crate::ranked::parse_node(&mut parser, self.text, node)?,
+            crate::layers::parse_local(self.layers, &mut parser, self.text, node)?,
         ))
     }
 
@@ -3397,7 +3397,7 @@ impl<'a> Structure<'a> {
         parser
             .set_language(&tree_sitter_phpdoc::LANGUAGE.into())
             .ok()?;
-        crate::ranked::parse_node(&mut parser, self.text, comment)
+        crate::layers::parse_local(self.layers, &mut parser, self.text, comment)
     }
 
     /// What `C-M-t` transposes in a tree-sitter mode, as
@@ -3435,7 +3435,7 @@ impl<'a> Structure<'a> {
                 // named root at the start of a range, before falling
                 // back to the surrounding block tree.
                 embedded = if self.lang == Some(Lang::Markdown) {
-                    crate::markdown::local_trees_at(block, self.text, p)
+                    crate::markdown::local_trees_at(self.layers, block, self.text, p)
                 } else {
                     Vec::new()
                 };

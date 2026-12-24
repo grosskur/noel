@@ -384,6 +384,9 @@ written for noel and checked against behavior.
   - a query override directory and `noel-reload-queries`.
 - [x] Incremental parsing with time budgets, and background reparsing for
       large files (design §15.3).
+- [x] Persistent embedded syntax trees, reuse of highlighting across
+      edits and scrolling, and a shared parser pool that prioritizes
+      visible buffers. Measure mixed-language editing with `just bench-trees`.
 - [x] Highlighting, with the capture-to-face table and longest-prefix
       fallback (design §15.4).
   - Tune each tier-1 language's queries so it looks like the author's

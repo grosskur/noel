@@ -39,6 +39,8 @@ pub struct Structure<'a> {
     pub text: &'a Text,
     pub tree: Option<&'a Tree>,
     pub lang: Option<Lang>,
+    /// Share the buffer's embedded trees with redisplay when available.
+    layers: Option<&'a crate::layers::Layers>,
     /// Embedded trees for a page.
     pub mhtml: Option<&'a MhtmlTrees>,
     /// Whether the tree-sitter modes' motion is used for languages that
@@ -101,6 +103,7 @@ impl<'a> Structure<'a> {
             tree,
             lang,
             mhtml: None,
+            layers: None,
             treesit: true,
             major_mode: false,
             floor: 0,
@@ -134,6 +137,7 @@ impl<'a> Structure<'a> {
         st.major_mode = true;
         if let Some(s) = state.filter(|_| tree.is_some()) {
             st.mhtml = s.mhtml_trees_for(text);
+            st.layers = Some(&s.layers);
             st.sgml_punctuation = s.sgml_punctuation;
         }
         st

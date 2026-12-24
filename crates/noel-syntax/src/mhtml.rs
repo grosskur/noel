@@ -742,10 +742,11 @@ pub(crate) fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
-    page_spans(tree, state.mhtml_trees(), text, range)
+    page_spans(&state.layers, tree, state.mhtml_trees(), text, range)
 }
 
 pub(crate) fn page_spans(
+    layers: &crate::layers::Layers,
     tree: &Tree,
     embedded: Option<&MhtmlTrees>,
     text: &Text,
@@ -764,10 +765,15 @@ pub(crate) fn page_spans(
         return base;
     };
 
-    overlay(base, embedded_spans(embedded, text, range))
+    overlay(base, embedded_spans(layers, embedded, text, range))
 }
 
-pub(crate) fn embedded_spans(embedded: &MhtmlTrees, text: &Text, range: Range<usize>) -> Vec<Span> {
+pub(crate) fn embedded_spans(
+    layers: &crate::layers::Layers,
+    embedded: &MhtmlTrees,
+    text: &Text,
+    range: Range<usize>,
+) -> Vec<Span> {
     let mut top = Vec::new();
     for (lang, tree, ranges) in [
         (Lang::TypeScript, &embedded.ts, &embedded.ts_ranges),
@@ -777,7 +783,7 @@ pub(crate) fn embedded_spans(embedded: &MhtmlTrees, text: &Text, range: Range<us
         if let Some(tree) = tree
             && overlaps_any(ranges, &range)
         {
-            let spans = crate::highlight::highlight_tree(lang, tree, text, range.clone());
+            let spans = crate::highlight::highlight_tree(layers, lang, tree, text, range.clone());
             top.extend(clip_to_ranges(spans, ranges));
         }
     }
@@ -797,7 +803,7 @@ pub(crate) fn embedded_spans(embedded: &MhtmlTrees, text: &Text, range: Range<us
         let js_q = mhtml_js_query();
         let mut apps = Vec::new();
         ranked::collect(&js_q, js_tree, text, &range, &mut apps);
-        collect_mhtml_jsdoc(js_tree, text, &range, &mut apps);
+        collect_mhtml_jsdoc(layers, js_tree, text, &range, &mut apps);
         let js_spans = ranked::spans(apps, &range, false);
         top.extend(clip_to_ranges(js_spans, &embedded.js_ranges));
     }
@@ -838,6 +844,7 @@ pub(crate) fn clip_to_ranges(spans: Vec<Span>, allowed: &[Range<usize>]) -> Vec<
 
 /// JSDoc comments in `mhtml-ts-mode`'s embedded JavaScript (`/** ... */`).
 fn collect_mhtml_jsdoc(
+    layers: &crate::layers::Layers,
     js_tree: &Tree,
     text: &Text,
     range: &Range<usize>,
@@ -860,7 +867,7 @@ fn collect_mhtml_jsdoc(
         if n.kind() == "comment" {
             if r.len() >= 3
                 && text.starts_with_at(r.start, "/**")
-                && let Some(t) = ranked::parse_node(&mut parser, text, n)
+                && let Some(t) = layers.parse(&mut parser, text, n.range())
             {
                 ranked::collect(&q, &t, text, range, out);
             }

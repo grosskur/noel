@@ -132,10 +132,10 @@ reference material.
 | D1 | No Emacs Lisp. Commands are Rust; config is TOML. | Elisp compatibility is most of Emacs's size and the reason Remacs stalled. | A real need for user scripting appears; then embed an existing language (e.g. Steel), not elisp. |
 | D2 | Terminal only, one frame. | Matches how the author uses Emacs. | Never. |
 | D3 | `ropey` 2.x from the `2.x` git branch, pinned in `Cargo.lock`. | Byte-based indexing matches tree-sitter and regex; line-break type is chosen per call. The branch has fixes not yet on crates.io. | 2.x stalls or has a blocking bug. Fallback: ropey 1.6 with `default-features = false`. |
-| D4 | Official `tree-sitter` crate plus our own highlighter. Not `tree-house`, not `tree-sitter-highlight`. | `tree-house` requires ropey 1.6. `tree-sitter-highlight` needs the whole source as one slice. Our highlighter only needs captures over the visible range. | We need language injections for many languages. |
+| D4 | Official `tree-sitter` crate, persistent language layers and our own highlighter. | Noel uses Ropey 2, Emacs face precedence and visible-range queries. The layer design borrows the distinction between moved and modified trees from Helix's `tree-house` (§15.3). | A shared library supports our rope and query semantics and reduces maintenance. |
 | D5 | Grammars linked statically from crates.io grammar crates, or, where no crate works with tree-sitter 0.27 or noel changes the grammar, vendored as standalone path crates in `third_party/grammars/` and regenerated with a pinned tree-sitter CLI (§15.1). Queries vendored in `runtime/queries/` and compiled in, with a runtime override directory. | One binary; queries can be tuned without rebuilding. | — |
 | D6 | `termina` for terminal I/O, behind the `noel-tty` crate. Our own cell grid and diff. No ratatui. | We need precise control of escapes (scroll regions, underline styles, OSC 52, synchronized output). Ratatui's widgets do not fit Emacs's display. | termina is abandoned; switch to crossterm behind the same interface. |
-| D7 | Editor state owned by one thread; workers communicate over one `std::sync::mpsc` channel. No async runtime. | Simple, deterministic, easy to test. | Threads stop being enough. The LSP client (§27.2) needs only a reader, a writer, a stderr reader and a waiter per server. |
+| D7 | One thread owns editor state. Workers use channels. Background parsing shares a bounded pool (§15.3). | Commands and recursive prompts can run synchronously while workers operate on snapshots. | Measurements show that managing threads or concurrent I/O limits interactive performance. |
 | D8 | Commands are named Rust functions with doc strings, registered in a table. Keymaps refer to command names. | Gives `M-x`, `C-h k`, aliases, and config-file bindings for free. | — |
 | D9 | Prompts run a nested command loop, as Emacs's `read-from-minibuffer` does. | Lets commands be written top to bottom (`let f = ed.read_file_name(..)?`). | — |
 | D10 | Formatter output is applied as a minimal diff. | Keeps point, mark, window positions and undo history intact, as `gofmt-before-save` does. | — |
@@ -2087,6 +2087,10 @@ Notes:
     Rust or Go identifier, comment or string token, the edited tree is
     already current if the token keeps its kind. A possible keyword or
     primitive type still gets a parse.
+  - In Markdown, inserting or deleting an ASCII letter beside a word
+    inside fenced code can leave the block grammar unchanged. The
+    language inside the fence still sees the edit. The change log
+    identifies single-letter edits even after a deletion.
 - External scanners for HTML and Ruby classify letters with libc.
   Use a UTF-8 locale on the parsing thread for the duration of each
   tree-sitter call, including embedded trees and background work.
@@ -2104,6 +2108,16 @@ Notes:
     and restart from the edited old tree. When the worker finishes,
     apply any edits made since the snapshot to its tree and use that
     tree for the next incremental parse.
+  - The first background parse starts one worker. When other buffers
+    have work ready, grow the shared pool up to four threads, leaving
+    one CPU for the editor when possible. A buffer has at most one
+    running and one queued snapshot. Another edit replaces the queued
+    snapshot in place. Visible buffers have priority, with one dispatch
+    in four reserved for waiting hidden buffers.
+  - Cancel superseded work at parser checkpoints. Once a replacement
+    runs, let it finish while the change log can still bring its result
+    up to date. This lets parsing progress during continuous typing.
+    Dropping a buffer cancels its work and removes any queued snapshot.
   - In Go, Rust, JavaScript, TypeScript and TSX a new closing delimiter
     at the start of a line may be missing from the edited tree. While a
     worker runs, indentation gives the surrounding top-level item a fresh
@@ -2121,6 +2135,15 @@ Notes:
     costs in a JavaScript file.
   - Highlighting, indentation, structure and the index read those
     trees and never parse.
+- The host's query selects each visible embedded language and range.
+  Keep up to 128 recently used trees per buffer covering at most 2 MiB
+  of source in total. This bounds the input retained by the cache,
+  while actual tree memory varies by grammar. Move a tree after edits
+  before it and reuse it when the range and grammar still match.
+  Reparse a changed layer incrementally when next requested. Rebuild
+  after a change crosses a delimiter or the edit log loses history.
+  Nested layers can include SQL inside a Markdown code fence. Motion
+  and indentation can also use the cached trees.
 - The text of one node parsed on its own as it is drawn (Markdown's
   inline text, HTML and fenced code, a JavaScript doc comment, or SQL
   in a string) has 50 ms. On Linux and macOS, ranges up to 4 KiB
@@ -2141,10 +2164,18 @@ with `QueryCursor::set_byte_range`), reading text from the rope, and produce
 range, buffer, syntax and query generations, theme and highlighting
 setting stay the same.
 
-The built-in Rust, Go, JavaScript, TypeScript and TSX patterns fit
-within one top-level item. On source files with at least 256 children,
-the query starts at each visible item. Overrides still run from the
-root so they can match the file itself or several items together.
+For built-in item-local queries in Rust, Go, JavaScript, TypeScript,
+TSX, C and C++, the buffer also keeps one recent viewport of unresolved
+spans. Scrolling or typing can reuse complete items whose syntax nodes
+and source bytes are unchanged, shifting their spans to new offsets.
+Check the preceding text for SQL language markers and invalidate the
+spans on a query change. Partial items, parser errors and custom
+queries go through the regular highlighter. Limit the snapshot to
+64 KiB of visible source plus lookbehind, 256 items and 4,096 spans.
+
+On source files with at least 256 children, these built-in queries
+start at each visible item. Overrides still run from the root so
+they can match the file itself or several items together.
 
 One other case needs a smaller query root. At each node it visits,
 tree-sitter's cursor looks through the siblings after it for a named
@@ -3708,10 +3739,10 @@ a parse worker's result) and send `Wake`.
 - **Input thread**: termina reader to `Event`s, sets the quit flag (§11.6).
 - **Process threads**: a reader and a waiter per asynchronous subprocess,
   and readers for a synchronous one while its command waits (§18).
-- **Workers** handle formatters, background parsing, file reads and
-  directory walks. They are short-lived, take
-  copies of what they need (an O(1) rope clone), and report through the
-  channel.
+- **Workers** take snapshots of what they need (an O(1) rope clone)
+  and report through channels. Formatters, file reads and directory
+  walks use short-lived workers. Background parses use the shared
+  pool (§15.3).
 - **Signals** (`SIGHUP`, `SIGTERM`, `SIGTSTP`, `SIGCONT`) arrive as
   `Event::Signal`. Window resizes arrive from termina as `Resize`.
 
@@ -4029,6 +4060,7 @@ differentially checks random Emacs patterns and texts against `/opt/bin/emacs`.
   | `just bench` | Benchmarks (§23) | phase 1 |
   | `just bench-compare [REVISION] [RUNS]` | Check keystroke budgets and regressions (§23) | phase 1 |
   | `just bench-tty`, `just bench-editors [RUNS]` | Measure real terminal sessions (§23) | phase 1 |
+  | `just bench-trees` | Measure editing and scrolling in mixed-language buffers | phase 5 |
   | `just dist` | Build a stripped release binary and its debug info into `target/dist` | now |
   | `just deb [REVISION]`, `just rpm [RELEASE]` | Package the `just dist` binary for Debian or as an RPM into `target/dist`, with pinned cargo-deb and cargo-generate-rpm | now |
   | `just fuzz [SESSIONS] [SEED]` | Type random keys at the headless editor, from a new seed or the one given (§24.9) | phase 7 |

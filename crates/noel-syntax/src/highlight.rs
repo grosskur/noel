@@ -248,37 +248,50 @@ pub fn highlight(state: &SyntaxState, text: &Text, range: Range<usize>) -> Vec<S
     let Some(tree) = state.tree() else {
         return Vec::new();
     };
-    highlight_layers(state.lang(), tree, state.mhtml_trees(), text, range)
+    state
+        .items
+        .highlight(state, state.lang(), text, tree, range, |part| {
+            highlight_layers(
+                &state.layers,
+                state.lang(),
+                tree,
+                state.mhtml_trees(),
+                text,
+                part,
+            )
+        })
 }
 
 /// Paint the host, then any included HTML, then the embedded languages.
 /// Clipping each layer keeps a string crossing a template tag from
 /// covering the tag or the code inside it.
 pub(crate) fn highlight_layers(
+    layers: &crate::layers::Layers,
     lang: Lang,
     tree: &Tree,
     page: Option<&mhtml::MhtmlTrees>,
     text: &Text,
     range: Range<usize>,
 ) -> Vec<Span> {
-    let mut base = highlight_tree(lang, tree, text, range.clone());
+    let mut base = highlight_tree(layers, lang, tree, text, range.clone());
     let Some(page) = page else {
         return base;
     };
     if let Some(html) = &page.html {
-        let html = mhtml::page_spans(html, None, text, range.clone());
+        let html = mhtml::page_spans(layers, html, None, text, range.clone());
         base = overlay(base, mhtml::clip_to_ranges(html, &page.html_ranges));
     }
     if matches!(lang, Lang::Vue | Lang::Svelte | Lang::Astro | Lang::Heex) {
-        let expressions = template_spans(lang, tree, text, &range, Some(page));
+        let expressions = template_spans(layers, lang, tree, text, &range, Some(page));
         base = overlay(base, expressions);
     }
-    overlay(base, mhtml::embedded_spans(page, text, range))
+    overlay(base, mhtml::embedded_spans(layers, page, text, range))
 }
 
 /// [`highlight`] for `tree`, a parse of `text` (or of a part of it, as
 /// Markdown's fenced code) in `lang`, which isn't Markdown.
 pub(crate) fn highlight_tree(
+    layers: &crate::layers::Layers,
     lang: crate::Lang,
     tree: &Tree,
     text: &Text,
@@ -296,12 +309,15 @@ pub(crate) fn highlight_tree(
         let mut apps = Vec::new();
         crate::ranked::collect(&q, tree, text, &range, &mut apps);
         if lang == crate::Lang::JavaScript {
-            crate::ranked::collect_jsdoc(tree, text, &range, &mut apps);
+            crate::ranked::collect_jsdoc(layers, tree, text, &range, &mut apps);
         }
         let spans = crate::ranked::spans(apps, &range, false);
-        let spans = crate::sql_strings::highlight(lang, tree, text, spans);
+        let spans = crate::sql_strings::highlight(layers, lang, tree, text, spans);
         if matches!(lang, Lang::Elixir | Lang::Php) {
-            return overlay(spans, template_spans(lang, tree, text, &range, None));
+            return overlay(
+                spans,
+                template_spans(layers, lang, tree, text, &range, None),
+            );
         }
         return spans;
     }
@@ -312,6 +328,7 @@ pub(crate) fn highlight_tree(
 /// delimiters and scope. Parse only visible ones. An Elixir expression
 /// inside HEEx is the innermost layer, even in a malformed template.
 fn template_spans(
+    layers: &crate::layers::Layers,
     lang: Lang,
     tree: &Tree,
     text: &Text,
@@ -362,27 +379,27 @@ fn template_spans(
             stack.extend(n.named_children(&mut n.walk()));
             continue;
         }
-        if let Some(t) = ranked::parse_node(&mut parser, text, n) {
+        let page_lang = (lang == Lang::Elixir).then_some(Lang::Heex);
+        layers.with_tree(&mut parser, text, n.range(), page_lang, |t, page| {
             let part = r.start.max(range.start)..r.end.min(range.end);
             let mut embedded = if q.ranks.is_some() {
                 let mut apps = Vec::new();
-                ranked::collect(&q, &t, text, &part, &mut apps);
+                ranked::collect(&q, t, text, &part, &mut apps);
                 ranked::spans(apps, &part, false)
             } else {
-                highlight_with(&q, &t, text, part.clone())
+                highlight_with(&q, t, text, part.clone())
             };
             if lang == Lang::Elixir {
-                let page = mhtml::parse_page(Lang::Heex, &t, text.rope(), None, &|| false);
                 embedded = overlay(
                     embedded,
-                    template_spans(Lang::Heex, &t, text, &part, page.as_ref()),
+                    template_spans(layers, Lang::Heex, t, text, &part, page),
                 );
                 if let Some(page) = page {
-                    embedded = overlay(embedded, mhtml::embedded_spans(&page, text, part));
+                    embedded = overlay(embedded, mhtml::embedded_spans(layers, page, text, part));
                 }
             }
             spans.extend(embedded);
-        }
+        });
     }
     spans.sort_by_key(|s| s.range.start);
     spans

@@ -8,11 +8,12 @@
 //! a snapshot of the text. [`SyntaxState::poll`] adopts the worker's tree
 //! when it is done.
 
+mod pool;
+
 use std::ops::{ControlFlow, Range};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use noel_text::{Edit, Rope, Text};
@@ -46,6 +47,8 @@ pub type Notifier = Arc<dyn Fn() + Send + Sync>;
 
 /// A buffer's parser and syntax tree.
 pub struct SyntaxState {
+    pub(crate) layers: crate::layers::Layers,
+    pub(crate) items: crate::items::Items,
     lang: Lang,
     pub(crate) sgml_punctuation: Option<usize>,
     parser: Parser,
@@ -62,6 +65,7 @@ pub struct SyntaxState {
     /// tree edited to match it.
     current: bool,
     worker: Option<Worker>,
+    visible: bool,
     notifier: Option<Notifier>,
     /// The budget of the last update, for the parse that brings a
     /// worker's tree up to date.
@@ -76,13 +80,7 @@ struct Worker {
     /// The tick of the snapshot being parsed.
     tick: u64,
     result: Receiver<(Tree, Option<MhtmlTrees>)>,
-    cancel: Arc<AtomicBool>,
-}
-
-impl Drop for Worker {
-    fn drop(&mut self) {
-        self.cancel.store(true, Ordering::Relaxed);
-    }
+    task: pool::Ticket,
 }
 
 impl std::fmt::Debug for SyntaxState {
@@ -99,6 +97,8 @@ impl std::fmt::Debug for SyntaxState {
 impl SyntaxState {
     pub fn new(lang: Lang) -> SyntaxState {
         SyntaxState {
+            layers: Default::default(),
+            items: Default::default(),
             lang,
             parser: new_parser(lang),
             sgml_punctuation: None,
@@ -108,6 +108,7 @@ impl SyntaxState {
             generation: 0,
             current: false,
             worker: None,
+            visible: true,
             notifier: None,
             budget: Duration::from_millis(50),
             #[cfg(test)]
@@ -129,6 +130,17 @@ impl SyntaxState {
     /// afterwards use it.
     pub fn set_notifier(&mut self, f: Notifier) {
         self.notifier = Some(f);
+    }
+
+    /// Give buffers on screen priority over hidden ones, including when
+    /// a window switch makes a waiting parse visible.
+    pub fn set_visible(&mut self, visible: bool) {
+        if self.visible != visible {
+            self.visible = visible;
+            if let Some(w) = &self.worker {
+                w.task.set_visible(visible);
+            }
+        }
     }
 
     /// Uses the editor's parse budgets (design §15.3). Reserve most of
@@ -168,16 +180,24 @@ impl SyntaxState {
     /// the last update (or starts over if the change log no longer
     /// reaches back), then parses incrementally for at most `budget`.
     /// If the budget runs out, the edited old tree stays in use and a
-    /// worker thread parses a snapshot. While a worker runs, edits are
-    /// only applied, not parsed.
+    /// worker parses a snapshot. Edits arriving while it waits replace
+    /// that snapshot without starting a second foreground parse.
     pub fn update(&mut self, text: &Text, budget: Duration) {
         self.budget = budget;
         self.adopt(text);
+        let changed = self.tick != text.tick();
         self.apply_edits(text);
-        if self.current || self.worker.is_some() {
-            return;
+        if let Some(worker) = &mut self.worker {
+            if changed
+                && worker
+                    .task
+                    .supersede(text.changes_since(worker.tick).is_some())
+            {
+                self.start_worker(text);
+            }
+        } else if !self.current {
+            self.parse(text, budget);
         }
-        self.parse(text, budget);
     }
 
     /// Picks up a finished worker's tree: applies the edits made since
@@ -412,50 +432,58 @@ impl SyntaxState {
     }
 
     fn start_worker(&mut self, text: &Text) {
-        let mut parser = std::mem::replace(&mut self.parser, new_parser(self.lang));
+        let lang = self.lang;
+        let (task, parser) = if let Some(worker) = self.worker.take() {
+            // The previous parser belongs to an obsolete snapshot. Make
+            // its replacement on the worker only if this job gets to run.
+            (worker.task, None)
+        } else {
+            let Some(task) = pool::ticket(self.visible) else {
+                // Thread creation failed. Retry from the edited tree on
+                // the next update, never from another snapshot's parser.
+                self.parser.reset();
+                return;
+            };
+            (
+                task,
+                Some(std::mem::replace(&mut self.parser, new_parser(lang))),
+            )
+        };
         let rope = text.rope().clone();
         let old = self.tree.clone();
         let old_mhtml = self.mhtml.clone();
-        let lang = self.lang;
         let notifier = self.notifier.clone();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let stop = cancel.clone();
         let (tx, rx) = mpsc::channel();
         #[cfg(test)]
         let gate = self.gate.take();
-        let spawned = thread::Builder::new()
-            .name("noel-parse".into())
-            .spawn(move || {
-                #[cfg(test)]
-                if let Some(gate) = gate {
-                    let _ = gate.recv();
+        task.submit(move |stop| {
+            #[cfg(test)]
+            if let Some(gate) = gate {
+                let _ = gate.recv();
+            }
+            let expired = || stop.load(Ordering::Relaxed);
+            let mut parser = parser.unwrap_or_else(|| new_parser(lang));
+            let tree = parse_rope(&mut parser, &rope, old.as_ref(), expired);
+            let parsed = match tree {
+                Some(tree) if lang.is_page() => {
+                    let old = old.as_ref().zip(old_mhtml.as_ref());
+                    mhtml::parse_page(lang, &tree, &rope, old, &expired).map(|m| (tree, Some(m)))
                 }
-                let expired = || stop.load(Ordering::Relaxed);
-                let tree = parse_rope(&mut parser, &rope, old.as_ref(), expired);
-                let parsed = match tree {
-                    Some(tree) if lang.is_page() => {
-                        let old = old.as_ref().zip(old_mhtml.as_ref());
-                        mhtml::parse_page(lang, &tree, &rope, old, &expired)
-                            .map(|m| (tree, Some(m)))
-                    }
-                    tree => tree.map(|tree| (tree, None)),
-                };
-                if let Some(parsed) = parsed
-                    && tx.send(parsed).is_ok()
-                    && let Some(notify) = notifier
-                {
-                    notify();
-                }
-            });
-        // Without a thread, keep the edited tree; the next update tries
-        // again.
-        if spawned.is_ok() {
-            self.worker = Some(Worker {
-                tick: self.tick,
-                result: rx,
-                cancel,
-            });
-        }
+                tree => tree.map(|tree| (tree, None)),
+            };
+            if let Some(parsed) = parsed
+                && !expired()
+                && tx.send(parsed).is_ok()
+                && let Some(notify) = notifier
+            {
+                notify();
+            }
+        });
+        self.worker = Some(Worker {
+            tick: self.tick,
+            result: rx,
+            task,
+        });
     }
 
     /// Adopts a finished worker's tree, with the edits made since its
@@ -504,12 +532,27 @@ impl SyntaxState {
 /// In large Rust and Go files reparsing thousands of top-level items
 /// for every letter of a name otherwise takes longer than a frame.
 fn same_token(lang: Lang, tree: &Tree, text: &Text, e: &Edit) -> bool {
+    if !e.ascii_letter || e.start == 0 {
+        return false;
+    }
+    if lang == Lang::Markdown {
+        // A letter beside a word in fenced code cannot change the
+        // delimiters or any Markdown punctuation. Its language layer
+        // still gets the edit, even when the host needs no reparse.
+        return text
+            .byte_at(e.start - 1)
+            .is_some_and(|b| b == b' ' || b.is_ascii_alphabetic())
+            && text
+                .byte_at(e.new_end)
+                .is_some_and(|b| b.is_ascii_alphabetic())
+            && tree
+                .root_node()
+                .descendant_for_byte_range(e.start, e.start + 1)
+                .is_some_and(|n| n.kind() == "code_fence_content" && e.start > n.start_byte());
+    }
     if !matches!(lang, Lang::Rust | Lang::Go)
-        || e.start == 0
-        || e.old_end.abs_diff(e.new_end) != 1
-        || e.old_end.min(e.new_end) != e.start
-        || e.start_point.row != e.old_end_point.row
-        || !(e.start - 1..=e.new_end)
+        || ![e.start - 1, e.new_end]
+            .into_iter()
             .all(|p| text.byte_at(p).is_some_and(|b| b.is_ascii_alphabetic()))
     {
         return false;
@@ -647,7 +690,7 @@ pub(crate) fn point(p: noel_text::Point) -> Point {
     }
 }
 
-fn input_edit(e: &Edit) -> InputEdit {
+pub(crate) fn input_edit(e: &Edit) -> InputEdit {
     InputEdit {
         start_byte: e.start,
         old_end_byte: e.old_end,
@@ -944,14 +987,21 @@ mod tests {
         assert!(!spans.is_empty());
         assert!(spans.iter().all(|s| s.range.end <= end));
 
-        // Edits made while the worker runs are applied to its tree.
+        // Replace the pending snapshot, keeping the edited tree for
+        // display. The first gate may still be queued or already open
+        // on the worker, so hold the replacement separately.
+        let stop = state.worker.as_ref().unwrap().task.cancel.clone();
+        let (resume, gate) = mpsc::channel();
+        state.gate = Some(gate);
         text.insert(text.len(), "}\n").unwrap();
         text.insert(text.len(), "fn tail() {}\n").unwrap();
         state.update(&text, LONG);
+        assert!(stop.load(Ordering::Relaxed));
         assert!(!state.is_current() && !state.poll(&text));
         assert_eq!(state.tree().unwrap().root_node().end_byte(), text.len());
 
-        release.send(()).unwrap();
+        drop(release);
+        resume.send(()).unwrap();
         wait(1);
         assert!(state.poll(&text));
         assert!(state.is_current() && !state.is_parsing());
@@ -969,11 +1019,13 @@ mod tests {
         state.gate = Some(gate);
         state.update(&text, Duration::ZERO);
         assert!(state.tree().is_none() && state.is_parsing());
-        text.insert(0, "// first\n").unwrap();
         state.update_for_display(&text);
         assert_eq!(state.budget, Duration::from_micros(200));
         state.update(&text, LONG);
         assert!(state.tree().is_none() && state.is_parsing());
+        // An edit after the snapshot and before the wake must be
+        // replayed even when no further update preceded the poll.
+        text.insert(0, "// first\n").unwrap();
         release.send(()).unwrap();
         wait(1);
         assert!(state.poll(&text));
@@ -997,12 +1049,35 @@ mod tests {
     }
 
     #[test]
+    fn a_finished_snapshot_older_than_the_change_log_is_never_published() {
+        let mut text = Text::from_str(&big(100));
+        let mut state = SyntaxState::new(Lang::Rust);
+        let (notify, wait) = notifier();
+        state.set_notifier(notify);
+        state.update(&text, Duration::ZERO);
+        wait(1);
+        // Change the text before handling the first result. It cannot be
+        // used even as a temporary tree once the log no longer reaches it.
+        for _ in 0..5000 {
+            text.insert(text.len(), "\n").unwrap();
+        }
+        text.insert(text.len(), "fn last() {}\n").unwrap();
+        assert!(text.changes_since(state.tick).is_none());
+        assert!(!state.poll(&text));
+        assert!(state.tree().is_none() && state.is_parsing());
+        wait(2);
+        assert!(state.poll(&text));
+        assert!(state.is_current());
+        assert_eq!(sexp(&state), fresh(Lang::Rust, &text).root_node().to_sexp());
+    }
+
+    #[test]
     fn dropping_the_state_stops_its_worker() {
         let text = Text::from_str(&big(2000));
         let mut state = SyntaxState::new(Lang::Rust);
         state.update(&text, Duration::ZERO);
         assert!(state.is_parsing());
-        let cancel = state.worker.as_ref().unwrap().cancel.clone();
+        let cancel = state.worker.as_ref().unwrap().task.cancel.clone();
         drop(state);
         assert!(cancel.load(Ordering::Relaxed));
     }

@@ -7,8 +7,9 @@ use std::ops::Range;
 use noel_text::Text;
 use tree_sitter::{Node, Parser, Tree};
 
-use crate::{Lang, Span, highlight::highlight_tree, overlay, parse::point, ranked};
+use crate::{Lang, Span, highlight::highlight_tree, overlay, parse::point};
 
+pub(super) const LOOKBEHIND: usize = 64;
 const STRING: &str = "font-lock-string-face";
 
 /// Leave out prefixes, raw string markers and quotes, including
@@ -49,7 +50,7 @@ fn contents(text: &Text, node: Node) -> Option<Range<usize>> {
 
 fn is_sql(text: &Text, start: usize, body: &Range<usize>) -> bool {
     let floor = |p| text.rope().floor_char_boundary(p);
-    let before = text.slice_string(floor(start.saturating_sub(64))..start);
+    let before = text.slice_string(floor(start.saturating_sub(LOOKBEHIND))..start);
     let prefix = before.trim_end();
     if prefix.ends_with("/* sql */")
         || prefix.ends_with("/*sql*/")
@@ -93,7 +94,13 @@ fn is_sql(text: &Text, start: usize, body: &Range<usize>) -> bool {
     }
 }
 
-pub(super) fn highlight(lang: Lang, tree: &Tree, text: &Text, spans: Vec<Span>) -> Vec<Span> {
+pub(super) fn highlight(
+    layers: &crate::layers::Layers,
+    lang: Lang,
+    tree: &Tree,
+    text: &Text,
+    spans: Vec<Span>,
+) -> Vec<Span> {
     if !matches!(
         lang,
         Lang::Rust
@@ -162,10 +169,11 @@ pub(super) fn highlight(lang: Lang, tree: &Tree, text: &Text, spans: Vec<Span>) 
             start_point: point(text.point_at(body.start)),
             end_point: point(text.point_at(body.end)),
         };
-        let Some(embedded) = ranked::parse_range(parser, text, range) else {
+        let Some(embedded) = layers.parse(parser, text, range) else {
             continue;
         };
         let hits = highlight_tree(
+            layers,
             Lang::Sql,
             &embedded,
             text,
